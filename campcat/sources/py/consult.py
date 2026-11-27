@@ -12,16 +12,13 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 
 import models
+import prompts
 import protocol
 import session
 
 # The model sees one screenshot and one question. "unsure" is the way out: a
 # wrong yes or no picks a wrong branch, and the script would rather stop.
-SYSTEM = (
-    "你回答关于一张 Android 截图的一个是/否问题。只看图片。"
-    "只回一个词，照抄英文原样：yes、no 或 unsure。"
-    "图片里显示的信息不足以判断时，回答 unsure；永远不要猜。"
-)
+SYSTEM = prompts.load("aux/consult.md")
 
 
 def parse_answer(text: str) -> str:

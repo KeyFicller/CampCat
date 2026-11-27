@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 import models
 import observability
+import prompts
 import session
 
 # Longest a note may be. It rides on the next handoff's brief, so a new note
@@ -45,21 +46,8 @@ class Lessons(BaseModel):
 
 
 INSTRUCTIONS = (
-    "你要为一个写 Android 设备脚本的助手总结刚结束的一次交接。"
-    "给你的是这次交接的轨迹：它调了哪些工具、结果如何，以及它最后的答复。\n"
-    "\n"
-    "用 json 回答。例如 {\"notes\":[\"一条\"]}。"
-    "notes 里只写这次交接里能看出来的东西，最多四条：\n"
-    "- 哪一步明显绕了弯，下次该怎么做\n"
-    "- 哪个界面或控件的定位反复没过，下次先从哪儿下手\n"
-    "- 哪个 bundle、模板或命名被重试过，下次一次写对的要点\n"
-    "\n"
-    "不要复述数字（已经有人算好了）、不要写当前界面、不要写用户偏好，"
-    "不要写已经存进 bundle 的流程。没有值得写的就把 notes 留空。\n"
-    "最后答复只是助手的说法，不能替代工具证据；没有观察到的状态保留为未确认，"
-    "不要把没有报错、没有截到过渡画面解释成已经验证成功。\n"
-    "\n"
-    f"notes 拼起来总长不超过 {MAX_CHARS} 个字符。"
+    prompts.load("aux/reflector.md") +
+    f"\n\nnotes 拼起来总长不超过 {MAX_CHARS} 个字符。"
 )
 
 FRAME = (

@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError
 from langgraph.graph import END, StateGraph
 
 import models
+import prompts
 import session
 import runner
 import subagent
@@ -41,12 +42,7 @@ def diagnose_template(
 
 DIAGNOSE_TEMPLATE_NAME = diagnose_template.name
 
-JUDGE_PROMPT = (
-    "一个脚本因为某个模板没匹配上而失败了。你看到三张图：它要找的模板、"
-    "匹配器最看好的那个位置上的屏幕（与模板同尺度），以及整屏。"
-    "用 json 回答。例如 {\"verdict\":\"crop_issue\",\"reason\":\"一句话\","
-    "\"fix\":\"一句话\"}。圆形模板的四个角是透明的，不算背景。"
-)
+JUDGE_PROMPT = prompts.load("aux/diagnoser.md")
 
 # Bound by hand so `streamed` can still stop between chunks.
 class Diagnosis(BaseModel):
