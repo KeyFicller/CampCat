@@ -483,7 +483,7 @@ def review_judge(state: ReviewState) -> dict:
         f"区域：{json.dumps(state['region'], separators=(',', ':'))}\n"
         f"上一轮：{state.get('last_reason') or '（这一轮）'}\n"
         f"{state.get('context_note', '')}"
-    ) + session.ASK_IN_CHINESE
+    )
     alt = _needs_alt(state)
     if alt:
         text += "\n" + _ALTERNATIVE
@@ -608,7 +608,6 @@ def review_pick(state: ReviewState) -> dict:
             f"候选 {index}：{json.dumps(region, separators=(',', ':'))}")
     lines.append("上面的图按这个顺序排：每个候选先给裁切图，"
                  "再给同一区域在周围环境里的样子。")
-    lines.append(session.ASK_IN_CHINESE.strip())
     try:
         model = models.bind_schema(models.build_chat_model(), Pick)
         prompt = (TEMPLATE_PICK_PROMPT if state.get("kind") == "template"

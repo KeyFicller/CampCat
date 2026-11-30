@@ -16,7 +16,7 @@
 
 TEST(ReviewProtocol, CarriesCommittedCursorAndStructuredFailure) {
     const auto mem = nlohmann::json::parse(campcat::llm_protocol::build_memorize_request(
-        1, "notes", "qwen", "scripter", "scripter-turn:8:opaque"));
+        1, "notes", "scripter", "scripter-turn:8:opaque"));
     EXPECT_EQ(mem["memory_upto"], "scripter-turn:8:opaque");
     const auto result = nlohmann::json::parse(campcat::llm_protocol::build_tool_result(
         "call", false, "", "wording may change", "", 0, "device_error"));
@@ -39,29 +39,18 @@ using campcat::llm_protocol::build_memorize_request;
 using campcat::llm_protocol::build_turn_request;
 using campcat::llm_protocol::parse_line;
 
-nlohmann::json turn_with(const std::string &_provider) {
+nlohmann::json turn_request() {
     return nlohmann::json::parse(
-        build_turn_request(1, "hi", "", "notes", "", _provider,
+        build_turn_request(1, "hi", "", "notes", "",
                            campcat::llm::k_default_max_model_rounds));
 }
 
-TEST(LlmProtocol, TurnCarriesTheSelectedProvider) {
-    const nlohmann::json j = turn_with("qwen");
+TEST(LlmProtocol, TurnCarriesTextAndMemory) {
+    const nlohmann::json j = turn_request();
 
     EXPECT_EQ(j["type"], "turn");
-    EXPECT_EQ(j["provider"], "qwen");
-    // The field it rides next to still lands, and next to it.
     EXPECT_EQ(j["memory"], "notes");
     EXPECT_EQ(j["text"], "hi");
-}
-
-TEST(LlmProtocol, ProviderIsPresentEvenWhenEmpty) {
-    // The shape must not depend on the value: the sidecar reads the field
-    // rather than testing for it, the same way it treats `memory`.
-    const nlohmann::json j = turn_with("");
-
-    ASSERT_TRUE(j.contains("provider"));
-    EXPECT_EQ(j["provider"], "");
 }
 
 TEST(LlmProtocol, InterruptNamesTheTurn) {
@@ -90,14 +79,11 @@ TEST(LlmProtocol, ResultInterruptedTrueIsRead) {
     EXPECT_EQ(msg.text, "hi");
 }
 
-TEST(LlmProtocol, MemorizeCarriesTheSelectedProvider) {
-    // Consolidation builds a model too, so a Qwen-only setup fails here unless
-    // the provider comes along.
+TEST(LlmProtocol, MemorizeCarriesNotesAndSchema) {
     const nlohmann::json j = nlohmann::json::parse(
-        build_memorize_request(2, "notes", "qwen", "operator"));
+        build_memorize_request(2, "notes", "operator"));
 
     EXPECT_EQ(j["type"], "memorize");
-    EXPECT_EQ(j["provider"], "qwen");
     EXPECT_EQ(j["memory"], "notes");
     const auto &schema = j.at("schema");
     EXPECT_EQ(schema.at("required"), nlohmann::json::array({"ops"}));
@@ -137,23 +123,7 @@ TEST(LlmProtocol, SubagentToolEndCarriesTheFailure) {
     EXPECT_EQ(msg.text, "no such bundle");
 }
 
-TEST(AppConfig, ProviderRoundTripsThroughTheFile) {
-    const std::filesystem::path path =
-        std::filesystem::temp_directory_path() / "campcat_provider_test.json";
-    {
-        std::ofstream out(path);
-        out << R"({"llm":{"provider":"qwen"}})";
-    }
-
-    const campcat::app_config cfg = campcat::app_config::load_from_file(path);
-    std::filesystem::remove(path);
-
-    EXPECT_EQ(cfg.llm.provider, "qwen");
-}
-
 TEST(AppConfig, AConfigWithoutTheBlockStillLoads) {
-    // Every config written before this feature exists: the field's default has
-    // to come through, or the app loses its provider on first run.
     const std::filesystem::path path =
         std::filesystem::temp_directory_path() / "campcat_old_cfg_test.json";
     {
@@ -164,7 +134,9 @@ TEST(AppConfig, AConfigWithoutTheBlockStillLoads) {
     const campcat::app_config cfg = campcat::app_config::load_from_file(path);
     std::filesystem::remove(path);
 
-    EXPECT_EQ(cfg.llm.provider, "qwen");
+    EXPECT_EQ(cfg.llm.max_dispatches, campcat::llm::k_default_max_dispatches);
+    EXPECT_EQ(cfg.llm.max_model_rounds,
+              campcat::llm::k_default_max_model_rounds);
 }
 
 TEST(AppConfig, ConfigHomeIsTheLibraryBesideTheConfigFile) {
@@ -213,9 +185,6 @@ TEST(LlmTools, CcatHelpReadsTheDocBesideTheLibrary) {
 }
 
 TEST(AppConfig, ThePopupSettingsSurviveASave) {
-    // What the settings popup changes -- provider, the approval gates, the
-    // snap -- used to live only in memory until the file was saved by hand.
-    // The exit save leans on this being a faithful round trip.
     const std::filesystem::path path =
         std::filesystem::temp_directory_path() / "campcat_popup_cfg.json";
     {
@@ -223,7 +192,6 @@ TEST(AppConfig, ThePopupSettingsSurviveASave) {
         out << R"({"input":{"tap_delay_ms":200}})";
     }
     campcat::app_config cfg = campcat::app_config::load_from_file(path);
-    cfg.llm.provider = "qwen";
     cfg.approval.require = false;
     cfg.approval.gates.tap = false;
     cfg.box_snap.strategy = campcat::box_snap_strategy::step;
@@ -233,7 +201,6 @@ TEST(AppConfig, ThePopupSettingsSurviveASave) {
     const campcat::app_config again = campcat::app_config::load_from_file(path);
     std::filesystem::remove(path);
 
-    EXPECT_EQ(again.llm.provider, "qwen");
     EXPECT_FALSE(again.approval.require);
     EXPECT_FALSE(again.approval.gates.tap);
     EXPECT_TRUE(again.approval.gates.save_template); // untouched gates stay on
@@ -248,13 +215,11 @@ TEST(AppConfig, ABareFilenameSaves) {
     // shell's save threw here and lost the whole write.
     const std::filesystem::path bare = "campcat_bare_cfg_test.json";
     campcat::app_config cfg = campcat::app_config::defaults();
-    cfg.llm.provider = "qwen";
     cfg.region_score.record = true;
     cfg.save_to_file(bare);
     const campcat::app_config again = campcat::app_config::load_from_file(bare);
     std::filesystem::remove(bare);
 
-    EXPECT_EQ(again.llm.provider, "qwen");
     EXPECT_TRUE(again.region_score.record);
 }
 
@@ -340,13 +305,13 @@ TEST(LlmProtocol, ToolCallCarriesUsage) {
 
 TEST(LlmProtocol, TurnCarriesTheRoundCap) {
     const nlohmann::json j = nlohmann::json::parse(
-        build_turn_request(1, "hi", "", "notes", "", "qwen", 20));
+        build_turn_request(1, "hi", "", "notes", "", 20));
     EXPECT_EQ(j["max_model_rounds"], 20);
 }
 
 TEST(LlmProtocol, TurnCarriesScripterMemoryEvenWhenEmpty) {
     const nlohmann::json j = nlohmann::json::parse(
-        build_turn_request(1, "hi", "", "notes", "", "qwen", 20));
+        build_turn_request(1, "hi", "", "notes", "", 20));
     EXPECT_EQ(j["memory"], "notes");
     ASSERT_TRUE(j.contains("scripter_memory"));
     EXPECT_EQ(j["scripter_memory"], "");
@@ -357,13 +322,13 @@ TEST(LlmProtocol, OperatorOnlyIsOmittedUnlessAskedFor) {
     // A sidecar that predates the field reads a missing key as "handoff on",
     // so sending `false` and omitting it must be the same message shape.
     const nlohmann::json j = nlohmann::json::parse(
-        build_turn_request(1, "hi", "", "notes", "", "qwen", 20));
+        build_turn_request(1, "hi", "", "notes", "", 20));
     EXPECT_FALSE(j.contains("operator_only"));
 }
 
 TEST(LlmProtocol, OperatorOnlyWithholdsTheHandoff) {
     const nlohmann::json j = nlohmann::json::parse(
-        build_turn_request(1, "hi", "", "notes", "", "qwen", 20, true));
+        build_turn_request(1, "hi", "", "notes", "", 20, true));
     EXPECT_EQ(j["operator_only"], true);
 }
 
@@ -371,14 +336,14 @@ TEST(LlmProtocol, TurnCarriesTheTranscriptPath) {
     // The sidecar cannot know config_home, so the path has to ride along with
     // the turn or there is nothing to append to.
     const nlohmann::json j = nlohmann::json::parse(build_turn_request(
-        1, "hi", "", "notes", "", "qwen", 20, false, "/x/turns.jsonl"));
+        1, "hi", "", "notes", "", 20, false, "/x/turns.jsonl"));
     EXPECT_EQ(j["transcript"], "/x/turns.jsonl");
 }
 
 TEST(LlmProtocol, TurnOmitsTheTranscriptWhenUnset) {
     // `--once` and the unit tests pass nothing, and an older sidecar ignores
     // the field. Both mean "do not persist", which was the behaviour before.
-    const nlohmann::json j = turn_with("qwen");
+    const nlohmann::json j = turn_request();
     EXPECT_FALSE(j.contains("transcript"));
 }
 
@@ -386,20 +351,20 @@ TEST(LlmProtocol, TurnCarriesTheMemoryMark) {
     // The sidecar cannot read the host's ledger, so the turn a pass reached has
     // to ride along; without it a restored conversation is folded twice.
     const nlohmann::json j = nlohmann::json::parse(build_turn_request(
-        1, "hi", "", "notes", "", "qwen", 20, false, "", "turn:12"));
+        1, "hi", "", "notes", "", 20, false, "", "turn:12"));
     EXPECT_EQ(j["memory_upto"], "turn:12");
 }
 
 TEST(LlmProtocol, TurnOmitsTheMemoryMarkWhenUnset) {
     // Absent means "fold everything you hold", the side that costs one repeated
     // pass rather than silently dropping turns.
-    const nlohmann::json j = turn_with("qwen");
+    const nlohmann::json j = turn_request();
     EXPECT_FALSE(j.contains("memory_upto"));
 }
 
 TEST(LlmProtocol, MemorizeNamesTheAgent) {
     const nlohmann::json j = nlohmann::json::parse(
-        build_memorize_request(2, "notes", "qwen", "scripter"));
+        build_memorize_request(2, "notes", "scripter"));
     EXPECT_EQ(j["type"], "memorize");
     EXPECT_EQ(j["agent"], "scripter");
     EXPECT_EQ(j["memory"], "notes");
@@ -409,11 +374,10 @@ TEST(LlmProtocol, ConsultCarriesTheQuestionAndThePicture) {
     // The id is the consult's own: the script that asks may have been started
     // from the Run button, with no turn in flight.
     const nlohmann::json j = nlohmann::json::parse(
-        campcat::llm_protocol::build_consult(9, "qwen", "is it?", "QUJD"));
+        campcat::llm_protocol::build_consult(9, "is it?", "QUJD"));
 
     EXPECT_EQ(j["type"], "consult");
     EXPECT_EQ(j["id"], 9);
-    EXPECT_EQ(j["provider"], "qwen");
     EXPECT_EQ(j["question"], "is it?");
     EXPECT_EQ(j["image_b64"], "QUJD");
 }
@@ -446,11 +410,10 @@ TEST(AppConfig, MissingFuseFieldsKeepTheDefaults) {
         std::filesystem::temp_directory_path() / "campcat_fuse_cfg_test.json";
     {
         std::ofstream out(path);
-        out << R"({"llm":{"provider":"qwen"}})";
+        out << R"({"llm":{}})";
     }
     const campcat::app_config cfg = campcat::app_config::load_from_file(path);
     std::filesystem::remove(path);
-    EXPECT_EQ(cfg.llm.provider, "qwen");
     EXPECT_EQ(cfg.llm.max_dispatches, campcat::llm::k_default_max_dispatches);
     EXPECT_EQ(cfg.llm.max_model_rounds,
               campcat::llm::k_default_max_model_rounds);

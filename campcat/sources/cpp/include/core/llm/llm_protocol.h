@@ -160,7 +160,6 @@ std::string build_turn_request(long _id, std::string_view _text,
                                std::string_view _tools_json,
                                std::string_view _memory,
                                std::string_view _scripter_memory,
-                               std::string_view _provider,
                                int _max_model_rounds,
                                bool _operator_only = false,
                                std::string_view _transcript = "",
@@ -231,7 +230,6 @@ std::string build_interrupt_request(long _id);
  * rewrites.
  */
 std::string build_memorize_request(long _id, std::string_view _memory,
-                                   std::string_view _provider,
                                    std::string_view _agent,
                                    std::string_view _memory_upto = {});
 
@@ -248,8 +246,7 @@ std::string build_memorize_request(long _id, std::string_view _memory,
  * @param[in] _question The script's `ask(...)` text, verbatim.
  * @param[in] _image_b64 PNG bytes of the screen, already base64.
  */
-std::string build_consult(long _id, std::string_view _provider,
-                          std::string_view _question,
+std::string build_consult(long _id, std::string_view _question,
                           std::string_view _image_b64);
 
 /**

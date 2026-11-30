@@ -161,9 +161,6 @@ constexpr double k_idle_seconds = 600.0; // 10 minutes
 /// Remembered every frame so the shutdown pass knows where the memory file is,
 /// since `llm_panel_shutdown_gl` has no config of its own.
 std::filesystem::path g_config_home;
-/// Same reason as `g_config_home`: the shutdown pass needs the selected
-/// provider, and only the draw call sees the config.
-std::string g_provider = "deepseek";
 /// And the selected graph, whose ledger holds that graph's own names.
 std::string g_memory_graph;
 
@@ -1472,21 +1469,6 @@ void draw_approval_settings(campcat::app_config &_c) {
     }
     // Opened from the composer, which draws in the chat face.
     ImGui::PushFont(fonts_get(font_role::body));
-    // Not an approval gate either, but this is the panel's one settings popup,
-    // and switching the model is the same kind of "change how it behaves" knob.
-    ImGui::TextDisabled("Model provider");
-    int provider = _c.llm.provider == "qwen" ? 1 : 0;
-    ImGui::RadioButton("DeepSeek", &provider, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("Qwen", &provider, 1);
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip(
-            "Qwen goes through Aliyun's OpenAI-compatible endpoint and needs "
-            "QWEN_API_KEY in .env. Applies from the next message, no "
-            "restart.");
-    }
-    _c.llm.provider = provider == 1 ? "qwen" : "deepseek";
-    ImGui::Separator();
     ImGui::Checkbox("Require approval", &_c.approval.require);
     ImGui::Separator();
     const bool master_off = !_c.approval.require;
@@ -2058,7 +2040,6 @@ bool draw_log(const ImVec2 &_size) {
 void llm_panel_shutdown_gl() {
     campcat::app_config shutdown_cfg;
     shutdown_cfg.config_home = g_config_home.string();
-    shutdown_cfg.llm.provider = g_provider;
     shutdown_cfg.memory_graph = g_memory_graph;
     g_controller.begin_shutdown(shutdown_cfg);
 
@@ -2242,7 +2223,6 @@ void llm_panel_draw_panel(campcat::shell_state &_st, campcat::app_config &_cfg) 
                                g_memory_graph != _st.workspace.graph;
     _cfg.memory_graph = _st.workspace.graph;
     g_config_home = _cfg.config_home;
-    g_provider = _cfg.llm.provider;
     g_memory_graph = _cfg.memory_graph;
     if (scope_changed && g_mem_open) {
         reload_memory();

@@ -65,10 +65,7 @@ def precheck(state: TurnState) -> dict:
     text = (state.get("text") or "").strip()
     if not text:
         return {"error": "请求为空"}
-    # Here, not in `build_messages`: `commit` stores this same text, so the
-    # history keeps the sentence the model was actually given. Dropping it from
-    # history would put the divergence point at the end of every user turn.
-    return {"text": text + session.ASK_IN_CHINESE}
+    return {"text": text}
 
 
 def compact(state: TurnState) -> dict:

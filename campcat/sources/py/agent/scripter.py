@@ -132,7 +132,7 @@ def brief_of(args: dict) -> str:
     last_error = args.get("last_error") or ""
     if last_error:
         lines.append(f"last_error: {last_error}")
-    return "\n".join(lines) + session.ASK_IN_CHINESE
+    return "\n".join(lines)
 
 
 def handoff_may_change(args: dict) -> bool:

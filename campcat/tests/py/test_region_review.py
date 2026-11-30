@@ -864,25 +864,11 @@ class _Bound:
         return self
 
 
-def test_thinking_deepseek_binds_json_not_a_tool(monkeypatch):
-    monkeypatch.delenv("CAMPCAT_LLM_THINKING", raising=False)
-    monkeypatch.setattr(models, "_SELECTED", "deepseek")
+def test_bind_schema_binds_tool_with_any_choice():
     model = _Bound()
     assert models.bind_schema(model, region_review.Review) is model
-    assert model.kind == "json"
-    assert model.kwargs == {"response_format": {"type": "json_object"}}
-
-    monkeypatch.setenv("CAMPCAT_LLM_THINKING", "off")
-    model = _Bound()
-    models.bind_schema(model, region_review.Review)
     assert model.kind == "tool"
     assert model.kwargs["tool_choice"] == "any"
-
-    monkeypatch.delenv("CAMPCAT_LLM_THINKING", raising=False)
-    monkeypatch.setattr(models, "_SELECTED", "qwen")
-    model = _Bound()
-    models.bind_schema(model, region_review.Review)
-    assert model.kind == "tool"
 
 
 def test_a_template_reuses_the_tap_box_until_the_handoff_ends(monkeypatch):

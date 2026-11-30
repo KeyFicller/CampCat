@@ -192,7 +192,7 @@ llm_controller::turn_job llm_controller::make_turn_job(shell_state &_st,
             llm_host &host;
             ~context_cleanup() { host.set_tool_context({}); }
         } cleanup{m_host};
-        return m_host.run_turn(cfg.config_home, cfg.llm.provider,
+        return m_host.run_turn(cfg.config_home,
                                cfg.memory_graph, _prompt,
                                cfg.llm.max_dispatches, cfg.llm.max_model_rounds,
                                cfg.region_score.record);
@@ -214,13 +214,13 @@ bool llm_controller::memorize_both(const app_config &_cfg, int _timeout_ms,
                                    llm_result *_operator_out) {
     const auto &cfg = m_memory_scope ? *m_memory_scope : _cfg;
     *_operator_out = m_host.memorize(
-        cfg.config_home, cfg.llm.provider, cfg.memory_graph,
+        cfg.config_home, cfg.memory_graph,
         llm::memory_kind::operator_notes, _timeout_ms);
     if (m_host.interrupt_pending()) {
         return false;
     }
     const auto scripter = m_host.memorize(
-        cfg.config_home, cfg.llm.provider, cfg.memory_graph,
+        cfg.config_home, cfg.memory_graph,
         llm::memory_kind::scripter_notes, _timeout_ms);
     if (!scripter.ok) {
         if (_operator_out->ok) {

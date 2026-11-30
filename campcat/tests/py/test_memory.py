@@ -208,14 +208,3 @@ def test_each_prompt_sees_only_its_own_notes():
     assert "sign_in.png lies" in sc["messages"][0].content
     assert "日常 -> app.daily_claim" not in sc["messages"][0].content
 
-
-def test_the_chinese_note_is_stored_with_the_turn():
-    """In history too, so the next request's prefix matches what was sent."""
-    session.reset()
-    state = graph.precheck({"text": "看看现在什么界面"})
-    assert state["text"] == "看看现在什么界面" + session.ASK_IN_CHINESE
-    built = graph.build_messages({**state, "memory": ""})
-    assert built["messages"][-1].content == state["text"]
-    graph.commit({**state, "messages": built["messages"],
-                  "turn_mark": built["turn_mark"]})
-    assert session.history()[0].content == "看看现在什么界面" + session.ASK_IN_CHINESE

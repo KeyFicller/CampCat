@@ -126,7 +126,6 @@ public:
      * the checkout here.
      */
     llm_result run_turn(const std::filesystem::path &_config_home,
-                        const std::string &_provider,
                         const std::string &_graph, const std::string &_prompt,
                         int _max_dispatches, int _max_model_rounds,
                         bool _operator_only,
@@ -144,14 +143,12 @@ public:
      * written to.
      *
      * @param[in] _config_home The config directory, holding the ledgers.
-     * @param[in] _provider Which model provider to consolidate on. Must be the
-     * same one turns use, or a Qwen-only setup fails here.
      * @param[in] _graph The selected graph, for the same reason as `run_turn`.
      * @param[in] _timeout_ms Hard limit on the whole request. Consolidation can
      * be slow, but the shutdown call must not be.
      */
     llm_result memorize(const std::filesystem::path &_config_home,
-                        const std::string &_provider, const std::string &_graph,
+                        const std::string &_graph,
                         llm::memory_kind _kind, int _timeout_ms);
 
     /**
@@ -167,14 +164,12 @@ public:
      *
      * @param[in] _repo_root Repo root the sidecar is found under -- the same
      * `config_home.parent_path()` a turn takes.
-     * @param[in] _provider Which model provider to ask, as a turn does.
      * @param[in] _image_b64 PNG of the screen, already base64.
      * @param[in] _should_stop Polled while waiting, so Stop does not have to
      * wait out a slow model. An empty function never stops early.
      * @return The answer, or why there is none. Never throws.
      */
     ccat_lang::ask_result consult(const std::filesystem::path &_repo_root,
-                                  std::string_view _provider,
                                   std::string_view _question,
                                   std::string_view _image_b64,
                                   const std::function<bool()> &_should_stop = {});

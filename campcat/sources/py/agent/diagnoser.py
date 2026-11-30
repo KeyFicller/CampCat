@@ -163,7 +163,7 @@ def diagnose_judge(state: DiagnoseState) -> dict:
     match = state["match"]
     expect = state.get("expect") or "(none given)"
     text = (f"best={match['best']} threshold={match['threshold']}\n"
-            f"期望：{expect}" + session.ASK_IN_CHINESE)
+            f"期望：{expect}")
     screen = session.thumbnail_png(state.get("screen_b64") or "")
     if screen is None:
         screen = state.get("screen_b64") or ""

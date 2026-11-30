@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <vector>
 
@@ -63,6 +64,34 @@ void extract_luma_and_grad(const cv::Mat &_bgr, const cv::Size &_sz,
     cv::convertScaleAbs(gx, abs_gx);
     cv::convertScaleAbs(gy, abs_gy);
     cv::addWeighted(abs_gx, 0.5, abs_gy, 0.5, 0.0, *_grad_out);
+}
+
+/// Axis-aligned bounding box of all non-zero pixels in an 8-bit single-channel
+/// mask. Implemented directly on the raster rows rather than `cv::boundingRect`
+/// because OpenCV 5 split 2D contour/shape analysis out of `opencv2/imgproc.hpp`.
+cv::Rect nonzero_bounding_box(const cv::Mat &_mask) {
+    if (_mask.empty() || _mask.type() != CV_8UC1) {
+        return {};
+    }
+    int min_x = _mask.cols;
+    int min_y = _mask.rows;
+    int max_x = -1;
+    int max_y = -1;
+    for (int y = 0; y < _mask.rows; ++y) {
+        const auto *row = _mask.ptr<std::uint8_t>(y);
+        for (int x = 0; x < _mask.cols; ++x) {
+            if (row[x] != 0) {
+                min_x = std::min(min_x, x);
+                min_y = std::min(min_y, y);
+                max_x = std::max(max_x, x);
+                max_y = std::max(max_y, y);
+            }
+        }
+    }
+    if (max_x < min_x || max_y < min_y) {
+        return {};
+    }
+    return cv::Rect(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1);
 }
 
 const char *kind_name(frame_change_kind _kind) {
@@ -168,9 +197,9 @@ frame_diff_summary compare_frames(const cv::Mat &_before_bgr,
     cv::morphologyEx(active_mask, cleaned, cv::MORPH_OPEN, kernel_open);
     cv::morphologyEx(cleaned, cleaned, cv::MORPH_CLOSE, kernel_close);
 
-    cv::Rect work_bbox = cv::boundingRect(cleaned);
+    cv::Rect work_bbox = nonzero_bounding_box(cleaned);
     if (work_bbox.empty()) {
-        work_bbox = cv::boundingRect(active_mask);
+        work_bbox = nonzero_bounding_box(active_mask);
     }
 
     if (!work_bbox.empty()) {

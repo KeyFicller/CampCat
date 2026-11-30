@@ -22,13 +22,14 @@
   "config_home": "/Users/keyficller/Documents/CampCat/ccat_library",
   "input": {
     "action_gap_ms": 1000,
+    "settle_after_tap": false,
+    "settle_timeout_ms": 1500,
     "swipe_duration_ms": 300,
     "tap_delay_ms": 150
   },
   "llm": {
     "max_dispatches": 10000,
-    "max_model_rounds": 1000,
-    "provider": "qwen"
+    "max_model_rounds": 1000
   },
   "match": {
     "box_threshold": 0.7,

@@ -648,7 +648,6 @@ llm_protocol::usage_stats llm_host::usage() const {
 }
 
 llm_result llm_host::run_turn(const std::filesystem::path &_config_home,
-                              const std::string &_provider,
                               const std::string &_graph,
                               const std::string &_prompt, int _max_dispatches,
                               int _max_model_rounds, bool _operator_only,
@@ -703,7 +702,7 @@ llm_result llm_host::run_turn(const std::filesystem::path &_config_home,
 
     const long id = next_request_id();
     std::string request = llm_protocol::build_turn_request(
-        id, _prompt, llm::tools_json(), memory, scripter_memory, _provider,
+        id, _prompt, llm::tools_json(), memory, scripter_memory,
         _max_model_rounds, _operator_only,
         llm::transcript_path(_config_home).string(),
         llm::last_pass_to(_config_home, llm::memory_kind::operator_notes,
@@ -718,7 +717,6 @@ llm_result llm_host::run_turn(const std::filesystem::path &_config_home,
 }
 
 llm_result llm_host::memorize(const std::filesystem::path &_config_home,
-                              const std::string &_provider,
                               const std::string &_graph,
                               llm::memory_kind _kind, int _timeout_ms) {
     llm_result r;
@@ -741,7 +739,6 @@ llm_result llm_host::memorize(const std::filesystem::path &_config_home,
         id, (_graph.empty() ? "未选中图，只能提议全局偏好。\n"
                             : "当前图：" + _graph + "。图级笔记只记录这张图。\n") +
                 llm::render_index(entries),
-        _provider,
         llm::memory_agent_name(_kind),
         llm::last_pass_to(_config_home, _kind, _graph));
     request.push_back('\n');
@@ -784,7 +781,7 @@ llm_result llm_host::memorize(const std::filesystem::path &_config_home,
 
 ccat_lang::ask_result
 llm_host::consult(const std::filesystem::path &_repo_root,
-                  std::string_view _provider, std::string_view _question,
+                  std::string_view _question,
                   std::string_view _image_b64,
                   const std::function<bool()> &_should_stop) {
     ccat_lang::ask_result answer;
@@ -806,8 +803,7 @@ llm_host::consult(const std::filesystem::path &_repo_root,
         m_consult_answer.clear();
         m_consult_error.clear();
     }
-    if (!write_all(llm_protocol::build_consult(id, _provider, _question,
-                                               _image_b64) +
+    if (!write_all(llm_protocol::build_consult(id, _question, _image_b64) +
                        "\n",
                    &err)) {
         teardown();

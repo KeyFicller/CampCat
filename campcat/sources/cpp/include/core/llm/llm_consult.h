@@ -25,8 +25,6 @@ class llm_host;
  * the sidecar the conversation uses.
  * @param[in] _repo_root Passed to `llm_host::consult`, which finds the sidecar
  * under it and starts it if the Run button came first.
- * @param[in] _provider The provider the settings selected; a consult builds its
- * own model, so it has to be told.
  * @param[in] _should_stop Polled while waiting, so Stop is not held up by a
  * slow model.
  *
@@ -35,7 +33,7 @@ class llm_host;
  */
 ccat_lang::ask_handler
 make_consult_ask(adb_api *_adb, llm_host *_host,
-                 std::filesystem::path _repo_root, std::string _provider,
+                 std::filesystem::path _repo_root,
                  std::function<bool()> _should_stop);
 
 } // namespace campcat
