@@ -7,6 +7,7 @@
 #include "core/app_config.h"
 #include "core/automation_log.h"
 #include "core/box_snap.h"
+#include "core/frame_stability.h"
 #include "core/region_record.h"
 #include "core/script/ccat_bundle.h" // bundle_main / bundle_names / ...
 #include "core/script/ccat_graph.h"  // screen graph: scan / summary / tags
@@ -1110,12 +1111,30 @@ std::string tap_region(const llm::region &_given) {
     // picks the point. It used to send the centre as a separate tap() argument
     // every time.
     const auto [cx, cy] = region_center(use);
-    if (!require_adb().tap(cx, cy)) {
+    adb_api &adb = require_adb();
+    cv::Mat pre_tap;
+    const bool do_settle = g_ctx.cfg != nullptr &&
+                           g_ctx.cfg->input.settle_after_tap &&
+                           !g_ctx.screen.png.empty();
+    if (do_settle) {
+        pre_tap = current_screen_mat();
+    }
+    if (!adb.tap(cx, cy)) {
         throw js::bind_error(std::string("adb tap failed") +
                              std::string(k_device_hint));
     }
+    std::string settle_note;
+    if (do_settle && !pre_tap.empty()) {
+        visual_settle_options opts;
+        opts.initial_delay_ms = std::max(40, g_ctx.cfg->input.tap_delay_ms);
+        opts.max_wait_ms = std::max(opts.initial_delay_ms,
+                                    g_ctx.cfg->input.settle_timeout_ms);
+        const visual_settle_result settled =
+            wait_for_visual_settle(adb, pre_tap, opts);
+        settle_note = visual_settle_note(settled);
+    }
     return "tapped " + std::to_string(cx) + "," + std::to_string(cy) +
-           snap_note;
+           snap_note + settle_note;
 }
 
 [[= js::doc{.text = js::str(

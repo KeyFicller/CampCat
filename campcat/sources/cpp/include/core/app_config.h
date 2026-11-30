@@ -47,6 +47,12 @@ struct input_config {
     int tap_delay_ms = 150;
     int action_gap_ms = 1000;
     int swipe_duration_ms = 300;
+    /// When true, `tap` polls the screen for visual convergence (Sobel gradient
+    /// + luminance block stability) and reports the settle time and changed ROI.
+    bool settle_after_tap = false;
+    /// Maximum time (ms) `tap` waits for visual animations to settle when
+    /// `settle_after_tap` is enabled.
+    int settle_timeout_ms = 1500;
 };
 
 /// Template matching.
