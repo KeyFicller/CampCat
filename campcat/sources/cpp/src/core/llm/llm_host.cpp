@@ -901,6 +901,20 @@ llm_result llm_host::reset(const std::filesystem::path &_repo_root,
     return out;
 }
 
+llm_result llm_host::report_smoke(const llm_protocol::smoke_report &_report) {
+    llm_result r;
+    {
+        std::lock_guard<std::mutex> lk(m_mu);
+        if (m_child.pid() <= 0 || m_broken || !m_ready) {
+            return r;
+        }
+    }
+    const long id = next_request_id();
+    std::string request =
+        llm_protocol::build_smoke_report_request(id, _report) + "\n";
+    return exchange(request, 15000, id);
+}
+
 void llm_host::teardown() {
     {
         std::lock_guard<std::mutex> lk(m_mu);

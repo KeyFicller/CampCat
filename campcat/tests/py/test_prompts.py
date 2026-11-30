@@ -205,3 +205,37 @@ def test_a_text_control_is_cropped_to_its_glyphs():
     assert "先看文字边界" in REGION_RULES
     assert "文字边界。" in region_review.REVIEW_CRITERIA["template"]
     assert "文字边界。" in region_review.TEMPLATE_PICK_PROMPT
+
+
+def test_scheme_1_prompt_fingerprint_and_smoke_report(monkeypatch):
+    import main
+    import observability
+
+    fp = prompts.fingerprint()
+    assert fp.startswith("v2-tech-spec-")
+    assert len(fp.split("-")[-1]) == 7
+
+    monkeypatch.setenv("CAMPCAT_PROMPT_LABEL", "exp-concise")
+    assert prompts.fingerprint().startswith("exp-concise-")
+    assert f"prompt:{prompts.fingerprint()}" in observability.prompt_tags(["mode:smoke"])
+    meta = observability.prompt_metadata()
+    assert meta["prompt_label"] == "exp-concise"
+    assert len(meta["operator_hash"]) == 7
+    assert len(meta["scripter_hash"]) == 7
+
+    replies = list(main.handle_request({
+        "type": "smoke_report",
+        "id": 99,
+        "passed": True,
+        "turns": 1,
+        "wall_seconds": 123.4,
+        "anchors": 5,
+        "edges": 12,
+        "actions": 5,
+        "verified": 17,
+        "required": 17,
+        "problems": [],
+    }))
+    assert len(replies) == 1
+    assert replies[0]["ok"] is True
+    assert replies[0]["text"] == prompts.fingerprint()

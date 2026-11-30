@@ -3,6 +3,7 @@
 
 #include <cstddef>
 
+#include <llm/reflection_json.h>
 #include <nlohmann/json.hpp>
 
 namespace campcat::llm_protocol {
@@ -115,6 +116,13 @@ std::string build_tool_result(std::string_view _call_id, bool _ok,
 std::string build_reset_request(long _id) {
     nlohmann::json j;
     j["type"] = "reset";
+    j["id"] = _id;
+    return j.dump();
+}
+
+std::string build_smoke_report_request(long _id, const smoke_report &_report) {
+    nlohmann::json j = nlohmann::json::parse(js::to_json(_report));
+    j["type"] = "smoke_report";
     j["id"] = _id;
     return j.dump();
 }

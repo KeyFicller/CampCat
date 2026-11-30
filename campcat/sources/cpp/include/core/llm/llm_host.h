@@ -199,6 +199,12 @@ public:
                      const std::filesystem::path &_config_home = {});
 
     /**
+     * @brief Forward end-of-run smoke acceptance metrics to the running sidecar
+     * so they land in Langfuse under the same session and prompt version tag.
+     */
+    llm_result report_smoke(const llm_protocol::smoke_report &_report);
+
+    /**
      * @brief Supply the state tools read, or a default context to disable them.
      *
      * Called by the worker that runs the exchange, before `run_turn`; that same

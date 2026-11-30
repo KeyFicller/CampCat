@@ -21,6 +21,7 @@ from langgraph.graph import END, StateGraph
 from concurrent.futures import ThreadPoolExecutor
 
 import models
+import observability
 import prompts
 import session
 import subagent
@@ -684,6 +685,8 @@ def _one(kind: str, shape: str, region: dict, shot, expect: str,
         run.settle(out.get("verdict") or "checked")
     verdict = out.get("verdict")
     if verdict == "reject":
+        observability.score("region_review_verdict", 0.0,
+                            comment=f"{kind}:reject:{label or expect}")
         reason = out.get("reason") or "已拒绝"
         if key:
             _reject_count[key] = _reject_count.get(key, 0) + 1
@@ -694,6 +697,10 @@ def _one(kind: str, shape: str, region: dict, shot, expect: str,
     if verdict == "skip":
         return region, f"自查跳过：{out.get('reason') or '读不懂'}", ""
     final = out.get("region") or region
+    moved_first = final != region
+    observability.score("region_review_verdict",
+                        0.5 if moved_first else 1.0,
+                        comment=f"{kind}:{'adjust' if moved_first else 'ok'}:{label or expect}")
     if key:
         _accepted[key] = dict(final)
     if kind == "tap":

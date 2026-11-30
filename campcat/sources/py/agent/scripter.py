@@ -229,6 +229,13 @@ def run_scripter(args: dict, host_tools: list,
         def note(text: str, error_code: str = "") -> runner.ToolResult:
             if obs is not None:
                 obs.update(output={"reply": text})
+                m = reflector.metrics(_CALLS, 0)
+                repeats = sum(n - 1 for _, n in m["repeat"])
+                ok = 0.0 if (error_code or text.startswith(("error:", "failed"))) else 1.0
+                observability.score("handoff_status", ok, comment=error_code or "ok", obs=obs)
+                observability.score("handoff_tool_calls", m["calls"], obs=obs)
+                observability.score("handoff_failed_calls", m["failed"], obs=obs)
+                observability.score("handoff_repeated_calls", repeats, obs=obs)
             return runner.ToolResult(text, error_code=error_code)
 
         token = None
