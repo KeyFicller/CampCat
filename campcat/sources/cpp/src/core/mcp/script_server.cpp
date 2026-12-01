@@ -60,7 +60,7 @@ std::string make_guide(std::string_view _graph) {
            "\n"
            "A script may stop and ask a yes/no question about the screen. That "
            "comes back as resultType \"input_required\"; retry the same "
-           "run_bundle with inputResponses.elicit "
+           "run_bundle with the key from inputRequests under inputResponses "
            "{\"action\":\"accept\",\"content\":{\"answer\":true|false}}. "
            "\"decline\" means no; \"cancel\" ends the run. While a run waits on "
            "a question it touches nothing, so call screenshot to see the screen "
@@ -81,30 +81,22 @@ struct ask_form {
     bool answer = false;
 };
 
-/// This call's `params`, or an empty object when the kit is not serving one
-/// (a handshake-era client), so the bridge has nothing to read.
-const nlohmann::json &request_params() {
-    static const nlohmann::json k_empty = nlohmann::json::object();
-    return mcp::detail::t_elicit != nullptr ? *mcp::detail::t_elicit->params
-                                            : k_empty;
-}
-
 /// Whether the client on the other end can answer at all. Asked of this request
 /// alone: a previous one says nothing about it.
 bool client_can_answer(const nlohmann::json &_params) {
-    if (mcp::detail::t_elicit == nullptr) {
-        return false;
-    }
     const nlohmann::json::json_pointer form(
         "/_meta/io.modelcontextprotocol~1clientCapabilities/elicitation/form");
     return _params.contains(form) && !_params.at(form).is_null();
 }
 
-/// One `inputResponses.elicit` as the script's `ask` reads it. `decline` is an
+/// One input response as the script's `ask` reads it. `decline` is an
 /// answer (no); everything else that is not a yes/no is a failure to answer,
 /// and the script stops rather than picking a branch.
 ccat_lang::ask_result read_answer(const nlohmann::json &_answer) {
-    const std::string action = _answer.value("action", "");
+    const auto field = _answer.is_object() ? _answer.find("action") : _answer.end();
+    const std::string action = field != _answer.end() && field->is_string()
+                                   ? field->get<std::string>()
+                                   : "";
     if (action == "decline") {
         return {false, ""};
     }
@@ -119,19 +111,6 @@ ccat_lang::ask_result read_answer(const nlohmann::json &_answer) {
         }
     }
     return {std::nullopt, "ask: the client cannot answer"};
-}
-
-/// The request that ends this call with `input_required`. Built here rather
-/// than through `elicit_form`, which asks at most once per dispatch and a script
-/// may ask again after its first answer.
-// ponytail: this leans on kit detail:: types; revisit on the next pin bump.
-nlohmann::json ask_request(const std::string &_question) {
-    return nlohmann::json{
-        {"method", "elicitation/create"},
-        {"params",
-         {{"mode", "form"},
-          {"message", _question},
-          {"requestedSchema", mcp::detail::flat_schema<ask_form>()}}}};
 }
 
 /// The one run this process is hosting. A retry from the client has to find the
@@ -180,7 +159,7 @@ std::string script_bridge::run(std::string _bundle,
             m_done = false;
             m_cancel = false;
             m_ask_pending = false;
-            m_consumed.clear();
+            m_question_number = 0;
             m_reply = llm::tool_reply{};
             m_worker = std::thread(&script_bridge::worker_main, this, m_bundle);
         }
@@ -199,24 +178,24 @@ std::string script_bridge::run(std::string _bundle,
             return reply.text;
         }
 
-        // The script is stopped at a question. Only a response this run has not
-        // consumed yet is an answer; the same object handed over twice would
-        // answer a question the client never saw.
+        const std::string key = m_question_number == 1
+                                    ? "elicit"
+                                    : "elicit-" + std::to_string(m_question_number);
         const nlohmann::json *given = nullptr;
-        if (_params.contains("inputResponses") &&
+        if (m_question_sent && _params.contains("inputResponses") &&
             _params.at("inputResponses").is_object()) {
             const nlohmann::json &responses = _params.at("inputResponses");
-            if (responses.contains("elicit")) {
-                given = &responses.at("elicit");
+            if (const auto answer = responses.find(key); answer != responses.end()) {
+                given = &*answer;
             }
         }
-        if (given != nullptr && given->dump() != m_consumed) {
-            m_consumed = given->dump();
+        if (given != nullptr) {
             m_answer = read_answer(*given);
         } else if (!client_can_answer(_params)) {
             m_answer = {std::nullopt, "ask: the client cannot answer"};
         } else {
-            throw mcp::detail::ElicitAsk{ask_request(m_question)};
+            m_question_sent = true;
+            mcp::request_elicitation<ask_form>(m_question, key);
         }
         m_answered = true;
         m_ask_pending = false;
@@ -227,6 +206,8 @@ std::string script_bridge::run(std::string _bundle,
 ccat_lang::ask_result script_bridge::ask(std::string_view _question) {
     std::unique_lock<std::mutex> lock(m_mu);
     m_question = std::string(_question);
+    ++m_question_number;
+    m_question_sent = false;
     m_answered = false;
     m_ask_pending = true;
     m_cv.notify_all();
@@ -280,7 +261,7 @@ std::string script_server::locate() {
 }
 
 std::string script_server::run_bundle(std::string name) {
-    return bridge().run(std::move(name), request_params());
+    return bridge().run(std::move(name), mcp::request_params());
 }
 
 mcp::content script_server::screenshot() {

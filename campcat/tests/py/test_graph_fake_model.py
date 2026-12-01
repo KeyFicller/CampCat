@@ -68,14 +68,13 @@ def test_tool_round_then_answer(monkeypatch, scripted):
     assert [m.content for m in kept if isinstance(m, ToolMessage)] == ["tapped"]
 
 
-def test_stock_fake_model_cannot_be_bound(monkeypatch):
-    """Why `ScriptedModel` exists, kept as a guard on that reasoning.
+def test_a_bind_error_without_a_message_is_reported(monkeypatch):
+    class UnbindableModel(FakeMessagesListChatModel):
+        def bind_tools(self, tools, **kwargs):
+            raise NotImplementedError
 
-    If a future langchain_core implements `bind_tools` on the fake, this test
-    goes red -- and then the shim in conftest can go too.
-    """
     session.reset()
-    monkeypatch.setattr(models, "build_chat_model", lambda **_: FakeMessagesListChatModel(
+    monkeypatch.setattr(models, "build_chat_model", lambda **_: UnbindableModel(
         responses=[AIMessage(content="Done.")],
     ))
 

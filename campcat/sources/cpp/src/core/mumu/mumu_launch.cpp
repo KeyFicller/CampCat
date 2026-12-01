@@ -153,12 +153,15 @@ mumu_status launch_and_wait(const app_config &_cfg,
     if (st.state == mumu_state::failed) {
         return st;
     }
-    if (st.state != mumu_state::stopped) {
+    if (st.state == mumu_state::running) {
         // Somebody already had it up. Leave it alone and arm no watchdog:
         // that would close an instance we did not start. An app we just
         // launched is still ours to quit; `app_launched` recorded that.
         st.message = "already up";
         return st;
+    }
+    if (st.state != mumu_state::stopped) {
+        return mumu_wait_ready(tool, index, k_mumu_ready_timeout_ms, _should_stop);
     }
 
     st = mumu_open(tool, index);

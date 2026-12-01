@@ -24,22 +24,9 @@ constexpr char k_watchdog_script[] =
     "\"$2\" close \"$3\"; "
     "[ -z \"$4\" ] || /usr/bin/osascript -e \"quit app \\\"$4\\\"\"";
 
-/// What mumutool writes to stderr (exit 1) when no MuMuPlayer is running to
-/// answer it. ponytail: its stderr text is the only signal it gives; if MuMu
-/// rewords this, the state falls back to `failed`, which stops instead of
-/// launching something on a guess.
-constexpr char k_service_down_marker[] = "invalidPort";
-
-/// The states mumutool reports while the instance cannot be used yet.
-/// ponytail: `starting` is a guess (only `stopped` was observed). If a boot
-/// shows another value, add it here -- otherwise a boot reads as ready.
-bool not_ready(mumu_state _state) {
-    return _state == mumu_state::stopped || _state == mumu_state::starting;
-}
-
 bool run_mumutool(const std::string &_mumutool,
                   const std::vector<std::string> &_args, std::string *_out,
-                  std::string *_message) {
+                  std::string *_message, int *_exit_code = nullptr) {
     std::vector<std::string> argv{_mumutool};
     argv.insert(argv.end(), _args.begin(), _args.end());
     std::string err;
@@ -49,11 +36,21 @@ bool run_mumutool(const std::string &_mumutool,
         *_message = "mumutool did not run: " + err;
         return false;
     }
+    if (_exit_code != nullptr) {
+        *_exit_code = code;
+    }
     if (code != 0) {
         *_message = "mumutool exited " + std::to_string(code) + ": " + err;
         return false;
     }
     return true;
+}
+
+bool service_unavailable(const std::string &_mumutool) {
+    int code = 0;
+    return process::run_process_posix(_mumutool, {_mumutool, "port"}, nullptr,
+                                     nullptr, k_timeout_ms, &code) &&
+           code == 1;
 }
 
 /// Every mumutool answer is `{"errcode":0,...}`; anything else is the failure.
@@ -63,10 +60,18 @@ bool check_errcode(const std::string &_out, std::string *_message) {
         *_message = "unreadable mumutool output";
         return false;
     }
-    const int errcode = j.value("errcode", -1);
+    const auto code = j.find("errcode");
+    if (code == j.end() || !code->is_number_integer()) {
+        *_message = "unreadable mumutool error code";
+        return false;
+    }
+    const int errcode = code->get<int>();
     if (errcode != 0) {
-        *_message = "mumutool errcode " + std::to_string(errcode) + ": " +
-                    j.value("message", std::string{});
+        const auto message = j.find("message");
+        *_message = "mumutool errcode " + std::to_string(errcode);
+        if (message != j.end() && message->is_string()) {
+            *_message += ": " + message->get<std::string>();
+        }
         return false;
     }
     return true;
@@ -77,30 +82,35 @@ bool check_errcode(const std::string &_out, std::string *_message) {
 mumu_status mumu_query_state(const std::string &_mumutool, int _index) {
     mumu_status st;
     std::string out;
+    int info_exit = 0;
     if (!run_mumutool(_mumutool, {"info", std::to_string(_index)}, &out,
-                      &st.message) ||
+                      &st.message, &info_exit) ||
         !check_errcode(out, &st.message)) {
-        st.state = st.message.find(k_service_down_marker) != std::string::npos
+        st.state = info_exit == 1 && service_unavailable(_mumutool)
                        ? mumu_state::service_down
                        : mumu_state::failed;
         return st;
     }
     const auto j = nlohmann::json::parse(out, nullptr, false);
-    const std::string raw = j.contains("return")
-                                ? j["return"].value("state", std::string{})
-                                : std::string{};
-    st.adb_port = j.contains("return") ? j["return"].value("adb_port", 0) : 0;
-    // The raw string rides along whatever the mapping says, so a state this
-    // file has never seen is visible in the UI instead of being silently
-    // misread.
-    st.message = raw;
-    if (raw.empty()) {
-        st.state = mumu_state::unknown;
-    } else if (raw == "stopped") {
+    const auto info = j.find("return");
+    if (info == j.end() || !info->is_object()) {
+        st.message = "mumutool returned no instance info";
+        return st;
+    }
+    const auto state = info->find("state");
+    const auto port = info->find("adb_port");
+    if (port != info->end() && port->is_number_integer() && *port > 0 &&
+        *port <= 65535) {
+        st.adb_port = port->get<int>();
+    }
+    st.message = state != info->end() && state->is_string()
+                     ? state->get<std::string>()
+                     : "mumutool returned no instance state";
+    if (st.message == "stopped") {
         st.state = mumu_state::stopped;
-    } else if (raw == "starting") {
+    } else if (st.message == "starting") {
         st.state = mumu_state::starting;
-    } else {
+    } else if (st.message == "running") {
         st.state = mumu_state::running;
     }
     return st;
@@ -147,7 +157,9 @@ mumu_status mumu_wait_ready(const std::string &_mumutool, int _index,
     const auto deadline = std::chrono::steady_clock::now() +
                           std::chrono::milliseconds(_deadline_ms);
     mumu_status st = mumu_query_state(_mumutool, _index);
-    while (not_ready(st.state) && std::chrono::steady_clock::now() < deadline &&
+    while (st.state != mumu_state::running && st.state != mumu_state::failed &&
+           st.state != mumu_state::service_down &&
+           std::chrono::steady_clock::now() < deadline &&
            !(_should_stop && _should_stop())) {
         std::this_thread::sleep_for(std::chrono::milliseconds(k_poll_ms));
         st = mumu_query_state(_mumutool, _index);

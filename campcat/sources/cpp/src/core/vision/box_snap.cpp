@@ -6,10 +6,6 @@
 
 #include <opencv2/imgproc.hpp>
 
-// ponytail: the checks for this file live out of tree (/tmp/box_snap_check.cpp
-// against /tmp/box_snap_ref.py), because the repo has no test framework and one
-// throwaway program beat adding one. Nothing guards a regression once that shell
-// is gone: bring them in tree the second time this algorithm needs changing.
 namespace campcat {
 namespace {
 

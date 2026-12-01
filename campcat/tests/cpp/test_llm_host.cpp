@@ -30,7 +30,7 @@ for raw in sys.stdin:
     ctx.needs_approval = [&](std::string_view) { host.request_interrupt(); return true; };
     host.set_tool_context(ctx);
     auto result = std::async(std::launch::async, [&] {
-        return host.run_turn(library, "", "", "delete", 10, 10, false, root);
+        return host.run_turn(library, "", "delete", 10, 10, false, root);
     });
     const bool finished = result.wait_for(2s) == std::future_status::ready;
     // Release a broken implementation so the test reports failure instead of hanging.

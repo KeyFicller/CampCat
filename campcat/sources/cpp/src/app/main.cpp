@@ -463,31 +463,16 @@ int main(int argc, char **argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 #endif
 
-    // The design size, shrunk to the primary monitor's work area: a 13" laptop
-    // is 1280x800 points, and macOS cuts a window taller than its screen.
-    int window_w = 1320;
-    int window_h = 860;
-    if (GLFWmonitor *monitor = glfwGetPrimaryMonitor()) {
-        int area_x = 0;
-        int area_y = 0;
-        int area_w = 0;
-        int area_h = 0;
-        glfwGetMonitorWorkarea(monitor, &area_x, &area_y, &area_w, &area_h);
-        // ponytail: 28 is the macOS title bar; a taller one (other OS, or a
-        // future macOS) clips a few points until the user resizes once.
-        constexpr int k_title_bar_h = 28;
-        if (area_w > 0 && area_h > k_title_bar_h) {
-            window_w = std::min(window_w, area_w);
-            window_h = std::min(window_h, area_h - k_title_bar_h);
-        }
-    }
+    constexpr int k_default_window_w = 1320;
+    constexpr int k_default_window_h = 860;
+    glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     GLFWwindow *window =
-        glfwCreateWindow(window_w, window_h, "CampCat", nullptr, nullptr);
+        glfwCreateWindow(k_default_window_w, k_default_window_h, "CampCat",
+                         nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 2;
     }
-    glfwSetWindowSizeLimits(window, 1024, 680, GLFW_DONT_CARE, GLFW_DONT_CARE);
 #if defined(__APPLE__)
     {
         const float bg_rgb[3] = {campcat::app::theme::k_bg_app.x,
@@ -496,6 +481,26 @@ int main(int argc, char **argv) {
         macos_window_style(window, bg_rgb);
     }
 #endif
+    int window_w = k_default_window_w;
+    int window_h = k_default_window_h;
+    if (GLFWmonitor *monitor = glfwGetPrimaryMonitor()) {
+        int area_x = 0, area_y = 0, area_w = 0, area_h = 0;
+        int left = 0, top = 0, right = 0, bottom = 0;
+        glfwGetMonitorWorkarea(monitor, &area_x, &area_y, &area_w, &area_h);
+        glfwGetWindowFrameSize(window, &left, &top, &right, &bottom);
+        if (area_w > left + right && area_h > top + bottom) {
+            window_w = std::min(window_w, area_w - left - right);
+            window_h = std::min(window_h, area_h - top - bottom);
+            glfwSetWindowSize(window, window_w, window_h);
+            if (glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) {
+                glfwSetWindowPos(window, area_x + left + (area_w - left - right - window_w) / 2,
+                                  area_y + top + (area_h - top - bottom - window_h) / 2);
+            }
+        }
+    }
+    glfwSetWindowSizeLimits(window, std::min(1024, window_w), std::min(680, window_h),
+                            GLFW_DONT_CARE, GLFW_DONT_CARE);
+    glfwShowWindow(window);
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
 

@@ -11,9 +11,6 @@ namespace campcat {
 /**
  * @brief Where the emulator instance is, as far as `mumutool info` can tell.
  *
- * `starting` is a guess: only `stopped` has been seen on a machine with the
- * instance down. It is treated as not-ready, which is the safe reading.
- *
  * `service_down` means mumutool ran but found no MuMuPlayer to talk to. It is
  * kept apart from `failed` because it is the one failure with a fix: start the
  * app (`mumu_launch_app`) and ask again.
@@ -43,9 +40,8 @@ struct mumu_status {
 /**
  * @brief Read `info <index>` and map its `state` field.
  *
- * Safe to call with nothing running. A state this file does not know is
- * reported as `running` with the raw string in `message`, so a new value shows
- * up in the UI instead of being silently misread.
+ * Safe to call with nothing running. An unrecognized state is reported as
+ * `unknown` with the raw value in `message`.
  *
  * @param[in] _mumutool Path to the `mumutool` executable.
  * @param[in] _index MuMu instance index.

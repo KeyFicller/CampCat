@@ -31,6 +31,7 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <vector>
 
 namespace campcat::llm {
@@ -74,25 +75,9 @@ std::atomic<bool> g_script_stop{false};
 std::atomic<bool> g_emulator_running{false};
 std::atomic<bool> g_emulator_stop{false};
 
-/// The one thing the model can do about a device that is not up, appended to
-/// every failure this file reports as a device failure. `run_script`'s errors
-/// come from the interpreter instead, so those are matched on the two phrases
-/// it words a device failure with.
-///
-/// ponytail: a device failure the interpreter words differently gets no hint;
-/// those phrases live in ccat_interpreter, and covering them properly is not
-/// worth a wire field.
 constexpr std::string_view k_device_hint =
     "; if the device is down, start_emulator boots it";
 
-/// The two things the model can do about a template that did not match,
-/// appended to the failures that are exactly that. Same shape, and the same
-/// brittleness, as k_device_hint: the interpreter words these messages, so this
-/// matches on their wording.
-///
-/// Triggered on the failure naming a `.png`, which is what every template
-/// failure in the interpreter does and what a device failure does not -- one
-/// condition covers all of them, including ones this file does not know about.
 constexpr std::string_view k_template_hint =
     "; view_template shows the template it looked for, view_crop what is there "
     "now";
@@ -137,26 +122,9 @@ std::unique_ptr<ccat_lang::Program> parse_or_throw(const std::string &_source) {
     }
 }
 
-/// Rejects a coordinate outside the screenshot the model last saw. Rejection,
-/// not clamping: a clamped tap would look successful to the model.
-bool in_screen(int _x, int _y, std::string *_error) {
-    if (g_ctx.screen.w <= 0 || g_ctx.screen.h <= 0) {
-        *_error = "no screenshot yet; call screenshot first";
-        return false;
-    }
-    if (_x < 0 || _y < 0 || _x >= g_ctx.screen.w || _y >= g_ctx.screen.h) {
-        *_error = "(" + std::to_string(_x) + "," + std::to_string(_y) +
-                  ") out of range (screen " + std::to_string(g_ctx.screen.w) +
-                  "x" + std::to_string(g_ctx.screen.h) + ")";
-        return false;
-    }
-    return true;
-}
-
 /// True when `_region` is wholly inside a picture of `_img_w` x `_img_h`,
 /// filling `*_error` with the reason when it is not. The size is a parameter
 /// because the region may come from an older, differently sized screenshot.
-/// Refuses rather than clamps, as `in_screen` does.
 bool region_on_screen(int _img_w, int _img_h, const llm::region &_region,
                       std::string *_error) {
     if (_img_w <= 0 || _img_h <= 0) {
@@ -637,62 +605,13 @@ struct pending_cut {
     std::string frame_png;
 };
 
-/// Collects the template operands whose missing file fails the script: `tap`,
-/// `tap_offset`, `swipe` (both ends) and `wait_until`, plus those same actions
-/// when they stand as a condition -- `if (tap("x.png"))` really runs, so its
-/// template has to be in the bundle.
-///
-/// Not `has(...)` unless `_with_has`: "that template is not here" is the
-/// `false` a `has` exists to report, not a failure, so a typo in it is the
-/// author's to find in the else branch. An anchor is the exception -- a `has`
-/// it can never match makes the anchor never recognise its screen. Not
-/// `run()`'s target either, which is another .ccat resolved at run time.
-///
-/// ponytail: a statement type carrying a template must be added here; the
-/// language only grows in the parser, so nothing can appear unseen.
 void collect_required_templates(const ccat_lang::Stmt &_s,
                                 std::vector<std::string> *_out,
                                 bool _with_has = false) {
-    using namespace ccat_lang;
-    if (const auto *b = dynamic_cast<const BlockStmt *>(&_s)) {
-        for (const auto &child : b->body) {
-            collect_required_templates(*child, _out, _with_has);
-        }
-    } else if (const auto *i = dynamic_cast<const IfStmt *>(&_s)) {
-        if (i->action) {
-            collect_required_templates(*i->action, _out, _with_has);
-        }
-        if (i->then_branch) {
-            collect_required_templates(*i->then_branch, _out, _with_has);
-        }
-        if (i->else_branch) {
-            collect_required_templates(*i->else_branch, _out, _with_has);
-        }
-    } else if (const auto *d = dynamic_cast<const DoWhileStmt *>(&_s)) {
-        if (d->condition_action) {
-            collect_required_templates(*d->condition_action, _out, _with_has);
-        }
-        if (d->body) {
-            collect_required_templates(*d->body, _out, _with_has);
-        }
-    } else if (const auto *l = dynamic_cast<const LoopStmt *>(&_s)) {
-        if (l->body) {
-            collect_required_templates(*l->body, _out, _with_has);
-        }
-    } else if (const auto *h = dynamic_cast<const HasStmt *>(&_s)) {
-        if (_with_has) {
-            _out->push_back(h->image_path);
-        }
-    } else if (const auto *t = dynamic_cast<const TapStmt *>(&_s)) {
-        _out->push_back(t->image_path);
-    } else if (const auto *t = dynamic_cast<const TapOffsetStmt *>(&_s)) {
-        _out->push_back(t->image_path);
-    } else if (const auto *s = dynamic_cast<const SwipeTemplatesStmt *>(&_s)) {
-        _out->push_back(s->from_image_path);
-        _out->push_back(s->to_image_path);
-    } else if (const auto *w = dynamic_cast<const WaitUntilStmt *>(&_s)) {
-        _out->push_back(w->image_path);
-    }
+    const auto add = [_out](const std::string &_path) { _out->push_back(_path); };
+    _s.walk([&](const ccat_lang::Stmt &_node) {
+        _node.visit_templates(add, _with_has);
+    });
 }
 
 /// A template path that is not a file name in this bundle. `run("../other/...")`
@@ -835,12 +754,6 @@ cv::Mat decode_current_screen() {
     }
     return bgr;
 }
-
-/// Swipe duration used when the model omits it. Declared as an optional
-/// parameter rather than a C++ default argument: reflection can detect a
-/// default argument but cannot read its value, so a missing key could not be
-/// filled in at dispatch time.
-constexpr int k_default_swipe_ms = 300;
 
 [[= js::image_result]][[= js::doc{
     .text = js::str(
@@ -1238,13 +1151,15 @@ std::string run_parsed(const ccat_lang::Program &_prog,
         throw js::bind_error("no shell config for the script tools");
     }
     script_run_guard guard;
-    // Declared before `capture` on purpose: locals die in reverse order, and
-    // this is what keeps the vector alive for the sink's last call.
-    std::vector<std::string> script_logs;
+    script_log_excerpt script_logs;
+    const auto script_thread = std::this_thread::get_id();
     [[maybe_unused]] const automation_log::handle capture =
-        automation_log::add_sink([&script_logs](const std::string &_line) {
+        automation_log::add_sink([&script_logs, script_thread](const std::string &_line) {
+            if (std::this_thread::get_id() != script_thread) {
+                return;
+            }
             if (std::optional<std::string> text = script_log_text(_line)) {
-                script_logs.push_back(std::move(*text));
+                script_logs.add(std::move(*text));
             }
         });
     const auto res = run_ccat_program(
@@ -1260,8 +1175,7 @@ std::string run_parsed(const ccat_lang::Program &_prog,
         }
         // The viewers this hint names do not exist on a play-only server, so
         // the advice would only send the client looking for them.
-        if (!g_ctx.play_only && (res.error_code == "script_failed" ||
-                                 res.error_code == "not_found" ||
+        if (!g_ctx.play_only && (res.error_code == "not_found" ||
                                  res.error_code == "template_missing" ||
                                  res.error_code == "template_error")) {
             msg += k_template_hint;
@@ -1269,10 +1183,10 @@ std::string run_parsed(const ccat_lang::Program &_prog,
         if (!res.audit_path.empty())
             msg += "\nReplay audit: " + res.audit_path;
         throw tool_failure(res.error_code.empty() ? "script_failed" : res.error_code,
-                           msg + script_log_suffix(script_logs));
+                           msg + script_logs.suffix());
     }
     return "script ran ok (" + std::to_string(_prog.stmts.size()) +
-           " statements)" + script_log_suffix(script_logs);
+           " statements)" + script_logs.suffix();
 }
 
 [[= js::quiet{.text = js::str("Ran script")}]][[= js::doc{
@@ -2297,33 +2211,6 @@ CPP_REFLECT_TOOL(delete_script)
                               : " (updated " + join_names(rewritten) + ")");
 }
 CPP_REFLECT_TOOL(rename_script)
-
-// ponytail: deliberately not registered -- swipe is unverified on a real
-// device. Add `CPP_REFLECT_TOOL(swipe)` back once it has been tried there;
-// until then the model never sees it and `dispatch` answers "unknown tool".
-[[= js::doc{
-    .text = js::str("Swipes between two points, in screenshot pixels.")}]]
-    [[= js::param_docs(
-        js::str("Start X coordinate."), js::str("Start Y coordinate."),
-        js::str("End X coordinate."), js::str("End Y coordinate."),
-        js::str(
-            "Duration in milliseconds; omit for the default."))]] std::string
-        swipe(int x1, int y1, int x2, int y2, std::optional<int> duration_ms) {
-    const int ms = duration_ms.value_or(k_default_swipe_ms);
-    if (ms < 1 || ms > 10000) {
-        throw js::bind_error("duration_ms out of range (1..10000)");
-    }
-    std::string error;
-    if (!in_screen(x1, y1, &error) || !in_screen(x2, y2, &error)) {
-        throw js::bind_error(error);
-    }
-    if (!require_adb().swipe(x1, y1, x2, y2, ms)) {
-        throw js::bind_error("adb swipe failed");
-    }
-    return "swiped " + std::to_string(x1) + "," + std::to_string(y1) + " -> " +
-           std::to_string(x2) + "," + std::to_string(y2) + " over " +
-           std::to_string(ms) + "ms";
-}
 
 } // namespace tools
 

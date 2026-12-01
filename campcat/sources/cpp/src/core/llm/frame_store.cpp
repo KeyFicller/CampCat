@@ -43,6 +43,18 @@ std::optional<screen_state> frame_store::get(int _shot) const {
     if (in.bad()) throw std::runtime_error("cannot read stored screenshot");
     return screen_state{e.w, e.h, std::move(png)};
 }
+
+void frame_store::erase(int _shot) {
+    const auto it = m_frames.find(_shot);
+    if (it == m_frames.end()) {
+        return;
+    }
+    std::error_code ignored;
+    std::filesystem::remove(m_dir / std::to_string(_shot), ignored);
+    m_bytes -= it->second.cached.size();
+    m_frames.erase(it);
+}
+
 void frame_store::clear() {
     m_frames.clear(); m_bytes = 0; m_next = 0;
     if (!m_dir.empty()) {

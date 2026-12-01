@@ -59,10 +59,8 @@ FRAME = (
 def metrics(calls: list[dict], operator_rounds: int) -> dict:
     """The numbers, from the calls this handoff made.
 
-    `calls` is `[{"name", "args", "failed"}]` in the order they ran. A repeat is
-    the same tool with the same arguments twice: for `view_shot` and
-    `save_anchor` that is the same request twice, which is the shape of the
-    loop this feature exists to catch.
+    `calls` is `[{"name", "args", "failed"}]` in the order they ran. A repeat
+    uses the arguments that determine the action.
     """
     counts: dict[str, int] = {}
     hints: dict[str, str] = {}
@@ -70,9 +68,8 @@ def metrics(calls: list[dict], operator_rounds: int) -> dict:
     for call in calls:
         name = str(call.get("name") or "")
         args = call.get("args") or {}
-        # ponytail: the whole argument set is the key, so a tap repeated with
-        # different wording for `expect` is not counted. Upgrade to a per-tool
-        # key only if repeats go unreported in a smoke run.
+        if name == "tap":
+            args = {k: v for k, v in args.items() if k != "expect"}
         key = name + json.dumps(args, sort_keys=True, ensure_ascii=False)
         counts[key] = counts.get(key, 0) + 1
         hints.setdefault(key, _args_hint(args))

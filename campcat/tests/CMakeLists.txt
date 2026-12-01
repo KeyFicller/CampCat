@@ -36,7 +36,8 @@ add_executable(test_campcat_core cpp/test_approval_gate.cpp
 # them, and that header is deliberately not public.
 target_include_directories(test_campcat_core
                            PRIVATE ${CMAKE_SOURCE_DIR}/campcat/sources/cpp/src)
-target_link_libraries(test_campcat_core PRIVATE campcat_core GTest::gtest_main)
+target_link_libraries(test_campcat_core PRIVATE campcat_core GTest::gtest_main
+                                                imgui_lib imgui_markdown)
 
 # Each TEST becomes its own ctest entry, so a failure names the case that broke
 # rather than just the binary. This reads the test list by running the binary,

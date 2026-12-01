@@ -83,13 +83,14 @@ void write_anchor(const std::filesystem::path &_lib, const std::string &_bundle,
 
 /// What a retrying client sends back: the capability it declared, plus the
 /// answer. `elicit` is the key the server hangs its one question under.
-nlohmann::json capable(std::optional<nlohmann::json> _answer = std::nullopt) {
+nlohmann::json capable(std::optional<nlohmann::json> _answer = std::nullopt,
+                       const std::string &_key = "elicit") {
     nlohmann::json params = {
         {"_meta",
          {{"io.modelcontextprotocol/clientCapabilities",
            {{"elicitation", {{"form", nlohmann::json::object()}}}}}}}};
     if (_answer) {
-        params["inputResponses"] = {{"elicit", std::move(*_answer)}};
+        params["inputResponses"] = {{_key, std::move(*_answer)}};
     }
     return params;
 }
@@ -97,21 +98,6 @@ nlohmann::json capable(std::optional<nlohmann::json> _answer = std::nullopt) {
 nlohmann::json accept(bool _answer) {
     return {{"action", "accept"}, {"content", {{"answer", _answer}}}};
 }
-
-/// Stands in for the kit's per-request scope, which is what tells the bridge a
-/// client is present at all.
-class elicit_scope {
-public:
-    explicit elicit_scope(const nlohmann::json &_params) : m_scope{&_params} {
-        mcp::detail::t_elicit = &m_scope;
-    }
-    ~elicit_scope() { mcp::detail::t_elicit = nullptr; }
-    elicit_scope(const elicit_scope &) = delete;
-    elicit_scope &operator=(const elicit_scope &) = delete;
-
-private:
-    mcp::detail::ElicitScope m_scope;
-};
 
 class ScriptBridge : public testing::Test {
 protected:
@@ -156,13 +142,11 @@ TEST_F(ScriptBridge, OneQuestionTakesOneRound) {
     use(lib, bridge);
 
     const nlohmann::json first = capable();
-    elicit_scope scope(first);
-    EXPECT_THROW(bridge.run("asking", first), mcp::detail::ElicitAsk);
+    EXPECT_THROW(bridge.run("asking", first), mcp::elicit_request);
 
     // The retry carries the answer; the script resumes after the question
     // instead of starting over.
     const nlohmann::json retry = capable(accept(true));
-    elicit_scope retry_scope(retry);
     const std::string out = bridge.run("asking", retry);
 
     EXPECT_NE(out.find("script ran ok"), std::string::npos) << out;
@@ -181,7 +165,6 @@ TEST_F(ScriptBridge, ARunLooksForTemplatesInItsOwnBundle) {
     use(lib, bridge);
 
     const nlohmann::json params = capable();
-    elicit_scope scope(params);
     try {
         bridge.run("probe", params);
     } catch (const std::exception &_e) {
@@ -198,11 +181,10 @@ TEST_F(ScriptBridge, TheRequestIsAFlatBooleanForm) {
     use(lib, bridge);
 
     const nlohmann::json params = capable();
-    elicit_scope scope(params);
     try {
         bridge.run("asking", params);
         FAIL() << "no question was asked";
-    } catch (const mcp::detail::ElicitAsk &_ask) {
+    } catch (const mcp::elicit_request &_ask) {
         const nlohmann::json &req = _ask.request;
         EXPECT_EQ(req.at("method"), "elicitation/create");
         EXPECT_EQ(req.at("params").at("mode"), "form");
@@ -221,7 +203,6 @@ TEST_F(ScriptBridge, AClientWithoutTheCapabilityIsToldSo) {
     use(lib, bridge);
 
     const nlohmann::json bare = nlohmann::json::object();
-    elicit_scope scope(bare);
     EXPECT_THROW(bridge.run("asking", bare), std::runtime_error);
 }
 
@@ -233,12 +214,10 @@ TEST_F(ScriptBridge, ADeclineIsANo) {
 
     const nlohmann::json first = capable();
     {
-        elicit_scope scope(first);
-        EXPECT_THROW(bridge.run("asking", first), mcp::detail::ElicitAsk);
+        EXPECT_THROW(bridge.run("asking", first), mcp::elicit_request);
     }
     const nlohmann::json retry =
         capable(nlohmann::json{{"action", "decline"}});
-    elicit_scope retry_scope(retry);
     const std::string out = bridge.run("asking", retry);
     EXPECT_NE(out.find("no"), std::string::npos) << out;
 }
@@ -253,36 +232,39 @@ TEST_F(ScriptBridge, TwoQuestionsTakeTwoRounds) {
 
     const nlohmann::json first = capable();
     std::string ask;
+    std::string key;
     {
-        elicit_scope scope(first);
         try {
             bridge.run("two", first);
             FAIL() << "no question was asked";
-        } catch (const mcp::detail::ElicitAsk &_ask) {
+        } catch (const mcp::elicit_request &_ask) {
             ask = _ask.request.at("params").at("message");
+            key = _ask.key;
         }
     }
     EXPECT_EQ(ask, "First?");
+    EXPECT_EQ(key, "elicit");
 
     // The second question must not be answered with the first answer, which the
     // retry still carries.
     const nlohmann::json retry = capable(accept(true));
     {
-        elicit_scope scope(retry);
         try {
             bridge.run("two", retry);
             FAIL() << "the second question was skipped";
-        } catch (const mcp::detail::ElicitAsk &_ask) {
+        } catch (const mcp::elicit_request &_ask) {
             ask = _ask.request.at("params").at("message");
+            key = _ask.key;
         }
     }
     EXPECT_EQ(ask, "Second?");
 
-    const nlohmann::json done = capable(accept(false));
-    elicit_scope done_scope(done);
+    EXPECT_NE(key, "elicit");
+    EXPECT_THROW(bridge.run("two", retry), mcp::elicit_request);
+    const nlohmann::json done = capable(accept(true), key);
     const std::string out = bridge.run("two", done);
     EXPECT_NE(out.find("first-yes"), std::string::npos) << out;
-    EXPECT_NE(out.find("second-no"), std::string::npos) << out;
+    EXPECT_NE(out.find("second-yes"), std::string::npos) << out;
 }
 
 TEST_F(ScriptBridge, ADifferentBundleReplacesThePendingRun) {
@@ -294,12 +276,10 @@ TEST_F(ScriptBridge, ADifferentBundleReplacesThePendingRun) {
 
     const nlohmann::json first = capable();
     {
-        elicit_scope scope(first);
-        EXPECT_THROW(bridge.run("asking", first), mcp::detail::ElicitAsk);
+        EXPECT_THROW(bridge.run("asking", first), mcp::elicit_request);
     }
     // The old run is cancelled and joined rather than left waiting forever.
     const nlohmann::json second = capable();
-    elicit_scope scope(second);
     const std::string out = bridge.run("plain", second);
     EXPECT_NE(out.find("plain ran"), std::string::npos) << out;
 }
@@ -520,7 +500,6 @@ TEST_F(ScriptBridge, ARunThatSucceedsNamesWhereItLanded) {
     script_bridge bridge;
     use(lib, bridge);
     const nlohmann::json params = capable();
-    elicit_scope scope(params);
 
     const std::string edge = bridge.run("g.entry-map", params);
     EXPECT_NE(edge.find("[now on g.map]"), std::string::npos) << edge;
@@ -582,7 +561,6 @@ TEST_F(ScriptBridge, PlayOnlyDoesNotOfferTheViewers) {
     m_ctx.play_only = true;
     campcat::llm::set_context(m_ctx);
     const nlohmann::json params = capable();
-    elicit_scope scope(params);
     try {
         bridge.run("probe", params);
         FAIL() << "a missing template was not a failure";
@@ -596,7 +574,6 @@ TEST_F(ScriptBridge, PlayOnlyDoesNotOfferTheViewers) {
     campcat::llm::set_context(m_ctx);
     script_bridge again;
     const nlohmann::json retry = capable();
-    elicit_scope retry_scope(retry);
     try {
         again.run("probe", retry);
         FAIL() << "a missing template was not a failure";

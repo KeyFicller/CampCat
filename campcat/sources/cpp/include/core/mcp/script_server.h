@@ -37,7 +37,7 @@ public:
      * @param[in] _bundle Bundle name the client asked for.
      * @param[in] _params This call's `params`, where a retry carries the answer.
      * @return The script's output.
-     * @throws mcp::detail::ElicitAsk when the script is waiting for an answer
+     * @throws mcp::elicit_request when the script is waiting for an answer
      *         the client has not given yet; the kit turns that into
      *         `input_required`.
      * @throws std::runtime_error when the script failed.
@@ -61,9 +61,8 @@ private:
     /// The question the worker is waiting on; read by the dispatch thread.
     std::string m_question;
     ccat_lang::ask_result m_answer;
-    /// The `inputResponses.elicit` already handed to the worker, verbatim. A
-    /// retry that carries no new answer must not feed the same one again.
-    std::string m_consumed;
+    std::size_t m_question_number = 0;
+    bool m_question_sent = false;
     bool m_ask_pending = false;
     bool m_answered = false;
     bool m_done = false;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <deque>
 #include <functional>
 #include <optional>
 #include <string>
@@ -75,37 +76,18 @@ inline std::optional<std::string> script_log_text(const std::string &_line) {
     return _line.substr(automation_log::k_script_log_tag.size());
 }
 
-/// Caps what a script's logs can add to a tool result: a `while` loop can log
-/// without bound, and the result goes into the request.
-///
-/// ponytail: raise these if a real script's tail turns out to matter. The lines
-/// dropped here are still in the log panel and the log file.
-inline constexpr std::size_t k_max_script_log_lines = 40;
-inline constexpr std::size_t k_max_script_log_line_chars = 200;
+/// Keeps the beginning and end of a script's log within the tool reply budget.
+class script_log_excerpt {
+public:
+    void add(std::string _line);
+    std::string suffix() const;
 
-/// The logs a script produced, one per line under the summary, or nothing at
-/// all when it logged none. Pairs with `script_log_text`.
-inline std::string script_log_suffix(const std::vector<std::string> &_lines) {
-    if (_lines.empty()) {
-        return {};
-    }
-    std::string out;
-    const std::size_t shown = _lines.size() < k_max_script_log_lines
-                                  ? _lines.size()
-                                  : k_max_script_log_lines;
-    for (std::size_t i = 0; i < shown; ++i) {
-        std::string line = _lines[i];
-        if (line.size() > k_max_script_log_line_chars) {
-            line.resize(k_max_script_log_line_chars);
-            line += "...";
-        }
-        out += "\n" + line;
-    }
-    if (_lines.size() > shown) {
-        out += "\n... and " + std::to_string(_lines.size() - shown) +
-               " more log lines";
-    }
-    return out;
-}
+private:
+    static constexpr std::size_t k_lines_per_end = 20;
+    static constexpr std::size_t k_max_line_bytes = 200;
+    std::vector<std::string> m_head;
+    std::deque<std::string> m_tail;
+    std::size_t m_omitted = 0;
+};
 
 } // namespace campcat

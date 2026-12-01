@@ -24,11 +24,7 @@ from langchain_core.messages import (
     messages_from_dict,
     messages_to_dict,
 )
-
-try:                       # optional: without it the older frames are dropped
-    from PIL import Image  # instead of scaled, which is what this did before
-except ImportError:
-    Image = None
+from PIL import Image
 
 # Tools hand back PNG only, so the mime type is fixed here. Add a protocol field
 # if a tool ever returns another format.
@@ -881,12 +877,9 @@ def _detach_picture(m: HumanMessage) -> HumanMessage:
 def _downscale(url: str, size: tuple[int, int]) -> tuple[str, int, int] | None:
     """A smaller copy of one `data:` PNG, as (url, width, height).
 
-    None when there is no Pillow or the bytes are not a PNG it can read, which
-    leaves the caller to drop the picture instead. Bilinear: these frames are
-    read for which screen is on and roughly where things are, not edge detail.
+    Returns None for an unreadable image. Bilinear resizing preserves enough
+    detail to identify the screen and locate controls.
     """
-    if Image is None:
-        return None
     try:
         im = Image.open(io.BytesIO(base64.b64decode(url.partition(",")[2])))
         im.load()
@@ -995,8 +988,6 @@ def thumbnail_png(b64: str) -> str | None:
 
 def crop_png(b64: str, box: tuple[int, int, int, int]) -> str | None:
     """The rectangle `(x, y, w, h)` of a base64 PNG, or None when it cannot be cut."""
-    if Image is None:
-        return None
     x, y, w, h = box
     try:
         im = Image.open(io.BytesIO(base64.b64decode(b64)))

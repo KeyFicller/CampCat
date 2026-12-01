@@ -1,0 +1,242 @@
+--- imgui_markdown.h
++++ imgui_markdown.h
+@@ -226,6 +226,8 @@
+ */
+ 
+ #include <stdint.h>
++#include <string>
++#include <string_view>
+ 
+ typedef int ImGuiMarkdownFormatFlags;
+ 
+@@ -284,6 +286,7 @@
+          UNORDERED_LIST,
+          LINK,
+          EMPHASIS,
++         CODE,
+     };
+ 
+     struct MarkdownFormatInfo
+@@ -453,6 +456,112 @@
+         ImGui::GetWindowDrawList()->AddLine( min, max, col_, 1.0f );
+     }
+ 
++    struct CodeSpan
++    {
++        size_t opening;
++        size_t closing;
++    };
++
++    inline CodeSpan FindCodeSpan( std::string_view text )
++    {
++        const size_t opening = text.find_first_not_of( '`' );
++        if( opening == std::string_view::npos )
++        {
++            return { text.size(), std::string_view::npos };
++        }
++        const size_t lineEnd = text.find_first_of( "\r\n" );
++        text = text.substr( 0, lineEnd );
++        size_t next = opening;
++        while( ( next = text.find( '`', next ) ) != std::string_view::npos )
++        {
++            size_t end = text.find_first_not_of( '`', next );
++            if( end == std::string_view::npos ) { end = text.size(); }
++            if( end - next == opening )
++            {
++                return { opening, next };
++            }
++            next = end;
++        }
++        return { opening, std::string_view::npos };
++    }
++
++    inline std::string HeadingInlineText( std::string_view text )
++    {
++        std::string out;
++        for( size_t i = 0; i < text.size(); )
++        {
++            if( text[i] == '`' )
++            {
++                const CodeSpan span = FindCodeSpan( text.substr( i ) );
++                const size_t length = span.closing == std::string_view::npos
++                                          ? span.opening : span.closing + span.opening;
++                out += text.substr( i, length );
++                i += length;
++            }
++            else if( text.substr( i ).starts_with( "**" ) )
++            {
++                i += 2;
++            }
++            else
++            {
++                out += text[i++];
++            }
++        }
++        return out;
++    }
++
++    inline void RenderInline( std::string_view text, TextRegion& region,
++                              const MarkdownConfig& config, bool list = false )
++    {
++        if( list )
++        {
++            ImGui::Bullet();
++            ImGui::SameLine();
++        }
++        auto draw = [&]( std::string_view part )
++        {
++            region.RenderTextWrapped( part.data(), part.data() + part.size(), list );
++            list = false;
++        };
++        size_t rendered = 0;
++        size_t next = 0;
++        while( ( next = text.find( '`', next ) ) != std::string_view::npos )
++        {
++            const CodeSpan span = FindCodeSpan( text.substr( next ) );
++            if( span.closing == std::string_view::npos )
++            {
++                next += span.opening;
++                continue;
++            }
++            if( next > rendered )
++            {
++                draw( text.substr( rendered, next - rendered ) );
++                ImGui::SameLine( 0.0f, 0.0f );
++            }
++            auto code = text.substr( next + span.opening, span.closing - span.opening );
++            if( code.size() > 2 && code.front() == ' ' && code.back() == ' ' &&
++                code.find_first_not_of( ' ' ) != std::string_view::npos )
++            {
++                code.remove_prefix( 1 );
++                code.remove_suffix( 1 );
++            }
++            MarkdownFormatInfo format;
++            format.type = MarkdownFormatType::CODE;
++            format.config = &config;
++            format.text = code.data();
++            format.textLength = static_cast<int>( code.size() );
++            config.formatCallback( format, true );
++            draw( code );
++            config.formatCallback( format, false );
++            rendered = next += span.closing + span.opening;
++            if( rendered < text.size() ) { ImGui::SameLine( 0.0f, 0.0f ); }
++        }
++        if( rendered < text.size() || text.empty() )
++        {
++            draw( text.substr( rendered ) );
++        }
++    }
++
+     inline void RenderLine( const char* markdown_, Line& line_, TextRegion& textRegion_, const MarkdownConfig& mdConfig_ )
+     {
+         // indent
+@@ -470,23 +579,26 @@
+         MarkdownFormatInfo formatInfo;
+         formatInfo.config = &mdConfig_;
+         int textStart = line_.lastRenderPosition + 1;
+-        int textSize = line_.lineEnd - textStart;
++        int textSize = textStart < line_.lineEnd ? line_.lineEnd - textStart : 0;
+         if( line_.isUnorderedListStart )    // render unordered list
+         {
+             formatInfo.type = MarkdownFormatType::UNORDERED_LIST;
+             mdConfig_.formatCallback( formatInfo, true );
+             const char* text = markdown_ + textStart + 1;
+-            textRegion_.RenderListTextWrapped( text, text + textSize - 1 );
++            RenderInline( { text, static_cast<size_t>( textSize > 0 ? textSize - 1 : 0 ) },
++                          textRegion_, mdConfig_, true );
+         }
+         else if( line_.isHeading )          // render heading
+         {
+             formatInfo.level = line_.headingCount;
+             formatInfo.type = MarkdownFormatType::HEADING;
+-            const char* text = markdown_ + textStart + 1;
+-            formatInfo.text = text;
+-            formatInfo.textLength = textSize - 1;
++            const std::string text = HeadingInlineText(
++                { markdown_ + textStart + 1, static_cast<size_t>( textSize > 0 ? textSize - 1 : 0 ) } );
++            formatInfo.text = text.data();
++            formatInfo.textLength = static_cast<int>( text.size() );
+             mdConfig_.formatCallback( formatInfo, true );
+-            textRegion_.RenderTextWrapped( text, text + textSize - 1 );
++            RenderInline( text, textRegion_, mdConfig_ );
++            mdConfig_.formatCallback( formatInfo, false );
+         }
+ 		else if( line_.isEmphasis )         // render emphasis
+ 		{
+@@ -494,16 +606,16 @@
+ 			formatInfo.type = MarkdownFormatType::EMPHASIS;
+ 			mdConfig_.formatCallback(formatInfo, true);
+ 			const char* text = markdown_ + textStart;
+-			textRegion_.RenderTextWrapped(text, text + textSize);
++			RenderInline( { text, static_cast<size_t>( textSize ) }, textRegion_, mdConfig_ );
+ 		}
+         else                                // render a normal paragraph chunk
+         {
+             formatInfo.type = MarkdownFormatType::NORMAL_TEXT;
+             mdConfig_.formatCallback( formatInfo, true );
+             const char* text = markdown_ + textStart;
+-            textRegion_.RenderTextWrapped( text, text + textSize );
+-        }
+-        mdConfig_.formatCallback( formatInfo, false );
++            RenderInline( { text, static_cast<size_t>( textSize ) }, textRegion_, mdConfig_ );
++        }
++        if( !line_.isHeading ) { mdConfig_.formatCallback( formatInfo, false ); }
+ 
+         // unindent
+         for( int j = indentStart; j < line_.leadSpaceCount / 2; ++j )
+@@ -622,6 +734,20 @@
+                 }
+             }
+ 
++            if( c == '`' && ( link.state == Link::NO_LINK ||
++                                link.state == Link::HAS_SQUARE_BRACKET_OPEN ) )
++            {
++                const CodeSpan span = FindCodeSpan( { markdown_ + i, markdownLength_ - i } );
++                if( span.closing != std::string_view::npos && em.state == Emphasis::LEFT )
++                {
++                    em.text.start = i;
++                    em.state = Emphasis::MIDDLE;
++                }
++                i += static_cast<int>( span.closing == std::string_view::npos
++                                       ? span.opening : span.closing + span.opening ) - 1;
++                continue;
++            }
++
+             // Test to see if we have a link
+             switch( link.state )
+             {
+@@ -649,6 +775,16 @@
+                     link.state = Link::HAS_SQUARE_BRACKETS_ROUND_BRACKET_OPEN;
+                     link.url.start = i + 1;
+                     link.num_brackets_open = 1;
++                }
++                else
++                {
++                    link = Link();
++                    if( c == '[' && !line.isHeading )
++                    {
++                        link.state = Link::HAS_SQUARE_BRACKET_OPEN;
++                        link.text.start = i + 1;
++                        link.isImage = i > 0 && markdown_[i - 1] == '!';
++                    }
+                 }
+                 break;
+             case Link::HAS_SQUARE_BRACKETS_ROUND_BRACKET_OPEN:
+@@ -735,7 +871,8 @@
+ 					if( ( c == '*' || c == '_' )
+                         && ( i == line.lineStart
+                             || markdown_[ prev ] == ' '
+-                            || markdown_[ prev ] == '\t' ) // empasis must be preceded by whitespace or line start
++                            || markdown_[ prev ] == '\t'
++                            || ( c == '*' && static_cast<unsigned char>( markdown_[ prev ] ) >= 0x80 ) )
+                         && (int)markdownLength_ > next // emphasis must precede non-whitespace
+                         && markdown_[ next ] != ' '
+                         && markdown_[ next ] != '\n'
+@@ -1062,6 +1199,7 @@
+     {
+         switch( markdownFormatInfo_.type )
+         {
++        case MarkdownFormatType::CODE:
+         case MarkdownFormatType::NORMAL_TEXT:
+             break;
+ 		case MarkdownFormatType::EMPHASIS:
