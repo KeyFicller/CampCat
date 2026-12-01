@@ -1,5 +1,6 @@
 #include "core/script/ccat_lexer.h"
 
+#include <algorithm>
 #include <cctype>
 
 namespace campcat::ccat_lang {
@@ -91,82 +92,9 @@ Token Lexer::lex_ident_or_kw() {
             break;
         }
     }
-    if (buf == "if") {
-        return Token{TokKind::KwIf, std::move(buf), line, col};
-    }
-    if (buf == "else") {
-        return Token{TokKind::KwElse, std::move(buf), line, col};
-    }
-    if (buf == "elif") {
-        return Token{TokKind::KwElif, std::move(buf), line, col};
-    }
-    if (buf == "tap") {
-        return Token{TokKind::KwTap, std::move(buf), line, col};
-    }
-    if (buf == "wait") {
-        return Token{TokKind::KwWait, std::move(buf), line, col};
-    }
-    if (buf == "log") {
-        return Token{TokKind::KwLog, std::move(buf), line, col};
-    }
-    if (buf == "swipe") {
-        return Token{TokKind::KwSwipe, std::move(buf), line, col};
-    }
-    if (buf == "tap_at") {
-        return Token{TokKind::KwTapAt, std::move(buf), line, col};
-    }
-    if (buf == "tap_offset") {
-        return Token{TokKind::KwTapOffset, std::move(buf), line, col};
-    }
-    if (buf == "swipe_at") {
-        return Token{TokKind::KwSwipeAt, std::move(buf), line, col};
-    }
-    if (buf == "wait_until") {
-        return Token{TokKind::KwWaitUntil, std::move(buf), line, col};
-    }
-    if (buf == "do") {
-        return Token{TokKind::KwDo, std::move(buf), line, col};
-    }
-    if (buf == "while") {
-        return Token{TokKind::KwWhile, std::move(buf), line, col};
-    }
-    if (buf == "loop") {
-        return Token{TokKind::KwLoop, std::move(buf), line, col};
-    }
-    if (buf == "break") {
-        return Token{TokKind::KwBreak, std::move(buf), line, col};
-    }
-    if (buf == "return") {
-        return Token{TokKind::KwReturn, std::move(buf), line, col};
-    }
-    if (buf == "home") {
-        return Token{TokKind::KwHome, std::move(buf), line, col};
-    }
-    if (buf == "run") {
-        return Token{TokKind::KwRun, std::move(buf), line, col};
-    }
-    if (buf == "has") {
-        return Token{TokKind::KwHas, std::move(buf), line, col};
-    }
-    if (buf == "ask") {
-        return Token{TokKind::KwAsk, std::move(buf), line, col};
-    }
-    if (buf == "goto") {
-        return Token{TokKind::KwGoto, std::move(buf), line, col};
-    }
-    if (buf == "at") {
-        return Token{TokKind::KwAt, std::move(buf), line, col};
-    }
-    if (buf == "defs") {
-        return Token{TokKind::KwDefs, std::move(buf), line, col};
-    }
-    if (buf == "true") {
-        return Token{TokKind::KwTrue, std::move(buf), line, col};
-    }
-    if (buf == "false") {
-        return Token{TokKind::KwFalse, std::move(buf), line, col};
-    }
-    return Token{TokKind::Ident, std::move(buf), line, col};
+    const auto it = std::ranges::find(k_keywords, buf, &decltype(k_keywords)::value_type::first);
+    const TokKind kind = it == k_keywords.end() ? TokKind::Ident : it->second;
+    return Token{kind, std::move(buf), line, col};
 }
 
 Token Lexer::next() {

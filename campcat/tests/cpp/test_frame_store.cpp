@@ -21,3 +21,14 @@ TEST(FrameStore, OversizedFrameIsAvailableWithoutBeingRetainedInMemory) {
     EXPECT_EQ(frames.get(shot)->png, "large image");
     EXPECT_FALSE(frames.get(shot + 1).has_value());
 }
+
+TEST(FrameStore, DeletingAShotFreesItsCacheEntryWithoutReusingItsId) {
+    campcat::llm::frame_store frames(10);
+    const int first = frames.put({2, 3, "aaaa"});
+    const int second = frames.put({2, 3, "bbbb"});
+    frames.erase(first);
+    EXPECT_FALSE(frames.get(first).has_value());
+    EXPECT_EQ(frames.get(second)->png, "bbbb");
+    EXPECT_EQ(frames.memory_bytes(), 4U);
+    EXPECT_GT(frames.put({2, 3, "cccc"}), second);
+}

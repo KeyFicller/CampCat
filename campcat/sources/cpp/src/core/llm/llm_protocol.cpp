@@ -3,6 +3,7 @@
 
 #include <cstddef>
 
+#include <llm/reflection_json.h>
 #include <nlohmann/json.hpp>
 
 namespace campcat::llm_protocol {
@@ -54,7 +55,6 @@ std::string build_turn_request(long _id, std::string_view _text,
                                std::string_view _tools_json,
                                std::string_view _memory,
                                std::string_view _scripter_memory,
-                               std::string_view _provider,
                                int _max_model_rounds, bool _operator_only,
                                std::string_view _transcript,
                                std::string_view _memory_upto) {
@@ -69,7 +69,6 @@ std::string build_turn_request(long _id, std::string_view _text,
     }
     j["memory"] = std::string(_memory);
     j["scripter_memory"] = std::string(_scripter_memory);
-    j["provider"] = std::string(_provider);
     j["max_model_rounds"] = _max_model_rounds;
     // Absent rather than false: a sidecar that predates the field reads a
     // missing key as "the handoff is on", which is what it already did.
@@ -119,6 +118,13 @@ std::string build_reset_request(long _id) {
     return j.dump();
 }
 
+std::string build_smoke_report_request(long _id, const smoke_report &_report) {
+    nlohmann::json j = nlohmann::json::parse(js::to_json(_report));
+    j["type"] = "smoke_report";
+    j["id"] = _id;
+    return j.dump();
+}
+
 std::string build_interrupt_request(long _id) {
     nlohmann::json j;
     j["type"] = "interrupt";
@@ -127,26 +133,22 @@ std::string build_interrupt_request(long _id) {
 }
 
 std::string build_memorize_request(long _id, std::string_view _memory,
-                                   std::string_view _provider,
                                    std::string_view _agent, std::string_view _memory_upto) {
     nlohmann::json j;
     j["type"] = "memorize";
     j["id"] = _id;
     j["memory"] = std::string(_memory);
-    j["provider"] = std::string(_provider);
     j["agent"] = std::string(_agent);
     j["schema"] = nlohmann::json::parse(llm::memory_proposal_schema());
     j["memory_upto"] = std::string(_memory_upto);
     return j.dump();
 }
 
-std::string build_consult(long _id, std::string_view _provider,
-                          std::string_view _question,
+std::string build_consult(long _id, std::string_view _question,
                           std::string_view _image_b64) {
     nlohmann::json j;
     j["type"] = "consult";
     j["id"] = _id;
-    j["provider"] = std::string(_provider);
     j["question"] = std::string(_question);
     j["image_b64"] = std::string(_image_b64);
     return j.dump();

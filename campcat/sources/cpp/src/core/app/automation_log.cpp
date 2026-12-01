@@ -92,4 +92,38 @@ void automation_log::remove(std::size_t _id) {
     }
 }
 
+void script_log_excerpt::add(std::string _line) {
+    if (_line.size() > k_max_line_bytes) {
+        auto end = k_max_line_bytes;
+        while (end > 0 && (static_cast<unsigned char>(_line[end]) & 0xC0U) == 0x80U) {
+            --end;
+        }
+        _line.resize(end);
+        _line += "...";
+    }
+    if (m_head.size() < k_lines_per_end) {
+        m_head.push_back(std::move(_line));
+        return;
+    }
+    if (m_tail.size() == k_lines_per_end) {
+        m_tail.pop_front();
+        ++m_omitted;
+    }
+    m_tail.push_back(std::move(_line));
+}
+
+std::string script_log_excerpt::suffix() const {
+    std::string out;
+    for (const auto &line : m_head) {
+        out += "\n" + line;
+    }
+    if (m_omitted != 0) {
+        out += "\n... " + std::to_string(m_omitted) + " log lines omitted ...";
+    }
+    for (const auto &line : m_tail) {
+        out += "\n" + line;
+    }
+    return out;
+}
+
 } // namespace campcat

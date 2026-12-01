@@ -14,6 +14,7 @@ import html
 import json
 import sys
 import webbrowser
+from html.parser import HTMLParser
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -21,9 +22,6 @@ from PIL import Image, ImageDraw
 GIVEN = (64, 156, 255)
 HUMAN = (255, 64, 96)
 THUMB = (700, 700)
-# `ponytail:` thumbnails are named after their sample, so a sample deleted from
-# disk leaves its picture behind in `viewer/`. Clear that directory by hand if
-# the stale ones get in the way.
 _CSS = """
 body{background:#16161a;color:#d8d8e0;font:14px/1.5 -apple-system,sans-serif;
      margin:24px}
@@ -83,10 +81,31 @@ def _samples(provider):
     return sorted(dirs, key=lambda d: d.name, reverse=True)
 
 
+class _Thumbnails(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.paths = set()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        src = attrs.get("src")
+        if tag != "img" or attrs.get("loading") != "lazy" or not src:
+            return
+        pieces = src.split("/")
+        if len(pieces) == 2 and all(part not in ("", ".", "..") for part in pieces):
+            if "\\" not in src and pieces[1].endswith(".png"):
+                self.paths.add(src)
+
+
 def render(root):
     """Write the page and the thumbnails; return the page's path."""
     root = Path(root)
     out = root / "viewer"
+    page = out / "index.html"
+    previous = _Thumbnails()
+    if page.is_file():
+        previous.feed(page.read_text(encoding="utf-8"))
+    rendered = set()
     groups = []
     for provider in sorted(p for p in root.iterdir()
                            if p.is_dir() and p.name != "viewer"):
@@ -111,6 +130,7 @@ def render(root):
             png.parent.mkdir(parents=True, exist_ok=True)
             frame.save(png)
             rel = f"{provider.name}/{sample.name}.png"
+            rendered.add(rel)
             cards.append((sample.name, rel, delta_text(meta["given"],
                                                        meta["human"])))
         if cards:
@@ -129,7 +149,6 @@ def render(root):
 
     total = sum(len(cards) for _, cards in groups)
     out.mkdir(parents=True, exist_ok=True)
-    page = out / "index.html"
     page.write_text(
         "<!doctype html><meta charset=\"utf-8\">"
         "<title>region samples</title>"
@@ -140,6 +159,11 @@ def render(root):
         "human's change from the proposal, in screen pixels.</p>"
         + "\n".join(body),
         encoding="utf-8")
+    if not out.is_symlink():
+        for rel in previous.paths - rendered:
+            png = out / rel
+            if not png.parent.is_symlink() and png.is_file():
+                png.unlink(missing_ok=True)
     return page
 
 

@@ -48,9 +48,13 @@ def handle_request(req: dict) -> Iterator[dict]:
         observability.new_session()
         yield protocol.build_result(rid, True, turns=0, **session.usage_fields())
         return
-    # Both branches left build a model, so the provider is settled once here.
-    # Empty means the host did not say, and models falls back to `.env`.
-    models.set_provider(req.get("provider") or "")
+    if rtype == "smoke_report":
+        summary = observability.record_smoke_report(req)
+        observability.flush()
+        yield protocol.build_result(
+            rid, True, str(summary.get("prompt_version") or ""),
+            **session.usage_fields())
+        return
     if rtype == "consult":
         # A script's `ask()`. Answered without touching the session, because a
         # turn may be the very thing waiting on it.

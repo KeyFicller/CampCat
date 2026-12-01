@@ -1,0 +1,75 @@
+--- lib/inc/llm/reflection_mcp.h
++++ lib/inc/llm/reflection_mcp.h
+@@ -316,13 +316,6 @@
+                 {"properties", std::move(properties)},
+                 {"required", std::move(required)}};
+ }
+-
+-/// Ends the member that asked; dispatch answers with `input_required`. Not a
+-/// std::exception, so the handlers' catch blocks do not turn it into an
+-/// `isError` result or a JSON-RPC error.
+-struct ElicitAsk {
+-    nlohmann::json request;
+-};
+ 
+ /// Base64, RFC 4648. One helper, so a block emitted from a tool and the same
+ /// bytes emitted from a prompt or a resource carry identical text.
+@@ -510,6 +503,32 @@
+ 
+ } // namespace detail
+ 
++/// Suspension of a tool call until the client answers an input request.
++struct elicit_request {
++    nlohmann::json request;
++    std::string key;
++};
++
++inline const nlohmann::json &request_params() {
++    static const nlohmann::json empty = nlohmann::json::object();
++    return detail::t_elicit ? *detail::t_elicit->params : empty;
++}
++
++template <typename T>
++[[noreturn]] void request_elicitation(std::string _message,
++                                      std::string _key = "elicit") {
++    static_assert(detail::is_flat_form<T>(),
++                  "request_elicitation requires a flat scalar form");
++    throw elicit_request{
++        nlohmann::json{
++            {"method", "elicitation/create"},
++            {"params", {{"mode", "form"},
++                        {"message", std::move(_message)},
++                        {"requestedSchema", detail::flat_schema<T>()}}}},
++        std::move(_key)};
++}
++
++
+ // --- the base class ---------------------------------------------------------
+ 
+ template <class Derived> class Server {
+@@ -715,12 +734,7 @@
+     if (!params.contains(form) || params.at(form).is_null()) {
+         return unavailable;
+     }
+-    throw detail::ElicitAsk{
+-        json{{"method", "elicitation/create"},
+-             {"params",
+-              {{"mode", "form"},
+-               {"message", std::move(_message)},
+-               {"requestedSchema", detail::flat_schema<T>()}}}}};
++    request_elicitation<T>(std::move(_message));
+ }
+ 
+ // --- protocol ---------------------------------------------------------------
+@@ -854,9 +868,9 @@
+                 return detail::err(id, -32601, "Method not found: " + method)
+                     .dump();
+             }
+-        } catch (const detail::ElicitAsk &_ask) {
++        } catch (const elicit_request &_ask) {
+             result = json{{"resultType", "input_required"},
+-                          {"inputRequests", {{"elicit", _ask.request}}}};
++                          {"inputRequests", {{_ask.key, _ask.request}}}};
+         }
+         // TODO: Improve this.
+         if (_era == Era::handshake) {

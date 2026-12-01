@@ -6,6 +6,7 @@
 #include "core/adb_client.h"
 #include "core/app_config.h"
 #include "core/automation_log.h"
+#include "core/llm/frame_store.h"
 #include "core/llm/llm_host.h"
 #include "core/llm/llm_memory.h"
 #include "core/mumu_launcher.h"
@@ -71,15 +72,39 @@ struct llm_item {
     /// only ever grows, so its size is enough to tell it changed.
     std::vector<campcat::app::chat_block> blocks;
     size_t blocks_for = std::string::npos;
-    /// Bytes until the texture is uploaded, freed right after: a conversation
-    /// of screenshots does not fit in memory, let alone in VRAM.
     std::string png;
+    int preview_shot = 0;
     GLuint tex = 0;
     int tex_w = 0;
     int tex_h = 0;
     bool tex_tried = false;   ///< upload attempted; 0 `tex` after this failed
     bool tex_dropped = false; ///< bytes never arrived, or the cap released it
 };
+
+campcat::llm::frame_store g_preview_frames(0);
+struct image_preview {
+    int shot = 0;
+    int frame = -1;
+    GLuint tex = 0;
+    int w = 0;
+    int h = 0;
+};
+image_preview g_preview;
+
+void release_preview() {
+    campcat::app::delete_tex(&g_preview.tex, &g_preview.w, &g_preview.h);
+    g_preview = {};
+}
+
+void release_image(llm_item &_item) {
+    campcat::app::delete_tex(&_item.tex, &_item.tex_w, &_item.tex_h);
+    if (_item.preview_shot != 0) {
+        if (g_preview.shot == _item.preview_shot) {
+            release_preview();
+        }
+        g_preview_frames.erase(std::exchange(_item.preview_shot, 0));
+    }
+}
 
 /// One exchange in the conversation: what was sent and what came back.
 struct llm_turn {
@@ -119,9 +144,8 @@ void md_format(const ImGui::MarkdownFormatInfo &_info, bool _start) {
         }
         return;
     }
-    if (_info.type == ImGui::MarkdownFormatType::LINK) {
-        // Code spans arrive here as links, and no link opens anything, so the
-        // default underline would promise a click that never happens.
+    if (_info.type == ImGui::MarkdownFormatType::CODE ||
+        _info.type == ImGui::MarkdownFormatType::LINK) {
         if (_start) {
             ImGui::PushStyleColor(ImGuiCol_Text, campcat::app::theme::k_accent_fg);
         } else {
@@ -161,9 +185,6 @@ constexpr double k_idle_seconds = 600.0; // 10 minutes
 /// Remembered every frame so the shutdown pass knows where the memory file is,
 /// since `llm_panel_shutdown_gl` has no config of its own.
 std::filesystem::path g_config_home;
-/// Same reason as `g_config_home`: the shutdown pass needs the selected
-/// provider, and only the draw call sees the config.
-std::string g_provider = "deepseek";
 /// And the selected graph, whose ledger holds that graph's own names.
 std::string g_memory_graph;
 
@@ -425,7 +446,7 @@ bool g_sub_steps_open = false;
 void release_sub_items() {
     for (llm_item &it : g_sub_items) {
         if (it.image_id != 0) {
-            campcat::app::delete_tex(&it.tex, &it.tex_w, &it.tex_h);
+            release_image(it);
         }
     }
     g_sub_items.clear();
@@ -498,7 +519,7 @@ void sync_sub_items(const campcat::llm_host::subagent_state &_st) {
         g_sub_tex.pop_front();
         for (llm_item &it : g_sub_items) {
             if (it.image_id == id) {
-                campcat::app::delete_tex(&it.tex, &it.tex_w, &it.tex_h);
+                release_image(it);
                 it.tex_dropped = true;
             }
         }
@@ -628,7 +649,7 @@ void release_item_tex(long _id) {
     const auto end = std::remove(g_tex_order.begin(), g_tex_order.end(), _id);
     g_tex_order.erase(end, g_tex_order.end());
     if (llm_item *it = find_item(_id)) {
-        campcat::app::delete_tex(&it->tex, &it->tex_w, &it->tex_h);
+        release_image(*it);
     }
 }
 
@@ -637,41 +658,56 @@ void evict_over_cap() {
     while (g_tex_order.size() > k_tex_cap) {
         const long id = g_tex_order.front();
         if (llm_item *it = find_item(id)) {
-            campcat::app::delete_tex(&it->tex, &it->tex_w, &it->tex_h);
+            release_image(*it);
             it->tex_dropped = true;
         }
         g_tex_order.pop_front();
     }
 }
 
-/// Upload an item's image once and release its bytes. UI thread, and the caller
-/// must hold the GL context.
+cv::Mat decode_tool_image(std::string_view _png) {
+    const cv::Mat buf(1, static_cast<int>(_png.size()), CV_8UC1,
+                      const_cast<char *>(_png.data()));
+    cv::Mat img = cv::imdecode(buf, cv::IMREAD_UNCHANGED);
+    if (img.channels() == 1 && !img.empty()) {
+        cv::cvtColor(img, img, cv::COLOR_GRAY2BGR);
+    }
+    return img;
+}
+
+GLuint upload_tool_image(const cv::Mat &_img, int *_w, int *_h) {
+    if (_img.empty()) {
+        return 0;
+    }
+    return _img.channels() == 4 ? campcat::app::upload_bgra(_img, _w, _h)
+                                : campcat::app::upload_bgr(_img, _w, _h);
+}
+
 void ensure_texture(llm_item &_it, bool _subagent) {
     if (_it.tex_tried || _it.png.empty()) {
         return;
     }
     _it.tex_tried = true;
-    const cv::Mat buf(1, static_cast<int>(_it.png.size()), CV_8UC1,
-                      _it.png.data());
-    cv::Mat img = cv::imdecode(buf, cv::IMREAD_UNCHANGED);
-    _it.png.clear();
-    _it.png.shrink_to_fit();
+    auto png = std::exchange(_it.png, {});
+    cv::Mat img = decode_tool_image(png);
     if (img.empty()) {
+        _it.tex_dropped = true;
         return;
     }
-    if (img.channels() == 1) {
-        cv::cvtColor(img, img, cv::COLOR_GRAY2BGR);
-    }
     if (img.cols > k_turn_img_max_w) {
+        try {
+            _it.preview_shot = g_preview_frames.put({img.cols, img.rows, std::move(png)});
+        } catch (const std::exception &_e) {
+            campcat::automation_log::emit(std::string("[ui] image preview: ") + _e.what());
+        }
         const double scale = static_cast<double>(k_turn_img_max_w) / img.cols;
         cv::Mat small;
         cv::resize(img, small, cv::Size(), scale, scale, cv::INTER_AREA);
         img = small;
     }
-    _it.tex = img.channels() == 4
-                  ? campcat::app::upload_bgra(img, &_it.tex_w, &_it.tex_h)
-                  : campcat::app::upload_bgr(img, &_it.tex_w, &_it.tex_h);
+    _it.tex = upload_tool_image(img, &_it.tex_w, &_it.tex_h);
     if (_it.tex == 0) {
+        release_image(_it);
         _it.tex_dropped = true;
         return;
     }
@@ -915,17 +951,29 @@ void draw_thumbnail(llm_item &_it) {
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing,
                             ImVec2(0.5F, 0.5F));
     if (ImGui::BeginPopup("view")) {
-        // ponytail: shows the timeline's own texture, decoded at most
-        // `k_turn_img_max_w` wide. Sharper needs the host to keep each turn's
-        // PNG past the next turn, which it clears today.
+        if (g_preview.shot != _it.preview_shot) {
+            release_preview();
+            g_preview.shot = _it.preview_shot;
+            try {
+                if (const auto frame = g_preview_frames.get(_it.preview_shot)) {
+                    g_preview.tex = upload_tool_image(decode_tool_image(frame->png),
+                                                      &g_preview.w, &g_preview.h);
+                }
+            } catch (const std::exception &_e) {
+                campcat::automation_log::emit(std::string("[ui] image preview: ") + _e.what());
+            }
+        }
+        g_preview.frame = ImGui::GetFrameCount();
         const ImVec2 disp = ImGui::GetIO().DisplaySize;
-        const ImVec2 full = fit_image(_it.tex_w, _it.tex_h,
+        const ImVec2 full = fit_image(g_preview.tex ? g_preview.w : _it.tex_w,
+                                      g_preview.tex ? g_preview.h : _it.tex_h,
                                       ImVec2(disp.x * 0.85F, disp.y * 0.85F));
         if (ImGui::InvisibleButton("full", full)) {
             ImGui::CloseCurrentPopup();
         }
         ImGui::GetWindowDrawList()->AddImageRounded(
-            tex, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImVec2(0.0F, 0.0F),
+            g_preview.tex ? static_cast<ImTextureID>(g_preview.tex) : tex,
+            ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImVec2(0.0F, 0.0F),
             ImVec2(1.0F, 1.0F), IM_COL32_WHITE, theme::k_radius_popup);
         ImGui::EndPopup();
     }
@@ -1472,21 +1520,6 @@ void draw_approval_settings(campcat::app_config &_c) {
     }
     // Opened from the composer, which draws in the chat face.
     ImGui::PushFont(fonts_get(font_role::body));
-    // Not an approval gate either, but this is the panel's one settings popup,
-    // and switching the model is the same kind of "change how it behaves" knob.
-    ImGui::TextDisabled("Model provider");
-    int provider = _c.llm.provider == "qwen" ? 1 : 0;
-    ImGui::RadioButton("DeepSeek", &provider, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("Qwen", &provider, 1);
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip(
-            "Qwen goes through Aliyun's OpenAI-compatible endpoint and needs "
-            "QWEN_API_KEY in .env. Applies from the next message, no "
-            "restart.");
-    }
-    _c.llm.provider = provider == 1 ? "qwen" : "deepseek";
-    ImGui::Separator();
     ImGui::Checkbox("Require approval", &_c.approval.require);
     ImGui::Separator();
     const bool master_off = !_c.approval.require;
@@ -2058,7 +2091,6 @@ bool draw_log(const ImVec2 &_size) {
 void llm_panel_shutdown_gl() {
     campcat::app_config shutdown_cfg;
     shutdown_cfg.config_home = g_config_home.string();
-    shutdown_cfg.llm.provider = g_provider;
     shutdown_cfg.memory_graph = g_memory_graph;
     g_controller.begin_shutdown(shutdown_cfg);
 
@@ -2066,6 +2098,8 @@ void llm_panel_shutdown_gl() {
     g_appr_id = -1;
     drop_all_turns();
     release_sub_items();
+    release_preview();
+    g_preview_frames.clear();
     g_thinking = false;
 }
 
@@ -2111,6 +2145,9 @@ campcat::activity_status llm_panel_activity() {
 
 void llm_panel_tick(campcat::shell_state &_st, const campcat::app_config &_cfg,
                     bool _on_llm_page) {
+    if (!_on_llm_page || g_preview.frame < ImGui::GetFrameCount() - 1) {
+        release_preview();
+    }
     while (consume_handoff()) {
     }
     if (g_controller.stopping() && g_controller.running()) {
@@ -2242,7 +2279,6 @@ void llm_panel_draw_panel(campcat::shell_state &_st, campcat::app_config &_cfg) 
                                g_memory_graph != _st.workspace.graph;
     _cfg.memory_graph = _st.workspace.graph;
     g_config_home = _cfg.config_home;
-    g_provider = _cfg.llm.provider;
     g_memory_graph = _cfg.memory_graph;
     if (scope_changed && g_mem_open) {
         reload_memory();

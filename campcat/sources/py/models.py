@@ -1,8 +1,9 @@
-"""Model defaults, `.env` loading, and LangChain chat-model construction.
+"""OpenAI-compatible model configuration, `.env` loading, and client construction.
 
-All model configuration lives here. Which provider to build arrives with each
-request -- the C++ host sends the name its settings selected -- and `.env`
-holds the keys.
+All model configuration lives in `.env` (or real shell environment variables):
+  - `OPENAI_API_KEY`: required API key
+  - `OPENAI_BASE_URL`: optional OpenAI-compatible base URL (default: OpenAI v1)
+  - `OPENAI_MODEL`: optional model identifier (default: `qwen4-max`)
 """
 
 from __future__ import annotations
@@ -14,7 +15,6 @@ import threading
 import time
 from pathlib import Path
 
-from langchain.chat_models import init_chat_model
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_openai import ChatOpenAI
 
@@ -23,46 +23,10 @@ import subagent
 import transport
 
 
-# Room for the answer plus the reasoning that precedes it: DeepSeek bills its
-# chain of thought against `max_tokens`, so a tight cap spends the whole budget
-# thinking and returns no content at all. Qwen's plan endpoint caps only the
-# visible answer, so this is slack there and a floor here.
 DEFAULT_MAX_TOKENS = 8192 * 16
-# The memory rewrite proposes a batch of ledger operations rather than printing a
-# whole notebook, but it still thinks first like every other call.
 DEFAULT_MEMORY_MAX_TOKENS = 8192 * 16
-# Every knob, including which variable holds the key and which holds the base
-# URL. Both are passed to the client explicitly, so neither name has to be one an
-# integration already knows: `QWEN_API_KEY` is ours, not ChatOpenAI's. A blank
-# `*_BASE_URL` falls back to the default in the same entry.
-#
-# `extra_body` is the provider's own thinking switch: Qwen3.7 and DeepSeek V4
-# both think by default, and sending one's shape to the other is not a no-op.
-# Both are asked to think: the regions and scripts here are decided from a
-# screenshot, where a fast guess is the common failure.
-PROVIDERS = {
-    "deepseek": {
-        "key_env": "DEEPSEEK_API_KEY",
-        "base_url_env": "DEEPSEEK_BASE_URL",
-        "base_url": "https://api.deepseek.com",
-        "model": "deepseek:deepseek-flash",
-        "extra_body": {"thinking": {"type": "enabled"}},
-        "thinking_off": {"thinking": {"type": "disabled"}},
-    },
-    "qwen": {
-        # The `openai:` prefix is what tells init_chat_model which client to
-        # build. This base URL is the Token Plan endpoint, not the pay-as-you-go
-        # `dashscope.aliyuncs.com/compatible-mode/v1`: a plan key (`sk-sp-`) is
-        # refused there with a 401, and the two are not interchangeable.
-        "key_env": "QWEN_API_KEY",
-        "base_url_env": "QWEN_BASE_URL",
-        "base_url": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
-        "model": "openai:qwen4-max-preview",
-        "extra_body": {"enable_thinking": True},
-        "thinking_off": {"enable_thinking": False},
-    },
-}
-DEFAULT_PROVIDER = "deepseek"
+DEFAULT_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_MODEL = "qwen4-max"
 # Measured: a 1080x2400 emulator screenshot costs ~985 input tokens. The
 # summarization counter never sees the image bytes, so it needs this constant.
 TOKENS_PER_IMAGE = 950
@@ -71,7 +35,7 @@ TOKENS_PER_IMAGE = 950
 def load_env_file(path: Path) -> int:
     """Load `KEY=VALUE` lines into os.environ, without clobbering real env vars.
 
-    The shell wins over the file, so `CAMPCAT_LLM_MODEL=... python3 main.py`
+    The shell wins over the file, so `OPENAI_MODEL=... python3 main.py`
     behaves as expected. Returns the number of variables applied.
     """
     try:
@@ -102,35 +66,6 @@ def _setting(name: str, default: str) -> str:
     return _env(name) or default
 
 
-# Which provider the current request wants, set by main.py from the C++ host's
-# settings. Empty means the request did not say -- a bare `python3 main.py` run
-# -- and the environment, then the default, decides.
-_SELECTED = ""
-
-
-def set_provider(name: str) -> None:
-    """Remember the provider this request asks for; empty clears the choice."""
-    global _SELECTED
-    _SELECTED = name.strip()
-
-
-def _provider() -> dict:
-    """The selected provider's knobs. Raises on a name that is not one of them.
-
-    Loud rather than silently falling back: a mistyped name would otherwise bill
-    DeepSeek while the user believes they are on Qwen.
-    """
-    name = _SELECTED or _setting("CAMPCAT_LLM_PROVIDER", DEFAULT_PROVIDER)
-    if name not in PROVIDERS:
-        raise RuntimeError(
-            f"provider {name!r} is not one of {', '.join(sorted(PROVIDERS))}"
-        )
-    return PROVIDERS[name]
-
-
-
-
-
 class _UsageHandler(BaseCallbackHandler):
     """Counts one completion when the model call returns.
 
@@ -156,8 +91,9 @@ class _ReasoningChatOpenAI(ChatOpenAI):
     """Keeps the provider's reasoning deltas, which `ChatOpenAI` drops.
 
     `reasoning_content` is not part of the OpenAI schema, so the base class
-    strips it on purpose. Qwen sends it, and during a call that thinks for a
-    minute it is the only sign of progress.
+    strips it on purpose. OpenAI-compatible endpoints (Qwen, DeepSeek, etc.)
+    send it, and during a call that thinks for a minute it is the only sign
+    of progress.
     """
 
     def _convert_chunk_to_generation_chunk(self, chunk, default_chunk_class,
@@ -172,30 +108,8 @@ class _ReasoningChatOpenAI(ChatOpenAI):
         return out
 
 
-def thinking_on() -> bool:
-    """False only when a run asked for no reasoning. The default is on."""
-    return _env("CAMPCAT_LLM_THINKING").lower() not in {"off", "0", "false"}
-
-
-def _provider_name() -> str:
-    return _SELECTED or _setting("CAMPCAT_LLM_PROVIDER", DEFAULT_PROVIDER)
-
-
-def _deepseek_thinking() -> bool:
-    """DeepSeek thinking rejects a forced tool. JSON mode does not send one.
-
-    langchainjs#11389 would pick this inside `withStructuredOutput` for a
-    reasoning model. It is not merged, and that wrapper returns only after
-    the call, so a stop could not land between chunks. Name the choice here.
-    """
-    return _provider_name() == "deepseek" and thinking_on()
-
-
 def bind_schema(model, schema):
-    """Bind one schema. A thinking DeepSeek gets JSON mode, not a tool."""
-    fields = getattr(type(model), "model_fields", {})
-    if _deepseek_thinking() and "extra_body" in fields:
-        return model.bind(response_format={"type": "json_object"})
+    """Bind one structured schema via tool calling."""
     bind_tools = getattr(model, "bind_tools", None)
     if bind_tools is None:
         return model
@@ -221,60 +135,40 @@ def schema_args(reply) -> dict | None:
     return got if isinstance(got, dict) else None
 
 
+def _strip_prefix(name: str) -> str:
+    prefix, sep, bare = name.partition(":")
+    if sep and prefix == "openai" and bare:
+        return bare
+    return name
+
+
 def _chat_model(name: str, max_tokens: int, *, context: bool = False):
-    """Build a chat model for the selected provider.
-
-    Key and base URL are passed explicitly, so neither has to be a name the
-    integration already reads: `QWEN_API_KEY` is ours. A missing key is refused
-    here, in a sentence that names the variable.
-
-    `base_url` is the one spelling both clients accept. `api_base` is a
-    ChatDeepSeek-only alias that ChatOpenAI drops without complaining, which
-    would send Qwen's key to OpenAI's own endpoint instead.
-    """
-    provider = _provider()
-    api_key = _env(provider["key_env"])
+    """Build an OpenAI-compatible chat model."""
+    api_key = _env("OPENAI_API_KEY")
     if not api_key:
-        raise RuntimeError(f"{provider['key_env']} is not set (put it in .env)")
-    # `CAMPCAT_LLM_THINKING=off` asks for a faster, dumber run: a smoke test
-    # cares about the tool calls, and nobody is reading the reasoning.
-    base_url = _setting(provider["base_url_env"], provider["base_url"])
-    extra_body = (provider["thinking_off"] if not thinking_on()
-                  else provider["extra_body"])
-    prefix, _, bare = name.partition(":")
-    if prefix == "openai":
-        # Built here rather than through `init_chat_model` so the reasoning
-        # deltas survive; the prefix only told `init_chat_model` which client.
-        model = _ReasoningChatOpenAI(model=bare, api_key=api_key,
-                                     base_url=base_url, max_tokens=max_tokens,
-                                     extra_body=extra_body)
-    else:
-        model = init_chat_model(
-            name,
-            api_key=api_key,
-            base_url=base_url,
-            max_tokens=max_tokens,
-            extra_body=extra_body,
-        )
-    # The provider tests stand in a non-model for init_chat_model. A real chat
-    # model has this attribute; without it there is nothing to count.
+        raise RuntimeError("OPENAI_API_KEY is not set (put it in .env)")
+    base_url = _setting("OPENAI_BASE_URL", DEFAULT_BASE_URL)
+    model = _ReasoningChatOpenAI(
+        model=_strip_prefix(name),
+        api_key=api_key,
+        base_url=base_url,
+        max_tokens=max_tokens,
+    )
     if hasattr(model, "callbacks"):
         model.callbacks = [_UsageHandler(context=context)]
     return model
 
 
 def build_chat_model(*, context: bool = False):
-    """Build the chat model named by the environment.
+    """Build the OpenAI-compatible chat model configured in `.env`.
 
     `context` is true only for a conversation request: that response's
     `input_tokens` is the status bar's context length. Other callers leave it
     false so their own prompts do not overwrite it.
-
-    Raises RuntimeError when the API key is missing; the caller reports it as a
-    failed result.
     """
+    model_name = _env("OPENAI_MODEL") or _env("CAMPCAT_LLM_MODEL") or DEFAULT_MODEL
     return _chat_model(
-        _setting("CAMPCAT_LLM_MODEL", _provider()["model"]),
+        model_name,
         int(_env("CAMPCAT_LLM_MAX_TOKENS") or DEFAULT_MAX_TOKENS),
         context=context,
     )
@@ -374,7 +268,6 @@ def streamed(model, messages, on_chunk=None):
     """
     if transport.stop_requested():
         raise transport.TurnInterrupted()
-    messages = session.think_in_chinese(messages)
     if not hasattr(model, "stream"):
         # Only a stand-in handed in by a test has no `stream` at all; a real
         # LangChain model always has one and falls back to a single `invoke`
@@ -413,14 +306,9 @@ def streamed(model, messages, on_chunk=None):
 
 
 def build_memory_model():
-    """Build the model that rewrites the memory notes.
-
-    Deliberately separate from the model that drives the device: consolidating
-    runs off the critical path, while nobody is waiting, so it can afford to be
-    the stronger (and slower, and dearer) of the two.
-    """
+    """Build the model that rewrites the memory notes."""
+    default_model = _env("OPENAI_MODEL") or _env("CAMPCAT_LLM_MODEL") or DEFAULT_MODEL
     return _chat_model(
-        _setting("CAMPCAT_LLM_MEMORY_MODEL",
-                 _setting("CAMPCAT_LLM_MODEL", _provider()["model"])),
+        _setting("CAMPCAT_LLM_MEMORY_MODEL", default_model),
         int(_env("CAMPCAT_LLM_MEMORY_MAX_TOKENS") or DEFAULT_MEMORY_MAX_TOKENS),
     )

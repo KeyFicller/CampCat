@@ -218,7 +218,6 @@ void shell_state::run_automation_thread_body(
             campcat::make_consult_ask(
                 &adb, &campcat::consult_host(),
                 _snap_shell.project_root(),
-                _snap_shell.llm.provider,
                 [this]() { return stop_requested.load(); }));
         const auto should_stop = [this]() { return stop_requested.load(); };
         const auto res = automator->run_cycle(should_stop);
@@ -306,8 +305,7 @@ void shell_state::run_console_source_job(std::string _source) {
                 };
                 const auto ask = campcat::make_consult_ask(
                     &adb, &campcat::consult_host(),
-                    shell.project_root(),
-                    shell.llm.provider, should_stop);
+                    shell.project_root(), should_stop);
                 const auto res = campcat::run_ccat_program(
                     &adb, &shell, images, script_abs, *prog, should_stop, ask);
                 append_log(std::string("[console] ok=") +

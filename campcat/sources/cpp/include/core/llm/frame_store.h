@@ -17,6 +17,7 @@ public:
     frame_store &operator=(const frame_store &) = delete;
     int put(const screen_state &_frame);
     std::optional<screen_state> get(int _shot) const;
+    void erase(int _shot);
     void clear();
     std::size_t memory_bytes() const { return m_bytes; }
 private:

@@ -23,21 +23,12 @@ endif()
 set(CMAKE_CXX_COMPILER "${CPPREF_LLVM_ROOT}/bin/clang++" CACHE FILEPATH "" FORCE)
 set(CMAKE_C_COMPILER "${CPPREF_LLVM_ROOT}/bin/clang" CACHE FILEPATH "" FORCE)
 
+if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_SYSROOT AND NOT DEFINED ENV{SDKROOT})
+  set(CMAKE_OSX_SYSROOT macosx CACHE STRING "macOS SDK" FORCE)
+endif()
+
 project(campcat LANGUAGES CXX)
 
-# This file stays at the repo root with the other dependency declarations
-# (`requirements.txt`, `.python-version`); everything else lives under
-# `campcat/sources/`, split by language, and `config.json` is root-level too.
-# So `CMAKE_CURRENT_SOURCE_DIR` is the repo root throughout.
-
-if(APPLE)
-  # A source-built clang has no default sysroot, so it cannot even find the
-  # macOS SDK headers without this. Linux has no xcrun and an empty -isysroot
-  # is only noise there.
-  execute_process(COMMAND xcrun --show-sdk-path
-                  OUTPUT_VARIABLE _campcat_sdk OUTPUT_STRIP_TRAILING_WHITESPACE)
-  add_compile_options(-isysroot "${_campcat_sdk}")
-endif()
 # Reflection is a C++ language feature; Objective-C++ does not need it.
 add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-freflection-latest>")
 # Link the reflective runtime from the prefix instead of /usr/lib.
@@ -73,6 +64,34 @@ if(NOT FETCHCONTENT_BASE_DIR AND EXISTS "$ENV{HOME}/.cache/campcat-deps/glfw-src
 endif()
 
 include(FetchContent)
+
+find_package(Git REQUIRED)
+
+function(campcat_patch_dependency dependency filename)
+  set(source "${${dependency}_SOURCE_DIR}/${filename}")
+  set(patch "${CMAKE_CURRENT_SOURCE_DIR}/misc/patches/${dependency}.patch")
+  set(destination "${CMAKE_CURRENT_BINARY_DIR}/patched/${dependency}")
+  get_filename_component(relative_dir "${filename}" DIRECTORY)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${source}" "${patch}")
+  file(MAKE_DIRECTORY "${destination}/staging/${relative_dir}"
+                      "${destination}/${relative_dir}")
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E copy "${source}" "${filename}"
+    COMMAND_ERROR_IS_FATAL ANY
+    WORKING_DIRECTORY "${destination}/staging")
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E env
+      "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
+      "${GIT_EXECUTABLE}" apply -p0 --no-index --whitespace=nowarn "${patch}"
+    COMMAND_ERROR_IS_FATAL ANY
+    WORKING_DIRECTORY "${destination}/staging")
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+      "${destination}/staging/${filename}" "${destination}/${filename}"
+    COMMAND_ERROR_IS_FATAL ANY)
+  set(${dependency}_patched_dir "${destination}" PARENT_SCOPE)
+endfunction()
 
 # Dependencies come straight from github.com. A network that cannot reach it
 # redirects through git's own rewrite rules instead: the gitignored
@@ -137,16 +156,15 @@ FetchContent_Declare(
 # No GIT_SHALLOW: a pinned commit is not on a branch tip, and a shallow fetch of
 # one is not something every server allows.
 FetchContent_MakeAvailable(cppreflect26)
+campcat_patch_dependency(cppreflect26 lib/inc/llm/reflection_mcp.h)
 
-# Header-only native file dialogs (Win / macOS / Linux).
-# Their CMakeLists still declares an old cmake_minimum_required; force policy floor.
-set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 FetchContent_Declare(
   portable_file_dialogs
   GIT_REPOSITORY "https://github.com/samhocevar/portable-file-dialogs.git"
   GIT_TAG        c12ea8c9a727f5320a2b4570aee863bbede2a204
   GIT_PROGRESS   TRUE
   GIT_SUBMODULES ""
+  SOURCE_SUBDIR  doc
 )
 # No GIT_SHALLOW: a pinned commit is not on a branch tip, and a shallow fetch of
 # one is not something every server allows.
@@ -165,9 +183,10 @@ FetchContent_Declare(
 # No GIT_SHALLOW: a pinned commit is not on a branch tip, and a shallow fetch of
 # one is not something every server allows.
 FetchContent_MakeAvailable(imgui_markdown)
+campcat_patch_dependency(imgui_markdown imgui_markdown.h)
 
 add_library(imgui_markdown INTERFACE)
-target_include_directories(imgui_markdown INTERFACE ${imgui_markdown_SOURCE_DIR})
+target_include_directories(imgui_markdown INTERFACE ${imgui_markdown_patched_dir})
 
 # The script editor's text widget. Same shape as imgui_markdown above: upstream
 # ships no CMakeLists.txt, so FetchContent only populates and the source is
@@ -182,6 +201,7 @@ FetchContent_Declare(
 # No GIT_SHALLOW: a pinned commit is not on a branch tip, and a shallow fetch of
 # one is not something every server allows.
 FetchContent_MakeAvailable(imgui_colortextedit)
+campcat_patch_dependency(imgui_colortextedit TextEditor.cpp)
 
 # ImGuizmo's GraphEditor: the canvas the Graph page draws. Only that widget is
 # wanted, so `src` is named as the subdirectory to add -- it has no
@@ -216,7 +236,7 @@ target_include_directories(imgui_lib PUBLIC
 target_link_libraries(imgui_lib PUBLIC glfw OpenGL::GL)
 
 add_library(imgui_colortextedit_lib STATIC
-  ${imgui_colortextedit_SOURCE_DIR}/TextEditor.cpp
+  ${imgui_colortextedit_patched_dir}/TextEditor.cpp
   campcat/sources/cpp/src/app/ui/ccat_highlight.cpp
 )
 target_include_directories(imgui_colortextedit_lib PUBLIC
@@ -245,6 +265,7 @@ add_library(campcat_core STATIC
   campcat/sources/cpp/src/core/vision/template_matcher.cpp
   campcat/sources/cpp/src/core/vision/screen_template_ops.cpp
   campcat/sources/cpp/src/core/vision/box_snap.cpp
+  campcat/sources/cpp/src/core/vision/frame_stability.cpp
   campcat/sources/cpp/src/core/vision/region_record.cpp
   campcat/sources/cpp/src/core/config/app_config.cpp
   campcat/sources/cpp/src/core/automation/automation_factory.cpp
@@ -277,6 +298,7 @@ add_library(campcat_core STATIC
 )
 target_include_directories(campcat_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/campcat/sources/cpp/include
+  ${cppreflect26_patched_dir}/lib/inc
   ${OpenCV_INCLUDE_DIRS}
 )
 target_link_libraries(campcat_core PUBLIC

@@ -20,7 +20,6 @@ constexpr int k_screencap_timeout_ms = 45000;
 /// `adb_busy` would otherwise refuse the very script that is asking.
 ccat_lang::ask_result ask_once(adb_api &_adb, llm_host &_host,
                                const std::filesystem::path &_repo_root,
-                               const std::string &_provider,
                                std::string_view _question,
                                const std::function<bool()> &_should_stop) {
     if (_should_stop && _should_stop()) {
@@ -37,7 +36,7 @@ ccat_lang::ask_result ask_once(adb_api &_adb, llm_host &_host,
     }
     const std::string image = llm_protocol::base64_encode(png.data(),
                                                           png.size());
-    return _host.consult(_repo_root, _provider, _question, image,
+    return _host.consult(_repo_root, _question, image,
                          _should_stop);
 }
 
@@ -45,16 +44,15 @@ ccat_lang::ask_result ask_once(adb_api &_adb, llm_host &_host,
 
 ccat_lang::ask_handler
 make_consult_ask(adb_api *_adb, llm_host *_host,
-                 std::filesystem::path _repo_root, std::string _provider,
+                 std::filesystem::path _repo_root,
                  std::function<bool()> _should_stop) {
     if (_adb == nullptr || _host == nullptr) {
         return {};
     }
     return [_adb, _host, repo_root = std::move(_repo_root),
-            provider = std::move(_provider),
             should_stop = std::move(_should_stop)](
                std::string_view _question) {
-        return ask_once(*_adb, *_host, repo_root, provider, _question,
+        return ask_once(*_adb, *_host, repo_root, _question,
                         should_stop);
     };
 }

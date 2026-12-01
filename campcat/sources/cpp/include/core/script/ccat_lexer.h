@@ -1,7 +1,9 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace campcat::ccat_lang {
 
@@ -47,6 +49,34 @@ enum class TokKind {
     Ident,
     Err,
 };
+
+inline constexpr auto k_keywords = std::to_array<std::pair<std::string_view, TokKind>>({
+    {"if", TokKind::KwIf},
+    {"else", TokKind::KwElse},
+    {"elif", TokKind::KwElif},
+    {"tap", TokKind::KwTap},
+    {"wait", TokKind::KwWait},
+    {"log", TokKind::KwLog},
+    {"swipe", TokKind::KwSwipe},
+    {"tap_at", TokKind::KwTapAt},
+    {"tap_offset", TokKind::KwTapOffset},
+    {"swipe_at", TokKind::KwSwipeAt},
+    {"wait_until", TokKind::KwWaitUntil},
+    {"do", TokKind::KwDo},
+    {"while", TokKind::KwWhile},
+    {"loop", TokKind::KwLoop},
+    {"break", TokKind::KwBreak},
+    {"return", TokKind::KwReturn},
+    {"home", TokKind::KwHome},
+    {"run", TokKind::KwRun},
+    {"has", TokKind::KwHas},
+    {"ask", TokKind::KwAsk},
+    {"goto", TokKind::KwGoto},
+    {"at", TokKind::KwAt},
+    {"defs", TokKind::KwDefs},
+    {"true", TokKind::KwTrue},
+    {"false", TokKind::KwFalse},
+});
 
 /**
  * @brief Single lexeme with source coordinate hints for diagnostics.

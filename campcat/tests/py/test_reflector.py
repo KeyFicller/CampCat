@@ -37,6 +37,17 @@ def test_a_different_argument_is_not_a_repeat():
     assert m["repeat"] == []
 
 
+def test_tap_expectation_wording_does_not_split_repeated_inputs():
+    box = {"x": 10, "y": 12, "w": 40, "h": 20}
+    calls = [
+        {"name": "tap", "args": {"region": box, "expect": "open the list"}},
+        {"name": "tap", "args": {"region": box, "expect": "list appears"}},
+        {"name": "tap", "args": {"region": dict(box, x=90), "expect": "list appears"}},
+    ]
+
+    assert reflector.metrics(calls, 0)["repeat"] == [("tap", 2)]
+
+
 def test_failures_and_reads_and_writes_are_separate():
     m = reflector.metrics([
         _call("view_shot", failed=True),

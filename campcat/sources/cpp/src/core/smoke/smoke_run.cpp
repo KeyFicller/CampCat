@@ -73,16 +73,26 @@ void copy_if_present(const std::filesystem::path &_from,
     }
 }
 
+struct graph_totals {
+    int anchors = 0;
+    int edges = 0;
+    int actions = 0;
+};
+
 /// What the run built. Acceptance separately checks the graph and its receipts.
-void report_graphs(const std::filesystem::path &_library) {
+graph_totals report_graphs(const std::filesystem::path &_library) {
+    graph_totals totals;
     const std::vector<std::string> names = ccat_lang::graph_names(_library);
     if (names.empty()) {
         say("graph: none (no <name>.entry was written)");
-        return;
+        return totals;
     }
     for (const std::string &name : names) {
         const ccat_lang::scanned_graph scanned =
             ccat_lang::scan_graph(_library, name);
+        totals.anchors += static_cast<int>(scanned.graph.anchors.size());
+        totals.edges += static_cast<int>(scanned.graph.edges.size());
+        totals.actions += static_cast<int>(scanned.graph.actions.size());
         say("graph " + name + ": anchors " +
             std::to_string(scanned.graph.anchors.size()) + ", edges " +
             std::to_string(scanned.graph.edges.size()) + ", actions " +
@@ -90,6 +100,7 @@ void report_graphs(const std::filesystem::path &_library) {
             (scanned.problems.empty() ? "none"
                                       : std::to_string(scanned.problems.size())));
     }
+    return totals;
 }
 
 } // namespace
@@ -207,7 +218,7 @@ int run_smoke(const std::filesystem::path &_prompts,
     for (std::size_t i = 0; i < prompts.size(); ++i) {
         const run_clock::time_point started = run_clock::now();
         const llm_result res =
-            host.run_turn(cfg.config_home, cfg.llm.provider, "",
+            host.run_turn(cfg.config_home, "",
                           prompts[i], cfg.llm.max_dispatches,
                           cfg.llm.max_model_rounds, false,
                           real_home.parent_path());
@@ -226,13 +237,38 @@ int run_smoke(const std::filesystem::path &_prompts,
     }
 
     host.set_tool_context({});
-    report_graphs(library);
+    const graph_totals totals = report_graphs(library);
     auto expectations = _prompts;
     expectations.replace_extension(".expect.json");
     if (!std::filesystem::exists(expectations)) expectations.clear();
     const auto problems = smoke_problems(library, library.parent_path() / "logs/replay", expectations);
     for (const auto &problem : problems) say(problem);
     failed |= !problems.empty();
+    int unverified_count = 0;
+    for (const auto &p : problems) {
+        if (p.rfind("unverified action ", 0) == 0 ||
+            p.rfind("unverified edge ", 0) == 0) {
+            ++unverified_count;
+        }
+    }
+    const int required_count = totals.edges + totals.actions;
+    const int verified_count = std::max(0, required_count - unverified_count);
+    const llm_result reported = host.report_smoke({
+        .passed = !failed,
+        .turns = done,
+        .wall_seconds =
+            std::chrono::duration<double>(run_clock::now() - began).count(),
+        .anchors = totals.anchors,
+        .edges = totals.edges,
+        .actions = totals.actions,
+        .verified = verified_count,
+        .required = required_count,
+        .problems = problems,
+        .expectations = expectations.string(),
+    });
+    if (reported.ok && !reported.text.empty()) {
+        say("prompt " + reported.text);
+    }
     say(std::string("acceptance ") + (failed ? "FAILED" : "passed"));
     say("turns " + std::to_string(done) + ", failed " + (failed ? "1" : "0"));
     say("total " + seconds_since(began));

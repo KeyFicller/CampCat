@@ -1,0 +1,20 @@
+--- TextEditor.cpp
++++ TextEditor.cpp
+@@ -2165,7 +2165,7 @@
+                 equals(singleStartStr.begin(), singleStartStr.end(), from,
+                        from + singleStartStr.size(), pred)) {
+               withinSingleLineComment = true;
+-            } else if (!withinSingleLineComment &&
++            } else if (!withinSingleLineComment && !startStr.empty() &&
+                        currentIndex + startStr.size() <= line.size() &&
+                        equals(startStr.begin(), startStr.end(), from,
+                               from + startStr.size(), pred)) {
+@@ -2181,7 +2181,7 @@
+             line[currentIndex].mComment = withinSingleLineComment;
+ 
+             auto &endStr = mLanguageDefinition.mCommentEnd;
+-            if (currentIndex + 1 >= (int)endStr.size() &&
++            if (!endStr.empty() && currentIndex + 1 >= (int)endStr.size() &&
+                 equals(endStr.begin(), endStr.end(), from + 1 - endStr.size(),
+                        from + 1, pred)) {
+               commentStartIndex = endIndex;

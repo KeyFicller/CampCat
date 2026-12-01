@@ -1,6 +1,8 @@
 #include "app/ui/chat_text.h"
 
 #include <gtest/gtest.h>
+#include <imgui.h>
+#include <imgui_markdown.h>
 
 using campcat::app::chat_block;
 using campcat::app::chat_blocks;
@@ -31,30 +33,63 @@ TEST(chat_blocks, open_fence_closes_at_the_end) {
     EXPECT_EQ(chat_blocks("text\n```\npartial\n"), want);
 }
 
-TEST(chat_blocks, inline_code_becomes_an_empty_link) {
-    const std::vector<chat_block> want{{false, "run [demo.home]() then [b]()."}};
-    EXPECT_EQ(chat_blocks("run `demo.home` then `b`."), want);
+TEST(chat_blocks, leaves_inline_markdown_for_the_renderer) {
+    const std::string line = "## **标题** `a]b` and ``with ` inside``";
+    EXPECT_EQ(chat_blocks(line), (std::vector<chat_block>{{false, line}}));
 }
 
-TEST(chat_blocks, bold_around_inline_code_is_dropped) {
-    const std::vector<chat_block> want{{false, "use [x]() now **bold**"}};
-    EXPECT_EQ(chat_blocks("use **`x`** now **bold**"), want);
-}
-
-TEST(chat_blocks, unsafe_inline_code_stays_raw) {
-    const std::vector<chat_block> want{{false, "`a]b` and `` and `open"}};
-    EXPECT_EQ(chat_blocks("`a]b` and `` and `open"), want);
-}
-
-TEST(chat_blocks, heading_drops_markers_it_cannot_style) {
-    const std::vector<chat_block> want{{false, "## the title"}};
-    EXPECT_EQ(chat_blocks("## **the** `title`"), want);
-}
-
-TEST(chat_blocks, bold_after_a_cjk_character_gets_its_space) {
-    const std::vector<chat_block> want{
-        {false, "图标： **游戏中心**、 **鹿语云**\n**行首** ok"}};
-    EXPECT_EQ(chat_blocks("图标：**游戏中心**、**鹿语云**\n**行首** ok"), want);
+TEST(chat_blocks, renderer_keeps_inline_code_distinct_from_links_and_emphasis) {
+    struct formats {
+        std::vector<std::string> code;
+        std::vector<std::string> emphasis;
+        int bold = 0;
+        int links = 0;
+    } seen;
+    ImGuiContext *context = ImGui::CreateContext();
+    ImGuiIO &io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = ImVec2(640, 480);
+    unsigned char *pixels = nullptr;
+    int width = 0, height = 0;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    ImGui::NewFrame();
+    ImGui::SetNextWindowSize(ImVec2(620, 440));
+    ImGui::Begin("markdown");
+    ImGui::MarkdownConfig config;
+    config.userData = &seen;
+    config.formatCallback = [](const ImGui::MarkdownFormatInfo &_info, bool _start) {
+        if (!_start) {
+            return;
+        }
+        auto &out = *static_cast<formats *>(_info.config->userData);
+        switch (_info.type) {
+        case ImGui::MarkdownFormatType::CODE:
+            out.code.emplace_back(_info.text, _info.textLength);
+            break;
+        case ImGui::MarkdownFormatType::HEADING:
+            out.emphasis.emplace_back(_info.text, _info.textLength);
+            break;
+        case ImGui::MarkdownFormatType::EMPHASIS:
+            out.bold += _info.level == 2;
+            break;
+        case ImGui::MarkdownFormatType::LINK:
+            ++out.links;
+            break;
+        default:
+            break;
+        }
+    };
+    const std::string text =
+        "## **标题** `x**`\n"
+        "用：**`a]b [q](r)`** then [real](url) and ``a`b``";
+    ImGui::Markdown(text.data(), text.size(), config);
+    ImGui::End();
+    ImGui::Render();
+    ImGui::DestroyContext(context);
+    EXPECT_EQ(seen.code, (std::vector<std::string>{"x**", "a]b [q](r)", "a`b"}));
+    EXPECT_EQ(seen.emphasis, (std::vector<std::string>{"标题 `x**`"}));
+    EXPECT_EQ(seen.bold, 1);
+    EXPECT_EQ(seen.links, 1);
 }
 
 TEST(split_tool_note, host_note_with_body) {

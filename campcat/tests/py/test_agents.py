@@ -127,7 +127,6 @@ def test_author_script_schema_comes_from_the_tool():
 
 
 def test_brief_renders_a_structured_step():
-    ask = session.ASK_IN_CHINESE
     text = scripter.brief_of({"goal": "签到", "steps": [
         {"shot": 4, "screen": "任务页", "did": "点「签到」",
          "region": "box 640,1295 160x100", "expect": "白色「签到」两字",
@@ -138,7 +137,6 @@ def test_brief_renders_a_structured_step():
     assert ("1. #4 | 任务页 | 点「签到」 | box 640,1295 160x100 | "
             "白色「签到」两字 | 按钮变灰") in text
     assert "2. #5 | 任务页 | 观察 | - | - | -" in text
-    assert text.endswith(ask)
 
 
 def test_brief_takes_free_text_steps_as_they_are():
@@ -156,23 +154,22 @@ def test_brief_survives_a_shot_it_cannot_read():
 
 
 def test_brief_keeps_only_the_fields_that_were_given():
-    ask = session.ASK_IN_CHINESE
     full = scripter.brief_of({
         "goal": "签到",
         "bundle": "daily",
         "shots": [3, 4],
         "last_error": "best=0.61",
     })
-    assert full == "goal: 签到\nbundle: daily\nshots: 3 4\nlast_error: best=0.61" + ask
-    assert scripter.brief_of({"goal": "签到"}) == "goal: 签到" + ask
+    assert full == "goal: 签到\nbundle: daily\nshots: 3 4\nlast_error: best=0.61"
+    assert scripter.brief_of({"goal": "签到"}) == "goal: 签到"
     assert scripter.brief_of({
         "goal": "签到", "bundle": "", "shots": [], "last_error": "",
-    }) == "goal: 签到" + ask
-    assert scripter.brief_of({"goal": "签到", "shots": "3"}) == "goal: 签到" + ask
-    assert scripter.brief_of({"goal": "签到", "fix": True}) == "goal: 签到\nfix: true" + ask
-    assert scripter.brief_of({"goal": "签到", "fix": "true"}) == "goal: 签到" + ask
-    assert scripter.brief_of({"goal": "签到", "fix": False}) == "goal: 签到" + ask
+    }) == "goal: 签到"
+    assert scripter.brief_of({"goal": "签到", "shots": "3"}) == "goal: 签到"
+    assert scripter.brief_of({"goal": "签到", "fix": True}) == "goal: 签到\nfix: true"
+    assert scripter.brief_of({"goal": "签到", "fix": "true"}) == "goal: 签到"
+    assert scripter.brief_of({"goal": "签到", "fix": False}) == "goal: 签到"
     assert scripter.brief_of({
         "goal": "签到", "steps": "- screen #3: 内政\n- tap 政策: box 1,2 3x4",
-    }) == "goal: 签到\nsteps:\n- screen #3: 内政\n- tap 政策: box 1,2 3x4" + ask
-    assert scripter.brief_of({"goal": "签到", "steps": " \n "}) == "goal: 签到" + ask
+    }) == "goal: 签到\nsteps:\n- screen #3: 内政\n- tap 政策: box 1,2 3x4"
+    assert scripter.brief_of({"goal": "签到", "steps": " \n "}) == "goal: 签到"

@@ -22,6 +22,7 @@ from langgraph.runtime import Runtime
 
 import models
 import observability
+import prompts
 import session
 
 # The line compaction triggers at, not the size afterwards: `keep` is a quarter
@@ -36,61 +37,9 @@ MAX_OPS_PER_PASS = 40
 
 # Handed to the memory model, which never sees the conversation assistant's own
 # prompt: its only job is proposing changes to the ledger.
-MEMORY_INSTRUCTIONS = (
-    "你替一个操作 Android 设备的助手维护长期笔记，服务对象只有一位用户。"
-    "给你的内容是这个助手现有的笔记（每条前面有一个 [id]），"
-    "以及刚结束那一轮会话的记录。你的输出是一串操作，不是笔记本身："
-    "宿主会逐条校验再写进账本，落盘的格式由它决定。\n"
-    "\n"
-    "只提议经过这一轮之后仍然成立、而且是 bundle 里还没写下的内容：\n"
-    "- 用户用的某个叫法，section 写 alias，text 写成「说法 -> bundle 或 anchor 名」\n"
-    "- 跨图、跨会话仍适用，且用户明确表达或确认的长期要求，section 写 preference。\n"
-    "  可参考这些类型：回复语言；多个动作都匹配时如何消歧；哪些操作需要事先确认"
-    "（如购买、消耗稀缺资源或不可撤销的操作）；失败时希望看到哪些信息"
-    "（如卡住的步骤、当前界面、操作是否可能已成功）。\n"
-    "  这些例子只用于判别类型。只有对话中有用户依据时才提议写入；"
-    "助手自己的做法、建议或单次任务要求不能当成用户的长期偏好。\n"
-    "\n"
-    "丢掉一次性的指令、关于当前界面的任何内容、已经存进 bundle 的流程、"
-    "失败步骤的日志，以及机密：密码、token、API key、账号，"
-    "或者用户要求保密的任何东西。\n"
-    "\n"
-    "先与现有同作用域条目对照。内容等价时跳过；有明确证据纠正旧条目时，"
-    "优先 edit 原条目。确认旧条目已失效且没有替代内容时，才 retire 并写明依据。"
-    "遇到冲突但真伪未定，或旧条目受保护时，不追加互相矛盾的条目。"
-    "不同图、不同页面或不同条件下成立的内容保留各自的适用范围。\n"
-    "\n"
-    "每条 text 不超过 {entry_chars} 个字符，一次最多 {max_ops} 条操作。"
-    "标着「钉」或「用户」的条目不归你管：不要 edit 或 retire 它们。"
-    "调用 submit_memory 提交提案。没有更新时也调用一次，传入空的 ops。\n"
-)
+MEMORY_INSTRUCTIONS = prompts.load("aux/memorier_operator.md")
 
-SCRIPTER_MEMORY_INSTRUCTIONS = (
-    "你替一个写设备脚本的助手维护踩坑笔记。给你的内容是这个助手现有的笔记"
-    "（每条前面有一个 [id]），以及它这一轮会话的记录。你的输出是一串操作，"
-    "不是笔记本身：宿主会逐条校验再写进账本。\n"
-    "\n"
-    "每条还没被某个 bundle 表达出来的坑，section 写 pitfall，text 留一行。"
-    "记录显示某个坑已经写进 bundle 了，就用 retire 收掉那一条，"
-    "why 里写上是哪个 bundle。\n"
-    "\n"
-    "从有效交接的 Handoff.ui_style 提取游戏中可复用的界面规律，section 写 ui_style。"
-    "每条保留游戏或图名和适用范围，例如按钮形状、文字底色、导航位置或弹窗布局。"
-    "单页观察只记作该页规律。重复则跳过，确认风格有变化就更新。"
-    "舍弃临时坐标、帧号和这一屏的即时状态。\n"
-    "\n"
-    "丢掉当前目标、当前这一屏上有什么、逐步的失败日志，以及任何关于用户怎么说话、"
-    "禁止了什么的内容。\n"
-    "\n"
-    "先与现有同作用域条目对照。内容等价时跳过；有明确证据纠正旧条目时，"
-    "优先 edit 原条目。确认旧条目已失效且没有替代内容时，才 retire 并写明依据。"
-    "遇到冲突但真伪未定，或旧条目受保护时，不追加互相矛盾的条目。"
-    "不同图、不同页面或不同条件下成立的内容保留各自的适用范围。\n"
-    "\n"
-    "每条 text 不超过 {entry_chars} 个字符，一次最多 {max_ops} 条操作。"
-    "标着「钉」或「用户」的条目不归你管：不要 edit 或 retire 它们。"
-    "调用 submit_memory 提交提案。没有更新时也调用一次，传入空的 ops。\n"
-)
+SCRIPTER_MEMORY_INSTRUCTIONS = prompts.load("aux/memorier_scripter.md")
 
 # Prepended to the notes when they go into the prompt, so the model reads them as
 # its own recollection instead of quoting them back at the user.
@@ -100,7 +49,7 @@ MEMORY_FRAME = (
 )
 
 SCRIPTER_MEMORY_FRAME = (
-    "下面是你在之前会话里留下的坑和界面风格。只参考当前游戏和适用页面的风格，"
+    "下面是你在之前会话里留下的坑和界面风格。只参考当前应用和适用页面的风格，"
     "用来缩小找控件和选模板的范围。以当前帧和 brief 为准，保存模板前核对实际控件。"
     "不要复述记忆来源。\n\n"
 )

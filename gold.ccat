@@ -27,21 +27,24 @@ return false
 
 ### Edge `app.entry-feed`
 
-`main.ccat` -- only the move. The engine checks it starts on `entry` and gives `feed`
-20 s to show up afterwards, so it never checks its own ends and never calls `goto`:
+`main.ccat` opens the app and handles the optional sign-in step. The engine checks
+the `entry` and `feed` anchors. Keep the startup detection templates in this edge bundle.
 
 ```ccat
 // From the desktop into the app. A cold start shows an inline sign-in step
 // first; a warm start lands on the feed directly. Either way ends on the feed.
 tap("app_icon.png")
 log("app icon tapped; waiting for the startup screen")
-wait(3000)                           // about twice the observed 1.5 s start-up time
-if (has("sign_in.png")) {
-  tap("sign_in.png")
-  log("sign-in button tapped; waiting for the feed")
-} else {
-  log("no sign-in button matched after startup; waiting for the feed")
+loop(10) {
+  if (has("feed_logo.png")) { return true }
+  if (tap("sign_in.png")) {
+    log("sign-in button tapped; waiting for the feed")
+    return true
+  }
+  wait(250)
 }
+log("startup did not show feed_logo.png or sign_in.png")
+return false
 ```
 
 ### Action `app.feed.claim`

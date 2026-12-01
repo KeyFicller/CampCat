@@ -24,11 +24,7 @@ from langchain_core.messages import (
     messages_from_dict,
     messages_to_dict,
 )
-
-try:                       # optional: without it the older frames are dropped
-    from PIL import Image  # instead of scaled, which is what this did before
-except ImportError:
-    Image = None
+from PIL import Image
 
 # Tools hand back PNG only, so the mime type is fixed here. Add a protocol field
 # if a tool ever returns another format.
@@ -96,34 +92,6 @@ _SHOT_NUM = re.compile(r"#(\d+)")
 # What `_detach_picture` writes where the picture was. Used to tell a frame's
 # own message from prose that happens to name a frame number.
 _DETACHED = "[图片未附上"
-# Appended to the text of every request a model gets -- the user's own words and
-# the brief after a handoff -- so its reasoning stays Chinese. It rides on the
-# message, not the system prompt, and it is committed with the turn: the next
-# request's prefix then matches what the provider already cached.
-ASK_IN_CHINESE = "\n\n用中文思考和回答。"
-
-# Ends the system prompt, the last thing read before the model starts
-# reasoning; ASK_IN_CHINESE on its own only nudges. Naming the two habits that
-# actually show up -- an English preamble and `Hmm`/`Wait` hedging -- is what
-# holds: on DeepSeek's region check it took Chinese thinking from 0/6 to 5/6,
-# and the scripter from 1/6 to 4/6. Allowing English identifiers here would
-# undo that, so they are not mentioned.
-THINK_IN_CHINESE = ("\n\n系统：你的思考过程（reasoning）必须全程使用简体中文，"
-                    "禁止英文和 Hmm/Wait。最终答复也用简体中文。")
-
-
-def think_in_chinese(messages: list) -> list:
-    """The messages with THINK_IN_CHINESE on the system prompt.
-
-    Every model call is routed through here rather than each prompt module, so
-    an agent added later cannot forget it. A new list comes back: the caller's
-    is the conversation, which gets committed and must not keep the note.
-    """
-    if not messages or not isinstance(messages[0], SystemMessage):
-        return messages
-    system = SystemMessage(content=(messages[0].content or "") + THINK_IN_CHINESE)
-    return [system, *messages[1:]]
-
 
 # Only the NDJSON read loop touches this, so it needs no lock.
 _MESSAGES: list = []
@@ -909,12 +877,9 @@ def _detach_picture(m: HumanMessage) -> HumanMessage:
 def _downscale(url: str, size: tuple[int, int]) -> tuple[str, int, int] | None:
     """A smaller copy of one `data:` PNG, as (url, width, height).
 
-    None when there is no Pillow or the bytes are not a PNG it can read, which
-    leaves the caller to drop the picture instead. Bilinear: these frames are
-    read for which screen is on and roughly where things are, not edge detail.
+    Returns None for an unreadable image. Bilinear resizing preserves enough
+    detail to identify the screen and locate controls.
     """
-    if Image is None:
-        return None
     try:
         im = Image.open(io.BytesIO(base64.b64decode(url.partition(",")[2])))
         im.load()
@@ -1023,8 +988,6 @@ def thumbnail_png(b64: str) -> str | None:
 
 def crop_png(b64: str, box: tuple[int, int, int, int]) -> str | None:
     """The rectangle `(x, y, w, h)` of a base64 PNG, or None when it cannot be cut."""
-    if Image is None:
-        return None
     x, y, w, h = box
     try:
         im = Image.open(io.BytesIO(base64.b64decode(b64)))

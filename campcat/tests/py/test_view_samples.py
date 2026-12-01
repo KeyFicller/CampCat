@@ -1,6 +1,7 @@
 """The sample viewer: does it find the samples and say what a human changed."""
 
 import json
+import shutil
 
 from PIL import Image
 
@@ -44,3 +45,17 @@ def test_an_unreadable_sample_is_skipped_whole(tmp_path):
 
     assert "1-1" not in view_samples.render(tmp_path).read_text(
         encoding="utf-8")
+
+
+def test_deleted_sample_thumbnail_is_removed_on_next_render(tmp_path):
+    sample(tmp_path, "qwen", "1-1", BOX, BOX)
+    page = view_samples.render(tmp_path)
+    thumbnail = page.parent / "qwen" / "1-1.png"
+    unrelated = thumbnail.with_name("extra.png")
+    unrelated.write_bytes(b"keep")
+    shutil.rmtree(tmp_path / "qwen")
+
+    view_samples.render(tmp_path)
+
+    assert not thumbnail.exists()
+    assert unrelated.read_bytes() == b"keep"

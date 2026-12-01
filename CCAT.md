@@ -285,8 +285,8 @@ waits for itself: `wait_until` on a template of `b`, or `loop` + `wait_until` fo
 
 ### Actions
 
-An action's bundle is `{graph}.{anchor}.{action}` (for example `stzb.kucang.claim`, tagged
-`[action of stzb on kucang]`). It is work that starts and ends on the same screen. The script
+An action's bundle is `{graph}.{anchor}.{action}` (for example `app.feed.claim`, tagged
+`[action of app on feed]`). It is work that starts and ends on the same screen. The script
 may leave that screen briefly. It must not call `goto` or `at`. Templates live in the action
 bundle. `run("{graph}.{anchor}.{action}/main.ccat")` checks both ends the way an edge does,
 once, and does not retry: not on the anchor fails without running, back on it is success,

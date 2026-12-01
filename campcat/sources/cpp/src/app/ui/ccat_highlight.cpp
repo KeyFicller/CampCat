@@ -1,5 +1,6 @@
 #include "app/ui/ccat_highlight.h"
 #include "app/ui/theme.h"
+#include "core/script/ccat_lexer.h"
 
 #include <cctype>
 #include <string>
@@ -120,30 +121,9 @@ const TextEditor::LanguageDefinition &ccat_language() {
     static const TextEditor::LanguageDefinition lang = [] {
         TextEditor::LanguageDefinition def;
         def.mName = "CCAT";
-        // Spelled as the lexer spells them (`ccat_lexer.cpp`, lex_ident_or_kw).
-        // ponytail: this list and the lexer's are two copies by choice; a test
-        // (`ccat_highlight_test`) fails if they drift apart.
-        static const char *const keywords[] = {
-            "if",    "else",   "elif",       "tap",      "wait",       "log",
-            "swipe", "tap_at", "tap_offset", "swipe_at", "wait_until", "do",
-            "while", "loop",   "break",      "return",   "home",       "run",
-            "has",   "ask",    "goto",     "at",         "defs",     "true",
-            "false"};
-        for (const char *word : keywords) {
-            def.mKeywords.insert(word);
+        for (const auto &[word, kind] : ccat_lang::k_keywords) {
+            def.mKeywords.emplace(word);
         }
-        // `.ccat` has line comments only, but the editor's comment scanner
-        // cannot be handed an empty start/end pair: its equality checks compare
-        // a zero-length range, which is equal to itself, so an empty pair
-        // matches on *every* character. The scanner then flags every glyph as a
-        // multi-line comment and `GetGlyphColor` returns the comment colour for
-        // all of them, erasing the keyword, number and punctuation colours the
-        // tokenizer below asks for.
-        // `//` and a newline are truthful here (a comment runs to the end of
-        // the line), and neither can ever be matched as a block pair, so no
-        // block comment is ever opened.
-        def.mCommentStart = "//";
-        def.mCommentEnd = "\n";
         def.mSingleLineComment = "//";
         def.mCaseSensitive = true;
         def.mAutoIndentation = true;

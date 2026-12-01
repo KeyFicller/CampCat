@@ -119,9 +119,20 @@ outcome_from_opt(std::optional<action_failure> &&_maybe_err) {
  * @brief Base node for one executable statement in a .ccat program.
  */
 struct Stmt {
+    using visitor = std::function<void(const Stmt &)>;
+    using template_visitor = std::function<void(const std::string &)>;
+
     int line = 0, column = 0;
     std::string operation;
     virtual ~Stmt() = default;
+
+    void walk(const visitor &_visit) const {
+        _visit(*this);
+        visit_children([&_visit](const Stmt &_child) { _child.walk(_visit); });
+    }
+
+    virtual void visit_children(const visitor &) const {}
+    virtual void visit_templates(const template_visitor &, bool) const {}
 
     virtual stmt_exec_outcome
     exec(CcatInterpreter &_interp,
@@ -151,6 +162,12 @@ using ask_handler = std::function<ask_result(std::string_view)>;
 struct BlockStmt final : Stmt {
     std::vector<std::unique_ptr<Stmt>> body;
 
+    void visit_children(const visitor &_visit) const override {
+        for (const auto &child : body) {
+            _visit(*child);
+        }
+    }
+
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,
          const std::function<bool()> &_should_stop) const override;
@@ -174,6 +191,14 @@ struct IfStmt final : Stmt {
     std::unique_ptr<Stmt> action;
     std::unique_ptr<Stmt> then_branch;
     std::unique_ptr<Stmt> else_branch;
+
+    void visit_children(const visitor &_visit) const override {
+        _visit(*action);
+        _visit(*then_branch);
+        if (else_branch) {
+            _visit(*else_branch);
+        }
+    }
 
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,
@@ -239,6 +264,10 @@ struct TapStmt final : Stmt {
     /** @brief Relative or absolute template path from DSL semantics. */
     std::string image_path;
 
+    void visit_templates(const template_visitor &_visit, bool) const override {
+        _visit(image_path);
+    }
+
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,
          const std::function<bool()> &_should_stop) const override;
@@ -276,6 +305,11 @@ struct SwipeTemplatesStmt final : Stmt {
     std::string from_image_path;
     std::string to_image_path;
 
+    void visit_templates(const template_visitor &_visit, bool) const override {
+        _visit(from_image_path);
+        _visit(to_image_path);
+    }
+
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,
          const std::function<bool()> &_should_stop) const override;
@@ -301,6 +335,10 @@ struct TapOffsetStmt final : Stmt {
     std::string image_path;
     double dx = 0;
     double dy = 0;
+
+    void visit_templates(const template_visitor &_visit, bool) const override {
+        _visit(image_path);
+    }
 
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,
@@ -329,6 +367,10 @@ struct WaitUntilStmt final : Stmt {
     std::string image_path;
     int timeout_ms = 0;
 
+    void visit_templates(const template_visitor &_visit, bool) const override {
+        _visit(image_path);
+    }
+
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,
          const std::function<bool()> &_should_stop) const override;
@@ -342,6 +384,12 @@ struct WaitUntilStmt final : Stmt {
  */
 struct HasStmt final : Stmt {
     std::string image_path;
+
+    void visit_templates(const template_visitor &_visit, bool _include_has) const override {
+        if (_include_has) {
+            _visit(image_path);
+        }
+    }
 
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,
@@ -413,6 +461,13 @@ struct DoWhileStmt final : Stmt {
      * errors. */
     std::optional<bool> condition_literal;
 
+    void visit_children(const visitor &_visit) const override {
+        if (condition_action) {
+            _visit(*condition_action);
+        }
+        _visit(*body);
+    }
+
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,
          const std::function<bool()> &_should_stop) const override;
@@ -424,6 +479,10 @@ struct DoWhileStmt final : Stmt {
 struct LoopStmt final : Stmt {
     int repetitions = 0;
     std::unique_ptr<BlockStmt> body;
+
+    void visit_children(const visitor &_visit) const override {
+        _visit(*body);
+    }
 
     stmt_exec_outcome
     exec(CcatInterpreter &_interp,

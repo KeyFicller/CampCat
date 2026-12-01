@@ -160,7 +160,6 @@ std::string build_turn_request(long _id, std::string_view _text,
                                std::string_view _tools_json,
                                std::string_view _memory,
                                std::string_view _scripter_memory,
-                               std::string_view _provider,
                                int _max_model_rounds,
                                bool _operator_only = false,
                                std::string_view _transcript = "",
@@ -188,6 +187,28 @@ std::string build_tool_result(std::string_view _call_id, bool _ok,
 std::string build_reset_request(long _id);
 
 /**
+ * @brief End-of-run smoke acceptance payload, serialized to the sidecar via
+ * C++26 static reflection (`js::to_json`).
+ */
+struct smoke_report {
+    bool passed = false;
+    int turns = 0;
+    double wall_seconds = 0.0;
+    int anchors = 0;
+    int edges = 0;
+    int actions = 0;
+    int verified = 0;
+    int required = 0;
+    std::vector<std::string> problems{};
+    std::string expectations{};
+};
+
+/**
+ * @brief Build one `smoke_report` request line from a reflected `smoke_report`.
+ */
+std::string build_smoke_report_request(long _id, const smoke_report &_report);
+
+/**
  * @brief Build one `interrupt` line for the turn `_id` (no trailing newline).
  *
  * Sent in place of the `tool_result` the sidecar is waiting on. The sidecar
@@ -209,7 +230,6 @@ std::string build_interrupt_request(long _id);
  * rewrites.
  */
 std::string build_memorize_request(long _id, std::string_view _memory,
-                                   std::string_view _provider,
                                    std::string_view _agent,
                                    std::string_view _memory_upto = {});
 
@@ -226,8 +246,7 @@ std::string build_memorize_request(long _id, std::string_view _memory,
  * @param[in] _question The script's `ask(...)` text, verbatim.
  * @param[in] _image_b64 PNG bytes of the screen, already base64.
  */
-std::string build_consult(long _id, std::string_view _provider,
-                          std::string_view _question,
+std::string build_consult(long _id, std::string_view _question,
                           std::string_view _image_b64);
 
 /**

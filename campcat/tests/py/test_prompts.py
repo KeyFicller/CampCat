@@ -4,7 +4,33 @@ import agent.operator as operator
 import agent.region_review as region_review
 import agent.solo as solo
 import agent.scripter as scripter
+import prompts
 from agent.region_rules import REGION_RULES
+
+
+def test_prompts_have_no_unexpanded_placeholders_or_game_jargon():
+    for rel in (
+        "operator.md",
+        "solo.md",
+        "scripter.md",
+        "shared/region.md",
+        "shared/reply.md",
+        "aux/region_review.md",
+        "aux/template_rules.md",
+        "aux/region_pick.md",
+        "aux/template_pick.md",
+        "aux/diagnoser.md",
+        "aux/reflector.md",
+        "aux/memorier_operator.md",
+        "aux/memorier_scripter.md",
+        "aux/consult.md",
+    ):
+        text = prompts.load(rel)
+        assert text
+        assert "{{include:" not in text
+        assert "{{gold.ccat}}" not in text
+        for game_word in ("stzb", "sanguo", "kucang", "收菜", "率土", "微信"):
+            assert game_word not in text, f"{rel} still contains {game_word!r}"
 
 
 def test_operator_prompt_drops_the_script_language():
@@ -80,7 +106,7 @@ def test_bundle_names_are_named_once():
 def test_scripter_prompt_uses_an_action_for_same_screen_work():
     text = scripter.scripter_prompt()
     assert "{graph}.{anchor}.{action}" in text
-    assert "[action of stzb on kucang]" in text
+    assert "[action of <graph> on <anchor>]" in text
     assert "同一个界面" in text
     assert "另一种模式" in text
     assert "不切分 anchor" in text
@@ -88,45 +114,31 @@ def test_scripter_prompt_uses_an_action_for_same_screen_work():
 
 
 def test_operator_hands_off_at_a_new_screen_and_at_a_finished_task():
-    # The cadence is the point: an operator that walks the whole flow first
-    # has already left the screen whose anchor it was supposed to add, and the
-    # scripter then has to re-find every control it touched. Measured on one
-    # full demo run: 89 exploring calls, one handoff carrying four screens.
     text = operator.operator_prompt()
     # Hand off when the thing just succeeded, not after the whole tour.
     assert "在确认成功后立即调用 `author_script`" in text
-    assert "可重复的任务做完、并且成功过一次，就交接" in text
     assert "一步一交" in text
-    assert "回答 `unknown` 就是新 anchor" in text
+    assert "返回 `unknown`" in text
     # A handoff that adds two anchors leaves the edge with no start.
-    assert "连着开两个新 anchor，那条边就没有起点了" in text
-    assert "不要攒着一起交新屏或资源动作" in text
+    assert "连续跨过两个未知界面才交接，中间那条边就会失去已注册的起点" in text
+    assert "不要攒着一起交新屏或动作" in text
     assert "每批交 2–3 条" in text
-    # The goal has two halves. One run put the user's whole request -- "build
-    # the entire graph" -- in the first half, and the scripter spent the whole
-    # wall clock building it alone; the operator never got a turn to split it.
+    # The goal has two halves.
     assert "上下文（不是这次要做的）" in text
-    assert "就会在一次交接里把整张图都做完" in text
+    assert "在一次交接里把整张图全部做完" in text
     assert "2–3 条简单新边" in operator.author_script.args["goal"]["description"]
-    # A repeatable action that wandered still belongs to the screen it started
-    # on. Hand it off, then go back and verify.
+    # A repeatable action that wandered still belongs to the screen it started on.
     assert "暂不交跨屏的任务" in text
-    assert "交接完成后再回起始屏验证" in text
-    # A frame whose picture was dropped is one it already saw; walking the flow
-    # again to get it back costs a dozen calls.
-    assert "不要 `go_home` 重走一遍" in text
-    # An action is the graph's third part, named as the scanner names it: a
-    # handoff that does not say so leaves `actions: 0` and nobody notices.
+    assert "必须在起始界面运行产物以完成验证" in text
+    # A frame whose picture was dropped is one it already saw.
+    assert "不要 `go_home` 把流程重走一遍" in text
+    # An action is the graph's third part, named as the scanner names it.
     assert "<graph>.<anchor>.<action>" in text
-    assert "花掉资源或领取资源" in text
+    assert "闭环操作" in text
     assert "`actions: 0`" in text
 
 
 def test_prompts_freeze_existing_bundles():
-    # `fix: true` is the only way past the freeze, so the operator has to know
-    # it is also allowed for an anchor it built itself a minute ago -- telling
-    # it that `fix` was for the user's bundles made it re-send a refused repair
-    # five times in one run instead of once with `fix`.
     assert "包括你自己这一轮" in operator.operator_prompt()
     assert "不传就会被拒" in operator.operator_prompt()
     text = scripter.scripter_prompt()
@@ -193,3 +205,37 @@ def test_a_text_control_is_cropped_to_its_glyphs():
     assert "先看文字边界" in REGION_RULES
     assert "文字边界。" in region_review.REVIEW_CRITERIA["template"]
     assert "文字边界。" in region_review.TEMPLATE_PICK_PROMPT
+
+
+def test_scheme_1_prompt_fingerprint_and_smoke_report(monkeypatch):
+    import main
+    import observability
+
+    fp = prompts.fingerprint()
+    assert fp.startswith("v2-tech-spec-")
+    assert len(fp.split("-")[-1]) == 7
+
+    monkeypatch.setenv("CAMPCAT_PROMPT_LABEL", "exp-concise")
+    assert prompts.fingerprint().startswith("exp-concise-")
+    assert f"prompt:{prompts.fingerprint()}" in observability.prompt_tags(["mode:smoke"])
+    meta = observability.prompt_metadata()
+    assert meta["prompt_label"] == "exp-concise"
+    assert len(meta["operator_hash"]) == 7
+    assert len(meta["scripter_hash"]) == 7
+
+    replies = list(main.handle_request({
+        "type": "smoke_report",
+        "id": 99,
+        "passed": True,
+        "turns": 1,
+        "wall_seconds": 123.4,
+        "anchors": 5,
+        "edges": 12,
+        "actions": 5,
+        "verified": 17,
+        "required": 17,
+        "problems": [],
+    }))
+    assert len(replies) == 1
+    assert replies[0]["ok"] is True
+    assert replies[0]["text"] == prompts.fingerprint()

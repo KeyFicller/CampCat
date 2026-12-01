@@ -1,6 +1,3 @@
-// Skeleton for the C++ gate. Two cases, enough to prove the harness links and
-// runs; the rest of the matrix is listed at the bottom for later.
-
 #include <core/automation_log.h>
 
 #include <gtest/gtest.h>
@@ -43,11 +40,19 @@ TEST_F(AutomationLog, ScriptLogTag) {
     EXPECT_EQ(script_log_text(""), std::nullopt);
 }
 
-// Still to write, all on this same fixture:
-//   - a moved-from handle must not unregister the sink it moved into
-//   - set_sink must drop the sinks add_sink registered earlier
-//   - a sink that emits from inside emit must not deadlock
-//   - a sink that drops its own handle from inside emit must not deadlock
-//   - script_log_suffix's 40-line and 200-char caps, and its "and N more" tail
+TEST_F(AutomationLog, ExcerptKeepsBothEndsWithinTheBudget) {
+    campcat::script_log_excerpt excerpt;
+    excerpt.add(std::string(199, 'a') + "猫 ends past the limit");
+    for (int i = 1; i <= 48; ++i) {
+        excerpt.add("line " + std::to_string(i));
+    }
+    excerpt.add("last");
+
+    const auto text = excerpt.suffix();
+    EXPECT_TRUE(text.starts_with("\n" + std::string(199, 'a') + "...\nline 1\n"));
+    EXPECT_NE(text.find("\nline 19\n... 10 log lines omitted ...\nline 30\n"),
+              std::string::npos);
+    EXPECT_TRUE(text.ends_with("\nline 48\nlast"));
+}
 
 } // namespace

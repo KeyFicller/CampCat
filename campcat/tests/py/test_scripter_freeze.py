@@ -125,7 +125,7 @@ def test_a_handoff_opens_its_own_span(monkeypatch):
 
     monkeypatch.setattr(graph, "run_subgraph", run)
     assert scripter.run_scripter({"goal": "签到"}, []).content == "done"
-    assert opened == [("author-script", "goal: 签到" + session.ASK_IN_CHINESE)]
+    assert opened == [("author-script", "goal: 签到")]
     assert seen[0][2] is None
 
 
