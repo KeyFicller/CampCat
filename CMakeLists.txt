@@ -295,7 +295,27 @@ add_library(campcat_core STATIC
   campcat/sources/cpp/src/ccat_driver/ccat_script_profile.cpp
   campcat/sources/cpp/src/ccat_driver/ccat_script_automation.cpp
   campcat/sources/cpp/src/ccat_driver/ccat_program_runner.cpp
+  campcat/sources/cpp/src/core/realtime/perception.cpp
+  campcat/sources/cpp/src/core/realtime/llama_cpp_client.cpp
+  campcat/sources/cpp/src/core/realtime/adb_dispatcher.cpp
+  campcat/sources/cpp/src/core/realtime/realtime_pipeline.cpp
 )
+if(APPLE)
+  target_sources(campcat_core PRIVATE
+    campcat/sources/cpp/src/core/realtime/screen_capture_sck.mm
+  )
+  target_link_libraries(campcat_core PUBLIC
+    "-framework ScreenCaptureKit"
+    "-framework CoreMedia"
+    "-framework CoreVideo"
+    "-framework CoreGraphics"
+    "-framework AppKit"
+  )
+else()
+  target_sources(campcat_core PRIVATE
+    campcat/sources/cpp/src/core/realtime/screen_capture_stub.cpp
+  )
+endif()
 target_include_directories(campcat_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/campcat/sources/cpp/include
   ${cppreflect26_patched_dir}/lib/inc
@@ -328,6 +348,7 @@ add_executable(campcat
   campcat/sources/cpp/src/app/ui/script_editor_panel.cpp
   campcat/sources/cpp/src/app/ui/template_capture_panel.cpp
   campcat/sources/cpp/src/app/ui/graph_panel.cpp
+  campcat/sources/cpp/src/app/ui/realtime_panel.cpp
   campcat/sources/cpp/src/app/ui/prompt_input.cpp
   campcat/sources/cpp/src/app/ui/fonts.cpp
   campcat/sources/cpp/src/app/ui/theme.cpp

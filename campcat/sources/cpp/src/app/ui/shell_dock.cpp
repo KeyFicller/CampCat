@@ -35,6 +35,7 @@ void build_default_layout(ImGuiID _dockspace_id, ImVec2 _size) {
     ImGui::DockBuilderDockWindow(k_dock_llm, center);
     ImGui::DockBuilderDockWindow(k_dock_console, center);
     ImGui::DockBuilderDockWindow(k_dock_graph, center);
+    ImGui::DockBuilderDockWindow(k_dock_realtime, center);
     ImGui::DockBuilderDockWindow(k_dock_settings, center);
     // Settings only. The windows are begun later (and only while they have
     // something to show); until then the right split contributes no pixels.
@@ -71,4 +72,15 @@ void shell_dock_hide_next_tab_bar() {
     ImGuiWindowClass window_class;
     window_class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoTabBar;
     ImGui::SetNextWindowClass(&window_class);
+}
+
+void shell_dock_dock_into_center_if_floating(const char *_window_name) {
+    ImGuiWindow *win = ImGui::FindWindowByName(_window_name);
+    if (win != nullptr && win->DockId != 0) {
+        return;
+    }
+    ImGuiWindow *anchor = ImGui::FindWindowByName(k_dock_script);
+    if (anchor != nullptr && anchor->DockId != 0) {
+        ImGui::SetNextWindowDockID(anchor->DockId, ImGuiCond_FirstUseEver);
+    }
 }
