@@ -14,6 +14,11 @@
 #define GL_SILENCE_DEPRECATION
 #endif
 
+// RealTime stays compiled. The shell entry is off until this is 1.
+#ifndef CAMPCAT_REALTIME
+#define CAMPCAT_REALTIME 0
+#endif
+
 #include <GLFW/glfw3.h>
 
 #include <imgui.h>
@@ -26,6 +31,9 @@
 #include "app/ui/console_panel.h"
 #include "app/ui/buttons.h"
 #include "app/ui/graph_panel.h"
+#if CAMPCAT_REALTIME
+#include "app/ui/realtime_panel.h"
+#endif
 #include "app/ui/icons.h"
 #include "app/ui/llm_panel.h"
 #include "app/ui/log_panel.h"
@@ -82,7 +90,7 @@ void print_mcp_usage() {
                  "       campcat --mcp-http [port] --graph <name> [config.json]\n");
 }
 
-enum class shell_page : int { Script = 0, Llm, Console, Graph, Settings };
+enum class shell_page : int { Script = 0, Llm, Console, Graph, RealTime, Settings };
 enum class workspace_destination { current, graph, script };
 
 workspace_destination draw_workspace_toolbar(campcat::shell_state &_st,
@@ -228,6 +236,12 @@ campcat::activity_status page_activity(shell_page _page, campcat::shell_state &_
             return {campcat::activity_level::busy, "Running"};
         }
         break;
+    case shell_page::RealTime:
+#if CAMPCAT_REALTIME
+        return realtime_panel_activity();
+#else
+        break;
+#endif
     case shell_page::Graph:
     case shell_page::Settings:
         break;
@@ -243,6 +257,8 @@ const char *page_window_name(shell_page _page) {
         return k_dock_console;
     case shell_page::Graph:
         return k_dock_graph;
+    case shell_page::RealTime:
+        return k_dock_realtime;
     case shell_page::Settings:
         return k_dock_settings;
     case shell_page::Script:
@@ -651,6 +667,9 @@ int main(int argc, char **argv) {
             nav(icon::k_llm, "LLM", shell_page::Llm);
             nav(icon::k_console, "Console", shell_page::Console);
             nav(icon::k_graph, "Graph", shell_page::Graph);
+#if CAMPCAT_REALTIME
+            nav(icon::k_camera, "RealTime", shell_page::RealTime);
+#endif
             if (llm_panel_draw_sidebar_task(page == shell_page::Llm)) {
                 show_page(shell_page::Llm);
             }
@@ -728,6 +747,13 @@ int main(int argc, char **argv) {
             graph_panel_draw(cfg_view, st.workspace);
         }
         ImGui::End();
+#if CAMPCAT_REALTIME
+        shell_dock_dock_into_center_if_floating(k_dock_realtime);
+        if (begin_page(shell_page::RealTime)) {
+            realtime_panel_draw(st, cfg_view);
+        }
+        ImGui::End();
+#endif
         if (begin_page(shell_page::Settings)) {
             settings_panel_draw(st, cfg_view);
         }
@@ -787,6 +813,9 @@ int main(int argc, char **argv) {
 
     st.stop_workers();
 
+#if CAMPCAT_REALTIME
+    realtime_panel_shutdown();
+#endif
     template_capture_panel_shutdown_gl();
     llm_panel_shutdown_gl();
     // A nested emulator launch must finish before its watchdog is closed.

@@ -10,6 +10,7 @@ inline constexpr const char k_dock_script[] = "Script";
 inline constexpr const char k_dock_llm[] = "LLM";
 inline constexpr const char k_dock_console[] = "Console";
 inline constexpr const char k_dock_graph[] = "Graph";
+inline constexpr const char k_dock_realtime[] = "RealTime";
 inline constexpr const char k_dock_settings[] = "Settings";
 inline constexpr const char k_dock_details[] = "Details";
 inline constexpr const char k_dock_editor[] = "Editor";
@@ -41,3 +42,7 @@ bool shell_dock_submit(bool _reset);
  * layout saved before it existed.
  */
 void shell_dock_hide_next_tab_bar();
+
+/// @brief Dock `_window_name` into the center page node if it has no dock yet
+///        (e.g. when a new tab is added after an earlier `imgui.ini` was saved).
+void shell_dock_dock_into_center_if_floating(const char *_window_name);
