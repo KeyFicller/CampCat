@@ -1,34 +1,18 @@
---- lib/inc/llm/reflection_mcp.h
-+++ lib/inc/llm/reflection_mcp.h
-@@ -316,13 +316,6 @@
-                 {"properties", std::move(properties)},
+--- lib/inc/llm/detail/mcp_protocol.h
++++ lib/inc/llm/detail/mcp_protocol.h
+@@ -126,10 +126,26 @@
                  {"required", std::move(required)}};
  }
--
--/// Ends the member that asked; dispatch answers with `input_required`. Not a
--/// std::exception, so the handlers' catch blocks do not turn it into an
--/// `isError` result or a JSON-RPC error.
+ 
 -struct ElicitAsk {
--    nlohmann::json request;
--};
- 
- /// Base64, RFC 4648. One helper, so a block emitted from a tool and the same
- /// bytes emitted from a prompt or a resource carry identical text.
-@@ -510,6 +503,32 @@
- 
- } // namespace detail
- 
-+/// Suspension of a tool call until the client answers an input request.
-+struct elicit_request {
-+    nlohmann::json request;
-+    std::string key;
-+};
-+
-+inline const nlohmann::json &request_params() {
-+    static const nlohmann::json empty = nlohmann::json::object();
-+    return detail::t_elicit ? *detail::t_elicit->params : empty;
 +}
 +
++/// Suspension of a tool call until the client answers an input request.
++struct elicit_request {
+     nlohmann::json request;
++    std::string key;
+ };
+ 
 +template <typename T>
 +[[noreturn]] void request_elicitation(std::string _message,
 +                                      std::string _key = "elicit") {
@@ -41,13 +25,10 @@
 +                        {"message", std::move(_message)},
 +                        {"requestedSchema", detail::flat_schema<T>()}}}},
 +        std::move(_key)};
-+}
-+
-+
- // --- the base class ---------------------------------------------------------
+ }
  
- template <class Derived> class Server {
-@@ -715,12 +734,7 @@
+ template <class Derived>
+@@ -197,12 +213,7 @@
      if (!params.contains(form) || params.at(form).is_null()) {
          return unavailable;
      }
@@ -60,16 +41,35 @@
 +    request_elicitation<T>(std::move(_message));
  }
  
- // --- protocol ---------------------------------------------------------------
-@@ -854,9 +868,9 @@
-                 return detail::err(id, -32601, "Method not found: " + method)
-                     .dump();
+ template <class Derived>
+@@ -339,9 +350,9 @@
+                                            "Method not found: " + method);
              }
+             result = std::move(*handled);
 -        } catch (const detail::ElicitAsk &_ask) {
 +        } catch (const elicit_request &_ask) {
              result = json{{"resultType", "input_required"},
 -                          {"inputRequests", {{"elicit", _ask.request}}}};
 +                          {"inputRequests", {{_ask.key, _ask.request}}}};
          }
-         // TODO: Improve this.
          if (_era == Era::handshake) {
+             for (const char *field :
+--- lib/inc/llm/detail/mcp_server.h
++++ lib/inc/llm/detail/mcp_server.h
+@@ -124,6 +124,16 @@
+                           const nlohmann::json &_args) const;
+ 
+ protected:
++    /// Params of the MCP call running on this thread. Empty when none is.
++    const nlohmann::json &request_params() const {
++        static const nlohmann::json empty = nlohmann::json::object();
++        const auto *call = current_call();
++        if (call == nullptr || call->params == nullptr) {
++            return empty;
++        }
++        return *call->params;
++    }
++
+     /**
+      * @brief Registers the annotated members of Derived.
+      * @param _workers Number of task workers.
