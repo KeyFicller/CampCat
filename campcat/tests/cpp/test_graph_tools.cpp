@@ -248,6 +248,37 @@ TEST_F(GraphTools, SavedBundleRuntimeRejectsAnAliasAcrossGraphs) {
     }
 }
 
+TEST_F(GraphTools, SavedBundleRuntimeRecoversInterruptedPublication) {
+    m_cfg.replay.enabled = false;
+    const auto previous = m_dir / ".campcat-transactions/g.task.previous";
+    std::filesystem::create_directories(previous.parent_path());
+    std::filesystem::rename(m_dir / "g.task", previous);
+
+    const auto cancelled = campcat::ccat_lang::run_saved_bundle(
+        m_adb, m_cfg, "g", "g.task", [] { return true; });
+    EXPECT_EQ(cancelled.error_code, "cancelled");
+    EXPECT_TRUE(std::filesystem::exists(previous));
+
+    const auto result = campcat::ccat_lang::run_saved_bundle(
+        m_adb, m_cfg, "g", "g.task", [] { return false; });
+
+    EXPECT_TRUE(result.ok) << result.message;
+    EXPECT_TRUE(exists("g.task/main.ccat"));
+    EXPECT_FALSE(std::filesystem::exists(previous));
+}
+
+TEST_F(GraphTools, SavedBundleRuntimeReportsAnInvalidLibraryAsStorageError) {
+    write_file(m_dir / "not-a-directory", "not a library");
+    m_cfg.config_home = (m_dir / "not-a-directory").string();
+
+    const auto result = campcat::ccat_lang::run_saved_bundle(
+        m_adb, m_cfg, "g", "g.task", [] { return false; });
+
+    EXPECT_FALSE(result.ok);
+    EXPECT_EQ(result.error_code, "storage_error");
+    EXPECT_EQ(m_adb.capture_attempts, 0);
+}
+
 TEST_F(GraphTools, SavedBundleRuntimeReturnsScriptOutcome) {
     using campcat::ccat_lang::run_saved_bundle;
     m_cfg.replay.enabled = false;
