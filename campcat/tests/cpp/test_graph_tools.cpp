@@ -5,6 +5,7 @@
 #include <core/adb_client.h>
 #include <core/app_config.h>
 #include <core/llm/llm_tools.h>
+#include <core/script/bundle_runtime.h>
 
 #include <opencv2/core.hpp>
 #include <opencv2/imgcodecs.hpp>
@@ -105,7 +106,7 @@ std::string read_file(const std::filesystem::path &_path) {
                        std::istreambuf_iterator<char>()};
 }
 
-/// A device nobody talks to: anchor checks read the stored screenshot.
+/// A fake device with optional frames and no input side effects.
 class NoAdb final : public campcat::adb_api {
 public:
     std::vector<std::string> list_devices(int) override { return {}; }
@@ -118,14 +119,25 @@ public:
                         std::string *) override {
         return false;
     }
-    bool tap(int, int) override { return false; }
+    bool tap(int, int) override {
+        ++tap_attempts;
+        return false;
+    }
     bool swipe(int, int, int, int, int) override { return false; }
     bool keyevent(int) override { return false; }
     bool home_and_kill_all(int) override { return false; }
-    bool screencap_bgr(cv::Mat *, int, std::string *) override { return false; }
+    bool screencap_bgr(cv::Mat *_out, int, std::string *) override {
+        ++capture_attempts;
+        *_out = frame;
+        return !frame.empty();
+    }
     bool delay_after_action(std::chrono::milliseconds) const override {
         return true;
     }
+
+    int tap_attempts = 0;
+    int capture_attempts = 0;
+    cv::Mat frame;
 };
 
 /// Graph `g`: anchors entry (the disc) and a (the square), the edge between
@@ -193,6 +205,93 @@ protected:
     NoAdb m_adb;
     campcat::app_config m_cfg;
 };
+
+TEST_F(GraphTools, SavedBundleRuntimeRejectsWrongGraphAndMissingBundle) {
+    using campcat::ccat_lang::run_saved_bundle;
+    write_file(m_dir / "other.task/main.ccat", "tap_at(0.5, 0.5)\n");
+    write_file(m_dir / "g/main.ccat", "tap_at(0.5, 0.5)\n");
+    const auto running = [] { return false; };
+
+    const auto wrong_graph =
+        run_saved_bundle(m_adb, m_cfg, "g", "other.task", running);
+    EXPECT_FALSE(wrong_graph.ok);
+    EXPECT_EQ(wrong_graph.error_code, "graph_mismatch");
+    const auto bad_name =
+        run_saved_bundle(m_adb, m_cfg, "g", "g.task/../g.task", running);
+    EXPECT_FALSE(bad_name.ok);
+    EXPECT_EQ(bad_name.error_code, "invalid_argument");
+    const auto unqualified =
+        run_saved_bundle(m_adb, m_cfg, "g", "g", running);
+    EXPECT_FALSE(unqualified.ok);
+    EXPECT_EQ(unqualified.error_code, "invalid_argument");
+    const auto missing =
+        run_saved_bundle(m_adb, m_cfg, "g", "g.missing", running);
+    EXPECT_FALSE(missing.ok);
+    EXPECT_EQ(missing.error_code, "script_missing");
+    EXPECT_EQ(m_adb.tap_attempts, 0);
+    EXPECT_EQ(m_adb.capture_attempts, 0);
+}
+
+TEST_F(GraphTools, SavedBundleRuntimeRejectsAnAliasAcrossGraphs) {
+    m_cfg.replay.enabled = false;
+    write_file(m_dir / "other.task/main.ccat", "log(\"other\")\n");
+    std::filesystem::create_directory_symlink(m_dir / "other.task",
+                                               m_dir / "g.alias");
+    std::filesystem::create_directory(m_dir / "g.filealias");
+    std::filesystem::create_symlink(m_dir / "other.task/main.ccat",
+                                    m_dir / "g.filealias/main.ccat");
+    for (const char *name : {"g.alias", "g.filealias"}) {
+        const auto result = campcat::ccat_lang::run_saved_bundle(
+            m_adb, m_cfg, "g", name, [] { return false; });
+        EXPECT_FALSE(result.ok);
+        EXPECT_EQ(result.error_code, "invalid_argument");
+    }
+}
+
+TEST_F(GraphTools, SavedBundleRuntimeReturnsScriptOutcome) {
+    using campcat::ccat_lang::run_saved_bundle;
+    m_cfg.replay.enabled = false;
+    const auto running = [] { return false; };
+    m_adb.frame = m_frame;
+    save_png(m_dir / "g.task/target.png", m_frame(kSquare));
+    write_file(m_dir / "g.task/main.ccat",
+               "if (has(\"target.png\")) { return true }\nreturn false\n");
+    const auto ok = run_saved_bundle(m_adb, m_cfg, "g", "g.task", running);
+    EXPECT_TRUE(ok.ok) << ok.message;
+
+    write_file(m_dir / "g.task/main.ccat", "return false\n");
+    const auto failed = run_saved_bundle(m_adb, m_cfg, "g", "g.task", running);
+    EXPECT_FALSE(failed.ok);
+    EXPECT_EQ(failed.error_code, "script_false");
+
+    write_file(m_dir / "g.task/main.ccat", "tap(\n");
+    const auto malformed = run_saved_bundle(m_adb, m_cfg, "g", "g.task", running);
+    EXPECT_FALSE(malformed.ok);
+    EXPECT_EQ(malformed.error_code, "parse_error");
+}
+
+TEST_F(GraphTools, SavedBundleRuntimeForwardsCancellationAndAsk) {
+    using campcat::ccat_lang::run_saved_bundle;
+    m_cfg.replay.enabled = false;
+    write_file(m_dir / "g.task/main.ccat",
+               "if (ask(\"Ready?\")) { return true }\nreturn false\n");
+    std::vector<std::string> questions;
+    const auto answer = [&questions](std::string_view question) {
+        questions.emplace_back(question);
+        return campcat::ccat_lang::ask_result{true, {}};
+    };
+
+    const auto cancelled = run_saved_bundle(
+        m_adb, m_cfg, "g", "g.task", [] { return true; }, answer);
+    EXPECT_FALSE(cancelled.ok);
+    EXPECT_EQ(cancelled.error_code, "cancelled");
+    EXPECT_TRUE(questions.empty());
+
+    const auto continued = run_saved_bundle(
+        m_adb, m_cfg, "g", "g.task", [] { return false; }, answer);
+    EXPECT_TRUE(continued.ok) << continued.message;
+    EXPECT_EQ(questions, (std::vector<std::string>{"Ready?"}));
+}
 
 /// `save_anchor` arguments for anchor `_id` of `g`, recognised by `<_id>.png`
 /// cut from the box at `_at`.

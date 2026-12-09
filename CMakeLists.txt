@@ -170,15 +170,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(imgui)
 
-FetchContent_Declare(
-  json
-  GIT_REPOSITORY "https://github.com/nlohmann/json.git"
-  GIT_TAG        v3.11.3
-  GIT_SHALLOW    TRUE
-  GIT_PROGRESS   TRUE
-  GIT_SUBMODULES ""
-)
-FetchContent_MakeAvailable(json)
+# The binary directory is separate from build/campcat, the desktop executable.
+add_subdirectory(campcat/sources/cpp/runtime campcat_runtime)
 
 # The shared reflection layer (schema generation + strict argument binding),
 # consumed instead of kept in tree. Header-only INTERFACE targets; UI is off
@@ -309,23 +302,13 @@ add_library(campcat_core STATIC
   campcat/sources/cpp/src/core/adb/adb_client.cpp
   campcat/sources/cpp/src/core/mumu/mumu_launcher.cpp
   campcat/sources/cpp/src/core/mumu/mumu_launch.cpp
-  campcat/sources/cpp/src/core/vision/template_matcher.cpp
   campcat/sources/cpp/src/core/vision/screen_template_ops.cpp
   campcat/sources/cpp/src/core/vision/box_snap.cpp
-  campcat/sources/cpp/src/core/vision/frame_stability.cpp
   campcat/sources/cpp/src/core/vision/region_record.cpp
   campcat/sources/cpp/src/core/config/app_config.cpp
   campcat/sources/cpp/src/core/automation/automation_factory.cpp
   campcat/sources/cpp/src/core/app/scheduler.cpp
   campcat/sources/cpp/src/core/app/log_buffer.cpp
-  campcat/sources/cpp/src/core/app/automation_log.cpp
-  campcat/sources/cpp/src/core/script/ccat_lexer.cpp
-  campcat/sources/cpp/src/core/script/ccat_bundle.cpp
-  campcat/sources/cpp/src/core/script/bundle_store.cpp
-  campcat/sources/cpp/src/core/script/ccat_graph.cpp
-  campcat/sources/cpp/src/core/script/ccat_parser.cpp
-  campcat/sources/cpp/src/core/script/ccat_interpreter.cpp
-  campcat/sources/cpp/src/core/script/replay_audit.cpp
   campcat/sources/cpp/src/core/script/ccat_repl.cpp
   campcat/sources/cpp/src/core/process.cpp
   campcat/sources/cpp/src/core/llm/llm_protocol.cpp
@@ -341,7 +324,6 @@ add_library(campcat_core STATIC
   campcat/sources/cpp/src/core/mcp/script_server.cpp
   campcat/sources/cpp/src/ccat_driver/ccat_script_profile.cpp
   campcat/sources/cpp/src/ccat_driver/ccat_script_automation.cpp
-  campcat/sources/cpp/src/ccat_driver/ccat_program_runner.cpp
 )
 target_include_directories(campcat_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/campcat/sources/cpp/include
@@ -350,7 +332,7 @@ target_include_directories(campcat_core PUBLIC
 )
 target_link_libraries(campcat_core PUBLIC
   ${OpenCV_LIBS}
-  nlohmann_json::nlohmann_json
+  campcat_runtime
   cppreflect::json
   # PUBLIC: `core/mcp/script_server.h` names `mcp::Server` in the class it
   # declares, so whoever includes it needs the kit's header and its deps.
