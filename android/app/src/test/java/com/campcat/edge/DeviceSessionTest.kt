@@ -35,7 +35,7 @@ class DeviceSessionTest {
         )
         backend.snapshots.add(backend.state)
         backend.snapshots.add(landscape)
-        backend.results.add(CaptureResult.Image(CapturedFrame(2, 3, IntArray(6))))
+        backend.results.add(CaptureResult.Image(CapturedFrame(2, 3, intArrayOf(0, 1, 2, 3, 4, 5))))
 
         assertTrue(session.awaitTarget(1_000))
         assertNotNull(session.capture(200))
@@ -98,6 +98,26 @@ class DeviceSessionTest {
         assertFalse(session.gesture(1, 1, 1, 1, 50))
     }
 
+    @Test fun blankGamePixelsAreRetriedEvenWhenTheFloatingControlsAreVisible() {
+        backend.state = backend.state.copy(floatingControls = WindowBounds(2, 0, 3, 1))
+        backend.results.add(CaptureResult.Image(CapturedFrame(3, 2, intArrayOf(0, 0, 7, 0, 0, 0))))
+        val game = CapturedFrame(3, 2, intArrayOf(5, 9, 7, 0, 0, 0))
+        backend.results.add(CaptureResult.Image(game))
+        assertTrue(session.awaitTarget(500))
+        assertEquals(game, session.capture(500))
+        assertEquals(2, backend.captureCalls)
+        assertTrue(session.gesture(1, 1, 1, 1, 50))
+    }
+
+    @Test fun persistentBlankFramesCannotAuthorizeATap() {
+        armWithFrame()
+        backend.results.add(CaptureResult.Image(CapturedFrame(3, 2, IntArray(6))))
+        assertNull(session.capture(50))
+        assertEquals(DeviceFailure.BLANK_CAPTURE, session.failure)
+        assertFalse(session.gesture(1, 1, 1, 1, 50))
+        assertTrue(backend.gestures.isEmpty())
+    }
+
     @Test fun cancelledGestureDoesNotAllowAnotherGesture() {
         armWithFrame()
         backend.gestureCompletes = false
@@ -153,10 +173,10 @@ class DeviceSessionTest {
         val white = 0xffffffff.toInt()
         val black = 0xff000000.toInt()
         backend.state = backend.state.copy(windowBounds = WindowBounds(1, 0, 3, 2))
-        backend.results.add(CaptureResult.Image(CapturedFrame(3, 2, IntArray(6) { white })))
+        backend.results.add(CaptureResult.Image(CapturedFrame(3, 2, intArrayOf(white, white, black, white, white, white))))
 
         assertTrue(session.awaitTarget(500))
-        assertArrayEquals(intArrayOf(black, white, white, black, white, white), session.capture(200)!!.argb)
+        assertArrayEquals(intArrayOf(black, white, black, black, white, white), session.capture(200)!!.argb)
         assertFalse(session.gesture(2, 1, 0, 1, 50))
         assertTrue(backend.gestures.isEmpty())
     }
@@ -174,10 +194,10 @@ class DeviceSessionTest {
         val black = 0xff000000.toInt()
         backend.state = backend.state.copy(floatingControls = WindowBounds(1, 0, 2, 1))
         repeat(2) {
-            backend.results.add(CaptureResult.Image(CapturedFrame(3, 2, IntArray(6) { white })))
+            backend.results.add(CaptureResult.Image(CapturedFrame(3, 2, intArrayOf(white, white, white, white, white, black))))
         }
         assertTrue(session.awaitTarget(500))
-        assertArrayEquals(intArrayOf(white, black, white, white, white, white), session.capture(200)!!.argb)
+        assertArrayEquals(intArrayOf(white, black, white, white, white, black), session.capture(200)!!.argb)
         assertTrue(session.gesture(0, 1, 2, 1, 50))
         assertNotNull(session.capture(200))
         assertFalse(session.gesture(0, 0, 2, 0, 50))
@@ -235,7 +255,7 @@ class DeviceSessionTest {
             beforeCaptureReply?.invoke()
             reply(
                 if (alwaysThrottle) CaptureResult.Throttled else
-                    results.removeFirstOrNull() ?: CaptureResult.Image(CapturedFrame(3, 2, IntArray(6))),
+                    results.removeFirstOrNull() ?: CaptureResult.Image(CapturedFrame(3, 2, intArrayOf(0, 1, 2, 3, 4, 5))),
             )
         }
 

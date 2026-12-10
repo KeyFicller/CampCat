@@ -65,12 +65,14 @@ internal enum class DeviceFailure(val code: String, val description: String) {
     CONTROLS_IN_WAY("controls_in_way", "操作位置被悬浮窗挡住，请移动后重试"),
     CAPTURE_FAILED("capture_failed", "系统未能截取当前屏幕"),
     CAPTURE_TIMEOUT("capture_timeout", "等待新截图超时"),
+    BLANK_CAPTURE("capture_blank", "游戏截图为空，请等待画面恢复"),
     GESTURE_CANCELLED("gesture_cancelled", "系统取消了触控操作"),
 }
 
 internal sealed interface CaptureResult {
     data class Image(val frame: CapturedFrame) : CaptureResult
     data object Throttled : CaptureResult
+    data object Blank : CaptureResult
     data class Failed(val reason: DeviceFailure = DeviceFailure.CAPTURE_FAILED) : CaptureResult
 }
 
@@ -142,13 +144,14 @@ internal class DeviceSession(
 
     fun capture(timeoutMs: Int): CapturedFrame? {
         val deadline = deadline(timeoutMs)
+        var sawBlank = false
         while (timeLeft(deadline) > 0 && !shouldStop()) {
             val result = onMain<CaptureResult>(deadline) { finish ->
                 lastFrame = null
                 val before = checkedState()
                 if (before != null) {
                     val revision = windowRevision
-                    backend.screenshot(checkNotNull(before.display).id) { response ->
+                    backend.screenshot(checkNotNull(before.display).id) captureReply@{ response ->
                         if (response is CaptureResult.Image && !shouldStop()) {
                             val frame = response.frame
                             val after = checkedState()
@@ -157,7 +160,12 @@ internal class DeviceSession(
                                 frame.height == before.display.height &&
                                 frame.width.toLong() * frame.height == frame.argb.size.toLong()
                             ) {
-                                maskOutsideWindow(frame, checkNotNull(before.windowBounds))
+                                val bounds = checkNotNull(before.windowBounds)
+                                if (!hasImageDetail(frame, bounds, before.floatingControls)) {
+                                    finish(CaptureResult.Blank)
+                                    return@captureReply
+                                }
+                                maskOutsideWindow(frame, bounds)
                                 before.floatingControls?.let { maskControls(frame, it) }
                                 lastFrame = before
                             } else {
@@ -176,10 +184,14 @@ internal class DeviceSession(
                     return null
                 }
                 CaptureResult.Throttled -> pause(deadline, 100)
+                CaptureResult.Blank -> {
+                    sawBlank = true
+                    pause(deadline, 100)
+                }
                 null -> break
             }
         }
-        stop(DeviceFailure.CAPTURE_TIMEOUT)
+        stop(if (sawBlank) DeviceFailure.BLANK_CAPTURE else DeviceFailure.CAPTURE_TIMEOUT)
         return null
     }
 
@@ -251,6 +263,20 @@ internal class DeviceSession(
                 frame.argb.fill(0xff000000.toInt(), row, row + frame.width)
             }
         }
+    }
+
+    private fun hasImageDetail(frame: CapturedFrame, bounds: WindowBounds, controls: WindowBounds?): Boolean {
+        var firstColor = -1
+        for (y in bounds.top until bounds.bottom) {
+            val row = y * frame.width
+            for (x in bounds.left until bounds.right) {
+                if (controls?.contains(x, y) == true) continue
+                val color = frame.argb[row + x] and 0x00ffffff
+                if (firstColor == -1) firstColor = color
+                if (color != firstColor) return true
+            }
+        }
+        return false
     }
 
     private fun maskControls(frame: CapturedFrame, bounds: WindowBounds) {

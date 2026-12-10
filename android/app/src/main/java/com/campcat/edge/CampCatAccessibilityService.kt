@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
-import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Point
 import android.graphics.Region
@@ -276,19 +275,8 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     }
 
     private fun copyFrame(result: ScreenshotResult): CapturedFrame? = result.hardwareBuffer.use { buffer ->
-        val hardware = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace) ?: return null
-        try {
-            val bitmap = hardware.copy(Bitmap.Config.ARGB_8888, false) ?: return null
-            try {
-                val argb = IntArray(bitmap.width * bitmap.height)
-                bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                CapturedFrame(bitmap.width, bitmap.height, argb)
-            } finally {
-                bitmap.recycle()
-            }
-        } finally {
-            hardware.recycle()
-        }
+        val pixels = ScreenshotPixels.readArgb(buffer, result.colorSpace) ?: return null
+        CapturedFrame(buffer.width, buffer.height, pixels)
     }
 
     override fun gesture(gesture: Gesture, reply: (Boolean) -> Unit) {
