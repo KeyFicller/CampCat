@@ -26,10 +26,12 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     private val worker = Executors.newSingleThreadExecutor()
     private var screenshotPixels = IntArray(0)
     private var screenshotRequest = 0L
+    private var projectionControls = false
     private val screenState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
                 active?.stop(DeviceFailure.LOCKED)
+                if (projectionControls) closeControls()
                 controls?.hide()
             } else {
                 syncControls()
@@ -63,9 +65,10 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         session.stop()
     }
 
-    fun showControls(target: String): Boolean {
+    fun showControls(target: String, useProjection: Boolean = false): Boolean {
         if (current !== this || active != null) return false
         controls?.hide()
+        projectionControls = useProjection
         controls = SkillControls(this, target, ::startRun, ::stopRun, ::closeControls)
         syncControls()
         return true
@@ -75,6 +78,8 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         active?.stop()
         controls?.hide()
         controls = null
+        if (projectionControls) stopService(Intent(this, ProjectionCaptureService::class.java))
+        projectionControls = false
     }
 
     private fun syncControls() {
@@ -100,6 +105,10 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     private fun startRun() {
         val panel = controls ?: return
         if (!panel.attached || readForegroundWindow(panel.windowId())?.first != panel.target) return
+        if (projectionControls && ProjectionCaptureService.current == null) {
+            panel.render("屏幕采集未开启，请从 CampCat 重新授权。", running = false)
+            return
+        }
         val session = openSession(panel.target) ?: return
         panel.render("正在定位并打开个人战报…", running = true)
         worker.execute {
@@ -112,6 +121,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
             val gestures = session.completedGestures
             mainExecutor.execute {
                 val message = session.failure?.description ?: result
+                ProjectionCaptureService.current?.cancelCapture()
                 closeSession(session)
                 if (controls === panel) panel.render("$message · 手势 $gestures 次", running = false)
             }
@@ -255,6 +265,18 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     override fun screenshot(displayId: Int, reply: (CaptureResult) -> Unit) {
         val session = active ?: return reply(CaptureResult.Failed(DeviceFailure.UNAVAILABLE))
         val request = ++screenshotRequest
+        if (projectionControls) {
+            val geometry = snapshot().display
+            val projection = ProjectionCaptureService.current
+            if (projection == null || geometry == null || geometry.id != displayId) {
+                reply(CaptureResult.Failed())
+                return
+            }
+            projection.capture(geometry) {
+                if (active === session && !session.shouldStop() && request == screenshotRequest) reply(it)
+            }
+            return
+        }
         takeScreenshot(displayId, mainExecutor, object : TakeScreenshotCallback {
             override fun onSuccess(screenshot: ScreenshotResult) {
                 val frame = try {

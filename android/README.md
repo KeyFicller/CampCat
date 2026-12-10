@@ -48,19 +48,19 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图�
 
 1. 在 Android 手机上安装内测 APK，打开 CampCat，按「打开无障碍设置」后启用 CampCat。悬浮窗复用此授权。 [Android 无障碍悬浮窗](https://developer.android.com/reference/android/view/accessibility/AccessibilityWindowInfo#TYPE_ACCESSIBILITY_OVERLAY)
 2. 将游戏停在大地图，切回 CampCat，在「目标应用」中选择该游戏。
-3. 按「打开游戏悬浮窗」。CampCat 切到目标应用，在游戏画面上显示控制面板。可按住面板标题拖动。
+3. 按「打开悬浮窗并授权屏幕采集」，在 Android 提示中允许采集整个屏幕。CampCat 切到目标应用，在游戏画面上显示控制面板。可按住面板标题拖动。
 4. 在大地图上按悬浮窗的「运行个人战报」。结果和已完成手势次数会显示在窗内。按「停止」中止技能，按「关闭」停止并移除悬浮窗。
-5. 离开目标应用或锁屏时，悬浮窗隐藏，技能停止。返回游戏后可重新运行。权限失效或运行中显示方向变化也会停止技能。
+5. 离开目标应用时，悬浮窗隐藏，技能停止。返回游戏后可重新运行。关闭悬浮窗或锁屏会结束屏幕采集授权。权限失效或运行中显示方向变化也会停止技能。
 
 截图屏蔽悬浮窗和目标窗口可触控区域之外的像素。手势触及这些区域时会停止。窗口或面板位置变化会使之前的截图失效。
 
-Android 优先直接读取系统截图的 sRGB RGBA 缓冲区，并在同一分辨率下复用像素数组。目标区域只有一种颜色时会重试截图，持续空白时停止技能。首次定位返回未知页面时，会用新截图再定位一次。 [Android 截图缓冲区](https://developer.android.com/ndk/reference/group/a-hardware-buffer#ahardwarebuffer_lock)
+CampCat 用 Android 的 MediaProjection 采集屏幕。技能每次请求只消费一张新图，Android 交付的其他画面立即释放。一次技能执行结束后断开采集输出，同一授权下可以再次启动技能。目标区域只有一种颜色时会重试截图，持续空白时停止技能。 [Android 屏幕采集](https://developer.android.com/media/grow/media-projection)
 
 内置 `sanguo` 技能包的模板参考尺寸为 2560×1440。Android 按目标窗口的可触控尺寸等比缩放模板，大地图定位、卷轴按钮和战报标题共用该比例。识别出的点击坐标沿用手机截图的原始坐标。
 
 预期起点为 `sanguo.map`，终点为 `sanguo.reports`。若定位错误或模板未命中，记录手机型号、系统版本、分辨率、上述包版本、CampCat 提示和动作次数。MuMu 的 Android 12L、2560×1440 环境已在目标游戏里从大地图打开个人战报，悬浮窗确认完成 1 次手势。
 
-在同一 MuMu 环境连续操作时，无障碍截图可能仍显示上一个游戏页面。复测时，宿主持续执行 ADB 截图能让技能读到当前画面并确认战报页。这是模拟器调试手段。APK 仍使用设备的 Android 截图服务。
+MuMu 启用屏幕采集后，桌面窗口可能把游戏画面转成竖向。CampCat 继续使用 Android 默认屏幕的坐标识别和执行手势。
 
 ## 开发验证
 

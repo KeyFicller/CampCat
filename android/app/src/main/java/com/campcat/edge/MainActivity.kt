@@ -2,6 +2,9 @@ package com.campcat.edge
 
 import android.app.Activity
 import android.content.Intent
+import android.media.projection.MediaProjectionConfig
+import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -23,10 +26,12 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private var packAvailable = false
     private var choices: List<Target> = emptyList()
+    private var captureTarget: String? = null
     private val connectionChanged = { refreshControls() }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        captureTarget = state?.getString("captureTarget")
         packAvailable = SkillLibrary.isPackaged(this)
         setTitle("CampCat")
         val content = LinearLayout(this).apply {
@@ -64,8 +69,8 @@ class MainActivity : Activity() {
             text = "打开悬浮窗后，在游戏大地图上按「运行个人战报」。"
         })
         start = Button(this).apply {
-            text = "打开游戏悬浮窗"
-            setOnClickListener { launch() }
+            text = "打开悬浮窗并授权屏幕采集"
+            setOnClickListener { requestCapture() }
         }
         content.addView(start)
         status = TextView(this).apply {
@@ -109,26 +114,65 @@ class MainActivity : Activity() {
             .sortedBy { it.label }
     }
 
-    private fun launch() {
-        if (!packAvailable) return
+    @Suppress("DEPRECATION")
+    private fun requestCapture() {
         val target = choices.getOrNull(targets.selectedItemPosition - 1) ?: return
+        if (ProjectionCaptureService.current != null) {
+            launch(target)
+            return
+        }
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        captureTarget = target.packageName
+        val consent = if (Build.VERSION.SDK_INT >= 34) {
+            manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        } else manager.createScreenCaptureIntent()
+        startActivityForResult(consent, CAPTURE_REQUEST)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("captureTarget", captureTarget)
+        super.onSaveInstanceState(outState)
+    }
+
+    @Deprecated("Platform activity result callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != CAPTURE_REQUEST) return
+        val target = choices.firstOrNull { it.packageName == captureTarget }
+        captureTarget = null
+        if (resultCode != RESULT_OK || data == null || target == null) {
+            status.text = "请授权屏幕采集后再打开悬浮窗。"
+            return
+        }
+        try {
+            val intent = Intent(this, ProjectionCaptureService::class.java).putExtra("consent", data)
+            startForegroundService(intent)
+            if (!launch(target)) stopService(intent)
+        } catch (_: RuntimeException) {
+            status.text = "无法启动屏幕采集，请重试。"
+        }
+    }
+
+    private fun launch(target: Target): Boolean {
         val service = CampCatAccessibilityService.current
         if (service == null) {
             status.text = "请先在系统设置中启用 CampCat 无障碍服务。"
             refreshControls()
-            return
+            return false
         }
-        if (!service.showControls(target.packageName)) {
+        if (!service.showControls(target.packageName, useProjection = true)) {
             status.text = "技能正在停止，请稍后重试。"
-            return
+            return false
         }
         getPreferences(MODE_PRIVATE).edit().putString("target", target.packageName).apply()
         try {
             startActivity(target.launchIntent)
             status.text = ""
+            return true
         } catch (_: RuntimeException) {
             service.closeControls()
             status.text = "无法打开所选应用。"
+            return false
         }
     }
 
@@ -139,4 +183,8 @@ class MainActivity : Activity() {
     }
 
     private fun dp(size: Int) = (resources.displayMetrics.density * size).toInt()
+
+    private companion object {
+        const val CAPTURE_REQUEST = 1
+    }
 }
