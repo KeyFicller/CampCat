@@ -46,9 +46,11 @@ public:
      * scale as `_box_threshold` but higher: a disc carries less texture
      * than the square around it, so the two are not interchangeable.
      * @param[in] _multiscale Enables scaled template search heuristic.
+     * @param[in] _template_scale Template size relative to its reference viewport.
      */
     explicit template_matcher(double _box_threshold,
-                              double _circle_threshold, bool _multiscale);
+                              double _circle_threshold, bool _multiscale,
+                              double _template_scale = 1.0);
 
     /**
      * @brief Correlate templ against screen optionally restricted by ROI
@@ -116,6 +118,11 @@ private:
                             const cv::Mat &_templ_bgr, double _threshold,
                             cv::Rect _roi, const cv::Mat &_mask) const;
 
+    match_result match_at_scale(const cv::Mat &_screen_bgr,
+                                const cv::Mat &_templ_bgr, double _threshold,
+                                cv::Rect _roi, const cv::Mat &_mask,
+                                double _scale) const;
+
     match_result match_multiscale_inner(const cv::Mat &_screen_bgr,
                                         const cv::Mat &_templ_bgr,
                                         double _threshold, cv::Rect _roi,
@@ -124,6 +131,7 @@ private:
     double m_box_threshold;
     double m_circle_threshold;
     bool m_multiscale;
+    double m_template_scale;
 };
 
 } // namespace campcat

@@ -13,15 +13,26 @@ cmake_minimum_required(VERSION 3.20)
 if(NOT CPPREF_LLVM_ROOT AND DEFINED ENV{CPPREF_LLVM_ROOT})
   set(CPPREF_LLVM_ROOT "$ENV{CPPREF_LLVM_ROOT}")
 endif()
-if(NOT EXISTS "${CPPREF_LLVM_ROOT}/bin/clang++" OR
-   NOT EXISTS "${CPPREF_LLVM_ROOT}/include/c++/v1/meta")
-  message(FATAL_ERROR
-    "clang-p2996 not found at \"${CPPREF_LLVM_ROOT}\" (need bin/clang++ and "
-    "include/c++/v1/meta); set CPPREF_LLVM_ROOT, as the CMakeUserPresets.json "
-    "\"local\" preset does, or pass -DCPPREF_LLVM_ROOT=/path")
+# GCC 16 is selected only when the caller passes it. Cocoa and the .mm files
+# stay on Apple Clang; reflection is C++ only.
+if(CMAKE_CXX_COMPILER MATCHES "g\\+\\+|gcc")
+  if(NOT CMAKE_C_COMPILER)
+    set(CMAKE_C_COMPILER "/usr/bin/clang" CACHE FILEPATH "" FORCE)
+  endif()
+  if(APPLE AND NOT CMAKE_OBJCXX_COMPILER)
+    set(CMAKE_OBJCXX_COMPILER "/usr/bin/clang++" CACHE FILEPATH "" FORCE)
+  endif()
+else()
+  if(NOT EXISTS "${CPPREF_LLVM_ROOT}/bin/clang++" OR
+     NOT EXISTS "${CPPREF_LLVM_ROOT}/include/c++/v1/meta")
+    message(FATAL_ERROR
+      "clang-p2996 not found at \"${CPPREF_LLVM_ROOT}\" (need bin/clang++ and "
+      "include/c++/v1/meta); set CPPREF_LLVM_ROOT, as the CMakeUserPresets.json "
+      "\"local\" preset does, or pass -DCPPREF_LLVM_ROOT=/path")
+  endif()
+  set(CMAKE_CXX_COMPILER "${CPPREF_LLVM_ROOT}/bin/clang++" CACHE FILEPATH "" FORCE)
+  set(CMAKE_C_COMPILER "${CPPREF_LLVM_ROOT}/bin/clang" CACHE FILEPATH "" FORCE)
 endif()
-set(CMAKE_CXX_COMPILER "${CPPREF_LLVM_ROOT}/bin/clang++" CACHE FILEPATH "" FORCE)
-set(CMAKE_C_COMPILER "${CPPREF_LLVM_ROOT}/bin/clang" CACHE FILEPATH "" FORCE)
 
 if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_SYSROOT AND NOT DEFINED ENV{SDKROOT})
   set(CMAKE_OSX_SYSROOT macosx CACHE STRING "macOS SDK" FORCE)
@@ -30,12 +41,20 @@ endif()
 project(campcat LANGUAGES CXX)
 
 # Reflection is a C++ language feature; Objective-C++ does not need it.
-add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-freflection-latest>")
-# Link the reflective runtime from the prefix instead of /usr/lib.
-add_link_options(-L "${CPPREF_LLVM_ROOT}/lib" "-Wl,-rpath,${CPPREF_LLVM_ROOT}/lib")
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 16)
+    message(FATAL_ERROR "GCC 16 or newer is required for -freflection")
+  endif()
+  add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-freflection>")
+else()
+  add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-freflection-latest>")
+  # Link the reflective runtime from the prefix instead of /usr/lib.
+  add_link_options(-L "${CPPREF_LLVM_ROOT}/lib" "-Wl,-rpath,${CPPREF_LLVM_ROOT}/lib")
+endif()
 
 # The macOS IME candidate-window fix needs Objective-C++.
-if(APPLE)
+# The GUI is not built with GCC, so that compiler never sees these files.
+if(APPLE AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   enable_language(OBJCXX)
 endif()
 
@@ -67,29 +86,54 @@ include(FetchContent)
 
 find_package(Git REQUIRED)
 
-function(campcat_patch_dependency dependency filename)
-  set(source "${${dependency}_SOURCE_DIR}/${filename}")
+function(campcat_patch_dependency dependency)
   set(patch "${CMAKE_CURRENT_SOURCE_DIR}/misc/patches/${dependency}.patch")
   set(destination "${CMAKE_CURRENT_BINARY_DIR}/patched/${dependency}")
-  get_filename_component(relative_dir "${filename}" DIRECTORY)
+  set(staging "${destination}/staging")
+  # One named file stays a one-file overlay. No filename means the whole
+  # include tree: those headers include each other with quoted paths, which
+  # resolve next to the file that was opened.
+  if(ARGC GREATER 1)
+    set(filename "${ARGV1}")
+    set(source "${${dependency}_SOURCE_DIR}/${filename}")
+    get_filename_component(relative_dir "${filename}" DIRECTORY)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+      "${source}" "${patch}")
+    file(MAKE_DIRECTORY "${destination}/staging/${relative_dir}"
+                        "${destination}/${relative_dir}")
+    execute_process(
+      COMMAND "${CMAKE_COMMAND}" -E copy "${source}" "${filename}"
+      COMMAND_ERROR_IS_FATAL ANY
+      WORKING_DIRECTORY "${staging}")
+    execute_process(
+      COMMAND "${CMAKE_COMMAND}" -E env
+        "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
+        "${GIT_EXECUTABLE}" apply -p0 --no-index --whitespace=nowarn "${patch}"
+      COMMAND_ERROR_IS_FATAL ANY
+      WORKING_DIRECTORY "${staging}")
+    execute_process(
+      COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${staging}/${filename}" "${destination}/${filename}"
+      COMMAND_ERROR_IS_FATAL ANY)
+    set(${dependency}_patched_dir "${destination}" PARENT_SCOPE)
+    return()
+  endif()
+  set(source_root "${${dependency}_SOURCE_DIR}")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    "${source}" "${patch}")
-  file(MAKE_DIRECTORY "${destination}/staging/${relative_dir}"
-                      "${destination}/${relative_dir}")
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" -E copy "${source}" "${filename}"
-    COMMAND_ERROR_IS_FATAL ANY
-    WORKING_DIRECTORY "${destination}/staging")
+    "${patch}"
+    "${source_root}/lib/inc/llm/detail/mcp_protocol.h"
+    "${source_root}/lib/inc/llm/detail/mcp_server.h")
+  file(REMOVE_RECURSE "${staging}")
+  file(MAKE_DIRECTORY "${staging}")
+  file(COPY "${source_root}/lib" DESTINATION "${staging}")
   execute_process(
     COMMAND "${CMAKE_COMMAND}" -E env
       "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
       "${GIT_EXECUTABLE}" apply -p0 --no-index --whitespace=nowarn "${patch}"
     COMMAND_ERROR_IS_FATAL ANY
-    WORKING_DIRECTORY "${destination}/staging")
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-      "${destination}/staging/${filename}" "${destination}/${filename}"
-    COMMAND_ERROR_IS_FATAL ANY)
+    WORKING_DIRECTORY "${staging}")
+  file(REMOVE_RECURSE "${destination}/lib")
+  file(COPY "${staging}/lib" DESTINATION "${destination}")
   set(${dependency}_patched_dir "${destination}" PARENT_SCOPE)
 endfunction()
 
@@ -126,15 +170,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(imgui)
 
-FetchContent_Declare(
-  json
-  GIT_REPOSITORY "https://github.com/nlohmann/json.git"
-  GIT_TAG        v3.11.3
-  GIT_SHALLOW    TRUE
-  GIT_PROGRESS   TRUE
-  GIT_SUBMODULES ""
-)
-FetchContent_MakeAvailable(json)
+# The binary directory is separate from build/campcat, the desktop executable.
+add_subdirectory(campcat/sources/cpp/runtime campcat_runtime)
 
 # The shared reflection layer (schema generation + strict argument binding),
 # consumed instead of kept in tree. Header-only INTERFACE targets; UI is off
@@ -144,19 +181,17 @@ set(CPPREF_WITH_UI     OFF CACHE BOOL "" FORCE)
 set(CPPREF_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 # CPPREF_WITH_LLM stays on: `cppreflect::json` (schema + binding) and
 # `cppreflect::mcp` (the `campcat --mcp` server) both hang off it. The mcp target
-# pulls cpp-httplib and cppcodec; upstream fetches both itself from github.com.
-# It used to expose CPPREF_HTTPLIB_URL / CPPREF_CPPCODEC_URL to redirect them,
-# and dropped that when it dropped its mirrors.
+# pulls cpp-httplib, cppcodec and Asio; upstream fetches them from github.com.
 FetchContent_Declare(
   cppreflect26
   GIT_REPOSITORY "https://github.com/KeyFicller/CppReflectKit.git"
-  GIT_TAG        d9ef3c3038d42c77d17ff2d2d7618c223693d853
+  GIT_TAG        82c251cb67af76da6a2119ac1dfa303763ee3b28
   GIT_PROGRESS   TRUE
 )
 # No GIT_SHALLOW: a pinned commit is not on a branch tip, and a shallow fetch of
 # one is not something every server allows.
 FetchContent_MakeAvailable(cppreflect26)
-campcat_patch_dependency(cppreflect26 lib/inc/llm/reflection_mcp.h)
+campcat_patch_dependency(cppreflect26)
 
 FetchContent_Declare(
   portable_file_dialogs
@@ -218,6 +253,9 @@ FetchContent_Declare(
 # one is not something every server allows.
 FetchContent_MakeAvailable(imguizmo)
 
+# GCC builds the core only. The shell is Dear ImGui, and the Cocoa headers
+# behind it are not something GCC can parse.
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 find_package(OpenGL REQUIRED)
 
 add_library(imgui_lib STATIC
@@ -256,29 +294,21 @@ target_include_directories(imgui_grapheditor_lib PUBLIC
   ${imguizmo_SOURCE_DIR}/src
 )
 target_link_libraries(imgui_grapheditor_lib PUBLIC imgui_lib)
+endif()
 
-# Core framework + Dear ImGui shell + the ccat driver
+# Core framework + the ccat driver. The Dear ImGui shell is the executable
+# below, and GCC does not build it.
 add_library(campcat_core STATIC
   campcat/sources/cpp/src/core/adb/adb_client.cpp
   campcat/sources/cpp/src/core/mumu/mumu_launcher.cpp
   campcat/sources/cpp/src/core/mumu/mumu_launch.cpp
-  campcat/sources/cpp/src/core/vision/template_matcher.cpp
   campcat/sources/cpp/src/core/vision/screen_template_ops.cpp
   campcat/sources/cpp/src/core/vision/box_snap.cpp
-  campcat/sources/cpp/src/core/vision/frame_stability.cpp
   campcat/sources/cpp/src/core/vision/region_record.cpp
   campcat/sources/cpp/src/core/config/app_config.cpp
   campcat/sources/cpp/src/core/automation/automation_factory.cpp
   campcat/sources/cpp/src/core/app/scheduler.cpp
   campcat/sources/cpp/src/core/app/log_buffer.cpp
-  campcat/sources/cpp/src/core/app/automation_log.cpp
-  campcat/sources/cpp/src/core/script/ccat_lexer.cpp
-  campcat/sources/cpp/src/core/script/ccat_bundle.cpp
-  campcat/sources/cpp/src/core/script/bundle_store.cpp
-  campcat/sources/cpp/src/core/script/ccat_graph.cpp
-  campcat/sources/cpp/src/core/script/ccat_parser.cpp
-  campcat/sources/cpp/src/core/script/ccat_interpreter.cpp
-  campcat/sources/cpp/src/core/script/replay_audit.cpp
   campcat/sources/cpp/src/core/script/ccat_repl.cpp
   campcat/sources/cpp/src/core/process.cpp
   campcat/sources/cpp/src/core/llm/llm_protocol.cpp
@@ -294,7 +324,6 @@ add_library(campcat_core STATIC
   campcat/sources/cpp/src/core/mcp/script_server.cpp
   campcat/sources/cpp/src/ccat_driver/ccat_script_profile.cpp
   campcat/sources/cpp/src/ccat_driver/ccat_script_automation.cpp
-  campcat/sources/cpp/src/ccat_driver/ccat_program_runner.cpp
 )
 target_include_directories(campcat_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/campcat/sources/cpp/include
@@ -303,13 +332,14 @@ target_include_directories(campcat_core PUBLIC
 )
 target_link_libraries(campcat_core PUBLIC
   ${OpenCV_LIBS}
-  nlohmann_json::nlohmann_json
+  campcat_runtime
   cppreflect::json
   # PUBLIC: `core/mcp/script_server.h` names `mcp::Server` in the class it
   # declares, so whoever includes it needs the kit's header and its deps.
   cppreflect::mcp
 )
 
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 # The Cocoa glue (IME caret, title bar) is Objective-C++, so it stays Apple-only.
 set(campcat_platform_sources)
 if(APPLE)
@@ -348,6 +378,7 @@ if(APPLE)
 endif()
 
 target_compile_definitions(campcat PRIVATE IMGUI_DEFINE_MATH_OPERATORS)
+endif()
 
 # Test gate. `include(CTest)` is what defines BUILD_TESTING and gives `ctest`
 # something to read, so config a build with -DBUILD_TESTING=OFF to get exactly

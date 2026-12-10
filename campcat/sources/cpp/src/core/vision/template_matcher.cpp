@@ -90,9 +90,11 @@ cv::Mat masked_ncc(const cv::Mat &_hay_bgr, const cv::Mat &_templ_bgr,
 } // namespace
 
 template_matcher::template_matcher(double _box_threshold,
-                                   double _circle_threshold, bool _multiscale)
+                                   double _circle_threshold, bool _multiscale,
+                                   double _template_scale)
     : m_box_threshold(_box_threshold),
-      m_circle_threshold(_circle_threshold), m_multiscale(_multiscale) {}
+      m_circle_threshold(_circle_threshold), m_multiscale(_multiscale),
+      m_template_scale(_template_scale) {}
 
 match_result template_matcher::match_once(const cv::Mat &_screen_bgr,
                                           const cv::Mat &_templ_bgr,
@@ -155,7 +157,32 @@ match_result template_matcher::match(const cv::Mat &_screen_bgr,
         return match_multiscale_inner(_screen_bgr, _templ_bgr, thr, _roi,
                                       _mask);
     }
-    return match_once(_screen_bgr, _templ_bgr, thr, _roi, _mask);
+    return match_at_scale(_screen_bgr, _templ_bgr, thr, _roi, _mask,
+                          m_template_scale);
+}
+
+match_result template_matcher::match_at_scale(
+    const cv::Mat &_screen_bgr, const cv::Mat &_templ_bgr, double _threshold,
+    cv::Rect _roi, const cv::Mat &_mask, double _scale) const {
+    if (_scale == 1.0) {
+        return match_once(_screen_bgr, _templ_bgr, _threshold, _roi, _mask);
+    }
+    const double width = _templ_bgr.cols * _scale;
+    const double height = _templ_bgr.rows * _scale;
+    const cv::Size search_size = _roi.area() > 0 ? _roi.size() : _screen_bgr.size();
+    if (!(width > 0.5 && height > 0.5 && width < search_size.width + 0.5 &&
+          height < search_size.height + 0.5)) {
+        return {.threshold = _threshold};
+    }
+    cv::Mat resized;
+    cv::resize(_templ_bgr, resized, cv::Size(), _scale, _scale,
+               _scale < 1.0 ? cv::INTER_AREA : cv::INTER_LINEAR);
+    cv::Mat resized_mask;
+    if (!_mask.empty()) {
+        // Keep mask membership binary after changing the template size.
+        cv::resize(_mask, resized_mask, resized.size(), 0, 0, cv::INTER_NEAREST);
+    }
+    return match_once(_screen_bgr, resized, _threshold, _roi, resized_mask);
 }
 
 match_result template_matcher::match_multiscale_inner(
@@ -163,21 +190,14 @@ match_result template_matcher::match_multiscale_inner(
     cv::Rect _roi, const cv::Mat &_mask) const {
     match_result best;
     const double scales[] = {1.0, 0.95, 0.9, 0.85, 0.8};
-    for (double s : scales) {
-        cv::Mat tpl_r;
-        cv::resize(_templ_bgr, tpl_r, cv::Size(), s, s, cv::INTER_AREA);
-        if (tpl_r.cols < 8 || tpl_r.rows < 8) {
+    for (double factor : scales) {
+        const double scale = factor * m_template_scale;
+        if (cvRound(_templ_bgr.cols * scale) < 8 ||
+            cvRound(_templ_bgr.rows * scale) < 8) {
             continue;
         }
-        cv::Mat mask_r;
-        if (!_mask.empty()) {
-            // NEAREST, not the INTER_AREA above: interpolating the alpha would
-            // grow a soft grey rim, and a mask is membership, not a shade.
-            cv::resize(_mask, mask_r, tpl_r.size(), 0, 0, cv::INTER_NEAREST);
-            cv::compare(mask_r, 0, mask_r, cv::CMP_GT);
-        }
-        match_result mr = match_once(_screen_bgr, tpl_r, _threshold, _roi,
-                                     mask_r);
+        const auto mr = match_at_scale(_screen_bgr, _templ_bgr, _threshold,
+                                       _roi, _mask, scale);
         if (mr.confidence > best.confidence) {
             best = mr;
         }

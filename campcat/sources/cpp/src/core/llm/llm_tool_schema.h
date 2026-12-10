@@ -34,13 +34,13 @@ using ::js::bind_error;
 using ::js::desc;
 using ::js::doc;
 using ::js::invoke_with_json;
-using ::js::is_optional;
-using ::js::param_at;
-using ::js::param_count;
+using ::js::detail::is_optional;
+using ::js::detail::param_at;
+using ::js::detail::param_count;
 using ::js::param_docs;
-using ::js::param_type_at;
+using ::js::detail::param_type_at;
 using ::js::str;
-using ::js::text_of;
+using ::js::detail::text_of;
 
 // --- CampCat-only annotations -----------------------------------------------
 

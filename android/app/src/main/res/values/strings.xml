@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">用户在 CampCat 启动技能后，读取目标应用所在屏幕并按技能执行触控操作。</string>
+</resources>
