@@ -1,7 +1,10 @@
 #include "android_device.h"
 #include "ccat_driver/ccat_program_runner.h"
 #include "core/app_config.h"
+#include "core/script/ccat_bundle.h"
+#include "core/script/ccat_interpreter.h"
 #include "core/script/bundle_runtime.h"
+#include "core/template_matcher.h"
 
 #include <jni.h>
 #include <nlohmann/json.hpp>
@@ -87,6 +90,53 @@ const char *kind_name(campcat::ccat_lang::locate_kind _kind) {
 }
 
 } // namespace
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_campcat_edge_NativeRuntime_nativeDescribe(
+    JNIEnv *_env, jobject, jobject _session, jbyteArray _library,
+    jbyteArray _graph, jdouble _scale) {
+    return with_runtime(_env, _session, _library, _graph, _scale,
+        [](auto &, const auto &cfg, const auto &graph) {
+            const auto scanned = campcat::ccat_lang::scan_graph(cfg.config_home, graph);
+            auto anchors = nlohmann::json::array();
+            auto links = nlohmann::json::array();
+            for (const auto &anchor : scanned.graph.anchors)
+                anchors.push_back(graph + "." + anchor.id);
+            for (const auto &edge : scanned.graph.edges)
+                links.push_back({{"name", edge.script}, {"from", graph + "." + edge.from},
+                                 {"to", graph + "." + edge.to}});
+            for (const auto &action : scanned.graph.actions)
+                links.push_back({{"name", action.script}, {"from", graph + "." + action.anchor},
+                                 {"to", graph + "." + action.anchor}});
+            auto scripts = nlohmann::json::array();
+            for (const auto &name : campcat::ccat_lang::bundle_names(cfg.config_home))
+                if (name.starts_with(graph + "."))
+                    scripts.push_back(name);
+            return nlohmann::json{{"graph", graph}, {"scripts", scripts},
+                                  {"anchors", anchors}, {"links", links}};
+        });
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_campcat_edge_NativeRuntime_nativeCheckAnchor(
+    JNIEnv *_env, jobject, jobject _session, jbyteArray _library,
+    jbyteArray _graph, jdouble _scale, jbyteArray _anchor) {
+    return with_runtime(_env, _session, _library, _graph, _scale,
+        [&](auto &device, const auto &cfg, const auto &graph) {
+            const auto anchor = read_utf8(_env, _anchor);
+            if (!anchor.starts_with(graph + ".") ||
+                !campcat::ccat_lang::graph_part_name(anchor.substr(graph.size() + 1)))
+                return nlohmann::json{{"here", false}};
+            cv::Mat frame;
+            if (!device.screencap_bgr(&frame, 5000, nullptr))
+                return nlohmann::json{{"here", false}};
+            campcat::ccat_lang::CcatInterpreter interpreter(
+                &device, &cfg, campcat::template_matcher(cfg.match.box_threshold,
+                    cfg.match.circle_threshold, cfg.match.multiscale, _scale), cfg.config_home);
+            const auto hit = interpreter.check_anchor(anchor, frame, [&] { return device.should_stop(); });
+            return nlohmann::json{{"here", hit.here && hit.error.empty()}};
+        });
+}
 
 extern "C" JNIEXPORT jbyteArray JNICALL
 Java_com_campcat_edge_NativeRuntime_nativeRunBundle(JNIEnv *_env, jobject,

@@ -5,13 +5,17 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
+import android.text.InputFilter
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
@@ -20,15 +24,16 @@ internal class SkillControls(
     context: Context,
     val target: String,
     private val onRun: () -> Unit,
+    private val onSend: (String) -> Unit,
     private val onStop: () -> Unit,
     onClose: () -> Unit,
 ) {
     private val manager = context.getSystemService(WindowManager::class.java)
     private val density = context.resources.displayMetrics.density
     private val params = WindowManager.LayoutParams(
-        dp(230), WindowManager.LayoutParams.WRAP_CONTENT,
+        dp(280), WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
         PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.LEFT
@@ -38,9 +43,46 @@ internal class SkillControls(
     }
     private var busy = false
     private var positioned = false
+    var editing = false
+        private set
+    private val keyboard = context.getSystemService(InputMethodManager::class.java)
+    private val chat = ArrayDeque<ChatMessage>()
+    private val transcript = TextView(context).apply {
+        setTextColor(0xffdde7ec.toInt())
+        maxLines = 3
+        ellipsize = TextUtils.TruncateAt.END
+        visibility = View.GONE
+    }
+    private val entry = EditText(context).apply {
+        hint = "告诉 CampCat 要做什么"
+        setTextColor(Color.WHITE)
+        setHintTextColor(0xffb6c7ce.toInt())
+        setSingleLine(true)
+        filters = arrayOf(InputFilter.LengthFilter(800))
+        imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        setOnTouchListener { _, event ->
+            if (!busy && event.actionMasked == MotionEvent.ACTION_DOWN) beginEdit()
+            false
+        }
+        setOnEditorActionListener { _, id, _ ->
+            if (id == EditorInfo.IME_ACTION_SEND) {
+                send()
+                true
+            } else false
+        }
+    }
+    private val sendButton = Button(context).apply {
+        text = "发送"
+        setOnClickListener { send() }
+    }
     private val action = Button(context).apply {
         isAllCaps = false
-        setOnClickListener { if (busy) onStop() else onRun() }
+        setOnClickListener {
+            if (busy) onStop() else {
+                endEdit()
+                onRun()
+            }
+        }
     }
     private val status = TextView(context).apply {
         setTextColor(0xffdde7ec.toInt())
@@ -72,6 +114,12 @@ internal class SkillControls(
                 setOnClickListener { onClose() }
             }, LinearLayout.LayoutParams(dp(66), dp(48)))
         })
+        addView(transcript)
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(entry, LinearLayout.LayoutParams(0, dp(48), 1f))
+            addView(sendButton, LinearLayout.LayoutParams(dp(66), dp(48)))
+        })
         addView(action, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(48),
         ))
@@ -88,6 +136,8 @@ internal class SkillControls(
         busy = running
         action.text = if (running) "停止" else "运行个人战报"
         action.isEnabled = !stopping
+        entry.isEnabled = !running
+        sendButton.isEnabled = !running
         status.text = message
     }
 
@@ -100,6 +150,7 @@ internal class SkillControls(
 
     fun hide() {
         if (!attached) return
+        endEdit()
         manager.removeViewImmediate(panel)
         attached = false
     }
@@ -109,7 +160,7 @@ internal class SkillControls(
         val insets = metrics.windowInsets.getInsetsIgnoringVisibility(params.fitInsetsTypes)
         val width = (metrics.bounds.width() - insets.left - insets.right).coerceAtLeast(1)
         val height = (metrics.bounds.height() - insets.top - insets.bottom).coerceAtLeast(1)
-        params.width = minOf(dp(230), width)
+        params.width = minOf(dp(280), width)
         val maxX = width - params.width
         val maxY = (height - panel.height.coerceAtLeast(dp(150))).coerceAtLeast(0)
         if (!positioned) {
@@ -139,6 +190,41 @@ internal class SkillControls(
         panel.getLocationOnScreen(origin)
         return WindowBounds(origin[0], origin[1], origin[0] + panel.width, origin[1] + panel.height)
             .takeIf { it.fits(display) }
+    }
+
+    fun history(): List<ChatMessage> = chat.toList()
+
+    fun record(role: String, text: String) {
+        if (chat.size == 6) chat.removeFirst()
+        chat.addLast(ChatMessage(role, text))
+        transcript.text = chat.lastOrNull { it.role == "user" }?.text.orEmpty()
+        transcript.visibility = if (transcript.text.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun beginEdit() {
+        if (editing || !attached) return
+        editing = true
+        params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        manager.updateViewLayout(panel, params)
+        entry.requestFocus()
+        entry.post { if (editing) keyboard.showSoftInput(entry, InputMethodManager.SHOW_IMPLICIT) }
+    }
+
+    private fun endEdit() {
+        if (!editing) return
+        editing = false
+        keyboard.hideSoftInputFromWindow(entry.windowToken, 0)
+        entry.clearFocus()
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        if (attached) manager.updateViewLayout(panel, params)
+    }
+
+    private fun send() {
+        val text = entry.text.toString().trim()
+        if (busy || text.isEmpty()) return
+        entry.text.clear()
+        endEdit()
+        onSend(text)
     }
 
     private fun dragListener(context: Context): View.OnTouchListener {

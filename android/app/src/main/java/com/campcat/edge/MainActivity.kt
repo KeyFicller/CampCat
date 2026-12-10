@@ -1,17 +1,20 @@
 package com.campcat.edge
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.InputType
 import android.view.View
 import android.view.WindowInsets
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -78,6 +81,10 @@ class MainActivity : Activity() {
             text = if (packAvailable) "" else "此安装包未附带个人战报技能包"
         }
         content.addView(status)
+        content.addView(Button(this).apply {
+            text = "云端模型设置"
+            setOnClickListener { editCloudModel() }
+        })
         setContentView(scroll)
         targets.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) =
@@ -180,6 +187,53 @@ class MainActivity : Activity() {
         val ready = CampCatAccessibilityService.current != null
         permission.text = if (ready) "无障碍服务已开启" else "请开启 CampCat 无障碍服务"
         start.isEnabled = ready && packAvailable && targets.selectedItemPosition > 0
+    }
+
+    private fun editCloudModel() {
+        val existing = CloudConfig.load(this)
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), 0, dp(20), 0)
+        }
+        fun field(label: String, value: String, type: Int): EditText {
+            fields.addView(TextView(this).apply { text = label })
+            return EditText(this).apply {
+                inputType = type
+                setSingleLine(true)
+                setText(value)
+                fields.addView(this)
+            }
+        }
+        val address = field("OpenAI 兼容 API 地址", existing?.baseUrl.orEmpty(),
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        val model = field("模型名称", existing?.model.orEmpty(), InputType.TYPE_CLASS_TEXT)
+        val key = field("API 密钥", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        if (existing != null) key.hint = "留空保留现有密钥"
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("云端模型设置")
+            .setMessage("云端接收对话文本、页面标识和候选技能摘要，用于选包。")
+            .setView(ScrollView(this).apply { addView(fields) })
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val nextAddress = address.text.toString().trim()
+                // A key belongs to its configured endpoint. Changing endpoints needs a fresh key.
+                val retained = existing?.takeIf { it.baseUrl == nextAddress }?.apiKey.orEmpty()
+                try {
+                    CloudConfig.save(this, CloudConfig(
+                        nextAddress, model.text.toString().trim(),
+                        key.text.toString().trim().ifEmpty { retained },
+                    ))
+                    status.text = "云端模型配置已保存"
+                    dialog.dismiss()
+                } catch (_: Exception) {
+                    address.error = "请填写有效的 HTTPS API 地址、模型和密钥。"
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun dp(size: Int) = (resources.displayMetrics.density * size).toInt()

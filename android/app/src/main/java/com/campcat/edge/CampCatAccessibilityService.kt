@@ -69,7 +69,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         if (current !== this || active != null) return false
         controls?.hide()
         projectionControls = useProjection
-        controls = SkillControls(this, target, ::startRun, ::stopRun, ::closeControls)
+        controls = SkillControls(this, target, { startRun() }, { startRun(it) }, ::stopRun, ::closeControls)
         syncControls()
         return true
     }
@@ -88,7 +88,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
             panel.hide()
             return
         }
-        val foreground = readForegroundWindow(panel.windowId())
+        val foreground = readForegroundWindow(panel.windowId(), panel.editing)
         if (foreground?.first == panel.target) {
             try {
                 panel.show()
@@ -102,18 +102,26 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         }
     }
 
-    private fun startRun() {
+    private fun startRun(text: String? = null) {
         val panel = controls ?: return
-        if (!panel.attached || readForegroundWindow(panel.windowId())?.first != panel.target) return
+        if (!panel.attached || readForegroundWindow(panel.windowId(), whileEditing = true)?.first != panel.target) return
         if (projectionControls && ProjectionCaptureService.current == null) {
             panel.render("屏幕采集未开启，请从 CampCat 重新授权。", running = false)
             return
         }
         val session = openSession(panel.target) ?: return
-        panel.render("正在定位并打开个人战报…", running = true)
+        if (text != null) panel.record("user", text)
+        val history = if (text == null) emptyList() else panel.history()
+        panel.render("正在定位游戏页面…", running = true)
         worker.execute {
             val result = try {
-                if (session.awaitTarget(5_000)) runReports(applicationContext, session)
+                if (session.awaitTarget(5_000)) runSkillRequest(applicationContext, session, history) { message ->
+                    mainExecutor.execute {
+                        if (controls === panel && active === session && !session.shouldStop()) {
+                            panel.render(message, running = true)
+                        }
+                    }
+                }
                 else session.failure?.description ?: "目标应用不可用"
             } catch (error: Exception) {
                 error.message ?: "技能运行失败"
@@ -123,7 +131,10 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
                 val message = session.failure?.description ?: result
                 ProjectionCaptureService.current?.cancelCapture()
                 closeSession(session)
-                if (controls === panel) panel.render("$message · 手势 $gestures 次", running = false)
+                if (controls === panel) {
+                    if (text != null) panel.record("assistant", message)
+                    panel.render("$message · 手势 $gestures 次", running = false)
+                }
             }
         }
     }
@@ -199,10 +210,10 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     }
 
     @Suppress("DEPRECATION")
-    private fun readForegroundWindow(overlayId: Int): Pair<String, Int>? {
+    private fun readForegroundWindow(overlayId: Int, whileEditing: Boolean = false): Pair<String, Int>? {
         val root = rootInActiveWindow ?: return null
         try {
-            if (overlayId < 0 || root.windowId != overlayId) {
+            if (!whileEditing && (overlayId < 0 || root.windowId != overlayId)) {
                 return root.packageName?.toString()?.let { it to root.windowId }
             }
         } finally {
@@ -212,7 +223,10 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         // The application must still hold input focus below the non-focusable panel.
         val openWindows = windows
         try {
-            val focused = openWindows.firstOrNull { it.isFocused } ?: return null
+            val focused = if (whileEditing) openWindows.firstOrNull {
+                it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.displayId == Display.DEFAULT_DISPLAY
+            } else openWindows.firstOrNull { it.isFocused }
+            if (focused == null) return null
             if (focused.type != AccessibilityWindowInfo.TYPE_APPLICATION ||
                 focused.displayId != Display.DEFAULT_DISPLAY
             ) return null

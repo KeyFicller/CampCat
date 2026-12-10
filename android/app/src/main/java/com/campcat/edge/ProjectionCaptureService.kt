@@ -16,6 +16,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.Surface
 import java.nio.ByteOrder
 
 internal class ProjectionCaptureService : Service() {
@@ -24,6 +25,7 @@ internal class ProjectionCaptureService : Service() {
     private var display: VirtualDisplay? = null
     private var reader: ImageReader? = null
     private var pending: ((CaptureResult) -> Unit)? = null
+    private var requestedGeometry: DisplayGeometry? = null
     private var pixels = IntArray(0)
     private val stopCapture = object : MediaProjection.Callback() {
         override fun onStop() = stopSelf()
@@ -64,6 +66,7 @@ internal class ProjectionCaptureService : Service() {
             val source = prepareReader(geometry)
             // Discard a buffered image before arming the next one-shot read.
             source.acquireLatestImage()?.close()
+            requestedGeometry = geometry
             pending = reply
             checkNotNull(display).surface = source.surface
         } catch (_: RuntimeException) {
@@ -81,18 +84,24 @@ internal class ProjectionCaptureService : Service() {
     }
 
     private fun prepareReader(geometry: DisplayGeometry): ImageReader {
-        reader?.takeIf { it.width == geometry.width && it.height == geometry.height }?.let { return it }
+        // A quarter-turn can swap a virtual display's logical axes. A square
+        // surface prevents the compositor from clipping the mirrored viewport.
+        val quarterTurn = geometry.rotation == Surface.ROTATION_90 || geometry.rotation == Surface.ROTATION_270
+        val side = maxOf(geometry.width, geometry.height)
+        val width = if (quarterTurn) side else geometry.width
+        val height = if (quarterTurn) side else geometry.height
+        reader?.takeIf { it.width == width && it.height == height }?.let { return it }
         val density = resources.displayMetrics.densityDpi
-        val next = ImageReader.newInstance(geometry.width, geometry.height, PixelFormat.RGBA_8888, 2)
+        val next = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
         try {
             val previous = display
             if (previous == null) {
                 display = checkNotNull(checkNotNull(projection).createVirtualDisplay(
-                    "CampCat", geometry.width, geometry.height, density,
+                    "CampCat", width, height, density,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, handler,
                 ))
             } else {
-                previous.resize(geometry.width, geometry.height, density)
+                previous.resize(width, height, density)
             }
         } catch (error: RuntimeException) {
             next.close()
@@ -110,7 +119,7 @@ internal class ProjectionCaptureService : Service() {
             val reply = pending ?: return
             pending = null
             val result = try {
-                CaptureResult.Image(copyImage(image))
+                CaptureResult.Image(copyImage(image, checkNotNull(requestedGeometry)))
             } catch (_: RuntimeException) {
                 CaptureResult.Failed()
             } catch (_: OutOfMemoryError) {
@@ -120,20 +129,23 @@ internal class ProjectionCaptureService : Service() {
         }
     }
 
-    private fun copyImage(image: Image): CapturedFrame {
+    private fun copyImage(image: Image, geometry: DisplayGeometry): CapturedFrame {
         val plane = image.planes.single()
         check(plane.pixelStride == 4)
         val source = plane.buffer.order(ByteOrder.BIG_ENDIAN)
-        val size = Math.multiplyExact(image.width, image.height)
+        check(image.width >= geometry.width && image.height >= geometry.height)
+        val size = Math.multiplyExact(geometry.width, geometry.height)
         if (pixels.size != size) pixels = IntArray(size)
-        val origin = source.position()
-        for (y in 0 until image.height) {
+        val left = (image.width - geometry.width) / 2
+        val top = (image.height - geometry.height) / 2
+        val origin = source.position() + top * plane.rowStride + left * plane.pixelStride
+        for (y in 0 until geometry.height) {
             val row = origin + y * plane.rowStride
-            for (x in 0 until image.width) {
-                pixels[y * image.width + x] = Integer.rotateRight(source.getInt(row + 4 * x), 8)
+            for (x in 0 until geometry.width) {
+                pixels[y * geometry.width + x] = Integer.rotateRight(source.getInt(row + 4 * x), 8)
             }
         }
-        return CapturedFrame(image.width, image.height, pixels)
+        return CapturedFrame(geometry.width, geometry.height, pixels)
     }
 
     override fun onDestroy() {

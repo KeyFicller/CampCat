@@ -22,11 +22,17 @@ internal class NativeRuntime(
     graph: String,
     private val session: DeviceSession,
     private val templateScale: Double = 1.0,
-) {
+) : SkillBackend {
     private val pathBytes = library.absolutePath.toByteArray()
     private val graphBytes = graph.toByteArray()
 
-    fun locate(): Located {
+    override fun describe(): String = nativeDescribe(session, pathBytes, graphBytes, templateScale).toString(Charsets.UTF_8)
+
+    override fun checkAnchor(anchor: String): Boolean = decode(
+        nativeCheckAnchor(session, pathBytes, graphBytes, templateScale, anchor.toByteArray()),
+    ).getBoolean("here")
+
+    override fun locate(): Located {
         val reply = decode(nativeLocate(session, pathBytes, graphBytes, templateScale))
         return Located(
             LocateKind.valueOf(reply.getString("kind").uppercase()),
@@ -35,7 +41,7 @@ internal class NativeRuntime(
         )
     }
 
-    fun runBundle(name: String): RunResult {
+    override fun runBundle(name: String): RunResult {
         val reply = decode(nativeRunBundle(session, pathBytes, graphBytes, name.toByteArray(), templateScale))
         val ok = reply.getBoolean("ok")
         val after = if (ok && !session.shouldStop()) locate() else null
@@ -54,6 +60,14 @@ internal class NativeRuntime(
 
     private external fun nativeLocate(
         session: DeviceSession, library: ByteArray, graph: ByteArray, templateScale: Double,
+    ): ByteArray
+
+    private external fun nativeDescribe(
+        session: DeviceSession, library: ByteArray, graph: ByteArray, templateScale: Double,
+    ): ByteArray
+
+    private external fun nativeCheckAnchor(
+        session: DeviceSession, library: ByteArray, graph: ByteArray, templateScale: Double, anchor: ByteArray,
     ): ByteArray
 
     private external fun nativeRunBundle(

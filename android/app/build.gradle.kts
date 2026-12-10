@@ -83,6 +83,9 @@ kotlin { jvmToolchain(17) }
 tasks.named("preBuild") { dependsOn(stageSkillLibrary) }
 
 dependencies {
+    implementation("io.modelcontextprotocol:kotlin-sdk-client:0.10.0")
+    implementation("io.modelcontextprotocol:kotlin-sdk-server:0.10.0")
+    implementation("io.modelcontextprotocol:kotlin-sdk-testing:0.10.0")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
