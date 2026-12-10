@@ -15,6 +15,22 @@ internal data class WindowBounds(val left: Int, val top: Int, val right: Int, va
     fun fits(display: DisplayGeometry) =
         left >= 0 && top >= 0 && right > left && bottom > top &&
             right <= display.width && bottom <= display.height
+
+    fun intersectsLine(x1: Int, y1: Int, x2: Int, y2: Int): Boolean {
+        if (maxOf(x1, x2) < left || minOf(x1, x2) >= right ||
+            maxOf(y1, y2) < top || minOf(y1, y2) >= bottom
+        ) return false
+        // The rectangles' axes were checked above. The remaining separating axis
+        // is perpendicular to the gesture line.
+        val dx = (x2 - x1).toLong()
+        val dy = (y2 - y1).toLong()
+        fun side(x: Int, y: Int) = dx * (y - y1) - dy * (x - x1)
+        val a = side(left, top)
+        val b = side(right, top)
+        val c = side(left, bottom)
+        val d = side(right, bottom)
+        return minOf(a, b, c, d) <= 0 && maxOf(a, b, c, d) >= 0
+    }
 }
 
 internal data class DeviceState(
@@ -24,6 +40,7 @@ internal data class DeviceState(
     val windowId: Int,
     val display: DisplayGeometry?,
     val windowBounds: WindowBounds?,
+    val floatingControls: WindowBounds? = null,
 )
 
 internal data class CapturedFrame(
@@ -45,6 +62,7 @@ internal enum class DeviceFailure(val code: String, val description: String) {
     DISPLAY_CHANGED("display_changed", "屏幕方向或尺寸已变化"),
     WINDOW_UNAVAILABLE("window_unavailable", "默认屏幕上的目标窗口不可操作"),
     FRAME_CHANGED("frame_changed", "当前窗口与最近截图不一致"),
+    CONTROLS_IN_WAY("controls_in_way", "操作位置被悬浮窗挡住，请移动后重试"),
     CAPTURE_FAILED("capture_failed", "系统未能截取当前屏幕"),
     CAPTURE_TIMEOUT("capture_timeout", "等待新截图超时"),
     GESTURE_CANCELLED("gesture_cancelled", "系统取消了触控操作"),
@@ -70,7 +88,7 @@ internal class DeviceSession(
 ) {
     private val interruption = AtomicReference<DeviceFailure?>()
     private var display: DisplayGeometry? = null
-    private var observedWindow: Pair<Int, WindowBounds>? = null
+    private var observedWindow: DeviceState? = null
     private var windowRevision = 0L
     private var lastFrame: DeviceState? = null
 
@@ -86,7 +104,7 @@ internal class DeviceSession(
 
     fun awaitTarget(timeoutMs: Int): Boolean {
         val deadline = deadline(timeoutMs)
-        var observed: DisplayGeometry? = null
+        var observed: DeviceState? = null
         while (timeLeft(deadline) > 0 && !shouldStop()) {
             val ready = onMain<Boolean>(deadline) { finish ->
                 val state = backend.snapshot()
@@ -95,9 +113,9 @@ internal class DeviceSession(
                     !state.unlocked -> stop(DeviceFailure.LOCKED)
                     state.packageName == targetPackage && state.display != null &&
                         state.windowBounds?.fits(state.display) == true -> {
-                        // The launch can move from portrait to landscape after the first window event.
-                        if (state.display == observed) display = state.display
-                        observed = state.display
+                        // Wait for the target and its controls to settle after an app or display change.
+                        if (state == observed) display = state.display
+                        observed = state
                     }
                     else -> observed = null
                 }
@@ -132,6 +150,7 @@ internal class DeviceSession(
                                 frame.width.toLong() * frame.height == frame.argb.size.toLong()
                             ) {
                                 maskOutsideWindow(frame, checkNotNull(before.windowBounds))
+                                before.floatingControls?.let { maskControls(frame, it) }
                                 lastFrame = before
                             } else {
                                 stop(DeviceFailure.FRAME_CHANGED)
@@ -168,6 +187,8 @@ internal class DeviceSession(
                 val bounds = checkNotNull(current.windowBounds)
                 if (current != lastFrame || !bounds.contains(x1, y1) || !bounds.contains(x2, y2)) {
                     stop(DeviceFailure.FRAME_CHANGED)
+                } else if (current.floatingControls?.intersectsLine(x1, y1, x2, y2) == true) {
+                    stop(DeviceFailure.CONTROLS_IN_WAY)
                 } else {
                     lastFrame = null
                     if (!shouldStop()) {
@@ -196,11 +217,11 @@ internal class DeviceSession(
             !state.unlocked -> DeviceFailure.LOCKED
             state.packageName != targetPackage -> DeviceFailure.TARGET_CHANGED
             geometry == null || geometry != display -> DeviceFailure.DISPLAY_CHANGED
-            bounds == null || !bounds.fits(geometry) -> DeviceFailure.WINDOW_UNAVAILABLE
+            bounds == null || !bounds.fits(geometry) ||
+                state.floatingControls?.fits(geometry) == false -> DeviceFailure.WINDOW_UNAVAILABLE
             else -> {
-                val window = state.windowId to bounds
-                if (window != observedWindow) {
-                    observedWindow = window
+                if (state != observedWindow) {
+                    observedWindow = state
                     windowRevision++
                     lastFrame = null
                 }
@@ -221,6 +242,13 @@ internal class DeviceSession(
             } else {
                 frame.argb.fill(0xff000000.toInt(), row, row + frame.width)
             }
+        }
+    }
+
+    private fun maskControls(frame: CapturedFrame, bounds: WindowBounds) {
+        for (y in bounds.top until bounds.bottom) {
+            val row = y * frame.width
+            frame.argb.fill(0xff000000.toInt(), row + bounds.left, row + bounds.right)
         }
     }
 

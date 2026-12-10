@@ -161,6 +161,33 @@ class DeviceSessionTest {
         assertTrue(backend.gestures.isEmpty())
     }
 
+    @Test fun floatingControlsMaskTheirPixelsAndBlockGesturesAcrossThem() {
+        val white = 0xffffffff.toInt()
+        val black = 0xff000000.toInt()
+        backend.state = backend.state.copy(floatingControls = WindowBounds(1, 0, 2, 1))
+        repeat(2) {
+            backend.results.add(CaptureResult.Image(CapturedFrame(3, 2, IntArray(6) { white })))
+        }
+        assertTrue(session.awaitTarget(500))
+        assertArrayEquals(intArrayOf(white, black, white, white, white, white), session.capture(200)!!.argb)
+        assertTrue(session.gesture(0, 1, 2, 1, 50))
+        assertNotNull(session.capture(200))
+        assertFalse(session.gesture(0, 0, 2, 0, 50))
+        assertEquals(DeviceFailure.CONTROLS_IN_WAY, session.failure)
+        assertEquals(1, backend.gestures.size)
+    }
+
+    @Test fun movingFloatingControlsInvalidatesPreviousFrame() {
+        armWithFrame()
+        backend.state = backend.state.copy(floatingControls = WindowBounds(0, 0, 1, 1))
+        session.observe()
+        backend.state = backend.state.copy(floatingControls = null)
+        session.observe()
+        assertFalse(session.gesture(2, 1, 2, 1, 50))
+        assertEquals(DeviceFailure.FRAME_CHANGED, session.failure)
+        assertTrue(backend.gestures.isEmpty())
+    }
+
     private fun armWithFrame() {
         assertTrue(session.awaitTarget(200))
         assertNotNull(session.capture(200))

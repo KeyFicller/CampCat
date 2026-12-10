@@ -13,17 +13,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private data class Target(val label: String, val packageName: String, val launchIntent: Intent)
 
-    private val worker = Executors.newSingleThreadExecutor()
-    private var run: DeviceSession? = null
     private lateinit var permission: TextView
     private lateinit var targets: Spinner
     private lateinit var start: Button
-    private lateinit var stop: Button
     private lateinit var status: TextView
     private var packAvailable = false
     private var choices: List<Target> = emptyList()
@@ -64,23 +60,17 @@ class MainActivity : Activity() {
             setSelection(choices.indexOfFirst { it.packageName == lastTarget } + 1)
         }
         content.addView(targets)
-        content.addView(TextView(this).apply { text = "请先把目标应用停在游戏大地图。" })
+        content.addView(TextView(this).apply {
+            text = "打开悬浮窗后，在游戏大地图上按「运行个人战报」。"
+        })
         start = Button(this).apply {
-            text = "运行个人战报技能"
+            text = "打开游戏悬浮窗"
             setOnClickListener { launch() }
         }
         content.addView(start)
-        stop = Button(this).apply {
-            text = "停止"
-            setOnClickListener {
-                run?.stop()
-                status.text = "正在停止…"
-            }
-        }
-        content.addView(stop)
         status = TextView(this).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            text = if (packAvailable) "等待运行" else "此安装包未附带个人战报技能包"
+            text = if (packAvailable) "" else "此安装包未附带个人战报技能包"
         }
         content.addView(status)
         setContentView(scroll)
@@ -103,12 +93,6 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
-    override fun onDestroy() {
-        run?.stop()
-        worker.shutdown()
-        super.onDestroy()
-    }
-
     @Suppress("DEPRECATION")
     private fun availableTargets(): List<Target> {
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -126,7 +110,7 @@ class MainActivity : Activity() {
     }
 
     private fun launch() {
-        if (run != null || !packAvailable) return
+        if (!packAvailable) return
         val target = choices.getOrNull(targets.selectedItemPosition - 1) ?: return
         val service = CampCatAccessibilityService.current
         if (service == null) {
@@ -134,74 +118,24 @@ class MainActivity : Activity() {
             refreshControls()
             return
         }
-        val session = service.openSession(target.packageName)
-        if (session == null) {
-            status.text = "当前已有运行中的技能。"
+        if (!service.showControls(target.packageName)) {
+            status.text = "技能正在停止，请稍后重试。"
             return
         }
-        run = session
         getPreferences(MODE_PRIVATE).edit().putString("target", target.packageName).apply()
-        status.text = "正在等待目标应用进入前台…"
-        refreshControls()
         try {
             startActivity(target.launchIntent)
+            status.text = ""
         } catch (_: RuntimeException) {
-            finishRun(service, session, "无法打开所选应用。")
-            return
-        }
-        worker.execute {
-            val result = try {
-                if (session.awaitTarget(15_000)) runReports(session)
-                else session.failure?.description ?: "目标应用不可用。"
-            } catch (error: Exception) {
-                error.message ?: "CampCat 运行失败。"
-            }
-            val gestures = session.completedGestures
-            runOnUiThread { finishRun(service, session, "$result 已完成手势 $gestures 次。") }
-        }
-    }
-
-    private fun runReports(session: DeviceSession): String {
-        val library = SkillLibrary.install(applicationContext)
-        val runtime = NativeRuntime(library, SkillLibrary.GRAPH, session)
-        val before = runtime.locate()
-        if (before.kind == LocateKind.ERROR) {
-            return before.message.ifEmpty { "无法定位当前页面。" }
-        }
-        if (before.kind != LocateKind.PAGE || before.anchor != SkillLibrary.START) {
-            return "请先回到游戏大地图。实际定位为 ${before.anchor ?: kindLabel(before.kind)}。"
-        }
-        val result = runtime.runBundle(SkillLibrary.BUNDLE)
-        if (!result.ok) return "技能未完成。 ${result.message}"
-        if (result.finalLocation?.kind != LocateKind.PAGE || result.finalAnchor != SkillLibrary.END) {
-            val location = result.finalAnchor ?: result.finalLocation?.let { kindLabel(it.kind) } ?: "未知"
-            return "脚本已执行。实际定位为 $location，请检查目标页面。"
-        }
-        return "已打开个人战报（${SkillLibrary.END}）。"
-    }
-
-    private fun finishRun(service: CampCatAccessibilityService, session: DeviceSession, message: String) {
-        service.closeSession(session)
-        if (run === session) run = null
-        if (!isDestroyed) {
-            status.text = message
-            refreshControls()
+            service.closeControls()
+            status.text = "无法打开所选应用。"
         }
     }
 
     private fun refreshControls() {
         val ready = CampCatAccessibilityService.current != null
         permission.text = if (ready) "无障碍服务已开启" else "请开启 CampCat 无障碍服务"
-        targets.isEnabled = run == null
-        start.isEnabled = run == null && ready && packAvailable && targets.selectedItemPosition > 0
-        stop.isEnabled = run != null
-    }
-
-    private fun kindLabel(kind: LocateKind) = when (kind) {
-        LocateKind.AMBIGUOUS -> "多个页面可能匹配"
-        LocateKind.TRANSIENT -> "过渡页面"
-        LocateKind.POPUP -> "弹窗"
-        else -> "未知页面"
+        start.isEnabled = ready && packAvailable && targets.selectedItemPosition > 0
     }
 
     private fun dp(size: Int) = (resources.displayMetrics.density * size).toInt()

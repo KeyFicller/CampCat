@@ -46,18 +46,19 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图�
 
 ## 手机操作
 
-1. 在 Android 手机上安装内测 APK，打开 CampCat，按「打开无障碍设置」后启用 CampCat。
+1. 在 Android 手机上安装内测 APK，打开 CampCat，按「打开无障碍设置」后启用 CampCat。悬浮窗复用此授权。 [Android 无障碍悬浮窗](https://developer.android.com/reference/android/view/accessibility/AccessibilityWindowInfo#TYPE_ACCESSIBILITY_OVERLAY)
 2. 将游戏停在大地图，切回 CampCat，在「目标应用」中选择该游戏。
-3. 按「运行个人战报技能」。CampCat 打开目标应用，定位大地图后执行技能并验证终点。
-4. 切回 CampCat 查看结果和已完成手势次数。离开目标应用、锁屏、权限失效或显示方向变化都会停止后续手势。再次运行会重新定位。
+3. 按「打开游戏悬浮窗」。CampCat 切到目标应用，在游戏画面上显示控制面板。可按住面板标题拖动。
+4. 在大地图上按悬浮窗的「运行个人战报」。结果和已完成手势次数会显示在窗内。按「停止」中止技能，按「关闭」停止并移除悬浮窗。
+5. 离开目标应用或锁屏时，悬浮窗隐藏，技能停止。返回游戏后可重新运行。权限失效或运行中显示方向变化也会停止技能。
 
-模板匹配使用默认屏幕上目标窗口可触控区域内的像素。窗口变化会使之前的截图失效。
+截图屏蔽悬浮窗和目标窗口可触控区域之外的像素。手势触及这些区域时会停止。窗口或面板位置变化会使之前的截图失效。
 
 预期起点为 `sanguo.map`，终点为 `sanguo.reports`。若定位错误或模板未命中，记录手机型号、系统版本、分辨率、上述包版本、CampCat 提示和动作次数。截图与手势经测试覆盖模拟器，目标游戏在实体手机上的表现待复验。
 
 ## 开发验证
 
-2026-12-10 在 Android 15、arm64、1080×2400 模拟器上通过 PNG 模板匹配、JNI 点击坐标、系统截图、点击可见按钮和切出应用后停止输入的检查。14 项设备会话单测通过。内测 APK 的签名、最低 API 30、arm64 原生库和个人战报技能文件已核验。
+2026-12-10 在 Android 15、arm64、1080×2400 模拟器上通过悬浮窗显示、截图屏蔽、应用切换、停止和关闭检查。实测图块匹配覆盖 APK 内的圆形战报按钮模板。16 项设备会话单测通过。内测 APK 的签名、最低 API 30、arm64 原生库和个人战报技能文件已核验。
 
 在开发机上用 `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleDebug` 跑测试和 APK 构建。JNI 仪器测试使用随机彩色模板，验证 Android ARGB 转 OpenCV BGR 后的模板匹配和点击坐标。真实系统截图与手势测试使用单独的彩色测试页面。它需要测试设备上的 CampCat 无障碍服务已开启。给仪器测试传入 `campcatRequireAccessibility=true` 时，服务缺失会报失败。
 

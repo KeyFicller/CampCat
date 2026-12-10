@@ -16,24 +16,33 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.PowerManager
 import android.view.Display
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
+import java.util.concurrent.Executors
 
 internal class CampCatAccessibilityService : AccessibilityService(), DeviceBackend {
     private var active: DeviceSession? = null
-    private val screenOff = object : BroadcastReceiver() {
+    private var controls: SkillControls? = null
+    private val worker = Executors.newSingleThreadExecutor()
+    private val screenState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            active?.stop(DeviceFailure.LOCKED)
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                active?.stop(DeviceFailure.LOCKED)
+                controls?.hide()
+            } else {
+                syncControls()
+            }
         }
     }
 
     override fun onCreate() {
         super.onCreate()
-        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) }
         if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(screenOff, filter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(screenState, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
-            registerReceiver(screenOff, filter)
+            registerReceiver(screenState, filter)
         }
     }
 
@@ -53,13 +62,76 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         session.stop()
     }
 
+    fun showControls(target: String): Boolean {
+        if (current !== this || active != null) return false
+        controls?.hide()
+        controls = SkillControls(this, target, ::startRun, ::stopRun, ::closeControls)
+        syncControls()
+        return true
+    }
+
+    fun closeControls() {
+        active?.stop()
+        controls?.hide()
+        controls = null
+    }
+
+    private fun syncControls() {
+        val panel = controls ?: return
+        if (!isUnlocked()) {
+            panel.hide()
+            return
+        }
+        val foreground = readForegroundWindow(panel.windowId())
+        if (foreground?.first == panel.target) {
+            try {
+                panel.show()
+            } catch (_: WindowManager.BadTokenException) {
+                closeControls()
+            } catch (_: WindowManager.InvalidDisplayException) {
+                closeControls()
+            }
+        } else {
+            panel.hide()
+        }
+    }
+
+    private fun startRun() {
+        val panel = controls ?: return
+        if (!panel.attached || readForegroundWindow(panel.windowId())?.first != panel.target) return
+        val session = openSession(panel.target) ?: return
+        panel.render("正在定位并打开个人战报…", running = true)
+        worker.execute {
+            val result = try {
+                if (session.awaitTarget(5_000)) runReports(applicationContext, session)
+                else session.failure?.description ?: "目标应用不可用"
+            } catch (error: Exception) {
+                error.message ?: "技能运行失败"
+            }
+            val gestures = session.completedGestures
+            mainExecutor.execute {
+                val message = session.failure?.description ?: result
+                closeSession(session)
+                if (controls === panel) panel.render("$message · 手势 $gestures 次", running = false)
+            }
+        }
+    }
+
+    private fun stopRun() {
+        active?.stop()
+        controls?.render("正在停止…", running = true, stopping = true)
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         active?.observe()
+        syncControls()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         active?.observe()
+        controls?.adjustPosition()
+        syncControls()
     }
 
     override fun onInterrupt() {
@@ -73,43 +145,81 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
 
     override fun onDestroy() {
         disconnect()
-        unregisterReceiver(screenOff)
+        worker.shutdown()
+        unregisterReceiver(screenState)
         super.onDestroy()
     }
 
     private fun disconnect() {
         active?.stop(DeviceFailure.UNAVAILABLE)
         active = null
+        closeControls()
         if (current === this) {
             current = null
             notifyConnection()
         }
     }
 
+    private fun isUnlocked() =
+        getSystemService(PowerManager::class.java)?.isInteractive == true &&
+            getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
+
     @Suppress("DEPRECATION")
     override fun snapshot(): DeviceState {
-        val unlocked = getSystemService(PowerManager::class.java)?.isInteractive == true &&
-            getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
+        val unlocked = isUnlocked()
+        val authorized = current === this
         val display = getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
         val geometry = display?.let {
             val size = Point()
             it.getRealSize(size)
             DisplayGeometry(it.displayId, it.rotation, size.x, size.y)
         }
-        val root = if (unlocked && current === this) rootInActiveWindow else null
-        return try {
-            val windowId = root?.windowId ?: -1
-            DeviceState(
-                current === this, unlocked, root?.packageName?.toString(), windowId, geometry,
-                if (root != null && geometry != null) touchableBounds(windowId, geometry) else null,
-            )
+        val panel = controls?.takeIf { it.attached }
+        val overlayId = panel?.windowId() ?: -1
+        val overlayBounds = geometry?.let { panel?.bounds(it) }
+        val foreground = if (unlocked && authorized) readForegroundWindow(overlayId) else null
+        val windowId = foreground?.second ?: -1
+        val bounds = if (foreground != null && geometry != null && (panel == null || overlayBounds != null)) {
+            touchableBounds(windowId, geometry, overlayId, overlayBounds)
+        } else {
+            null
+        }
+        return DeviceState(authorized, unlocked, foreground?.first, windowId, geometry, bounds, overlayBounds)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readForegroundWindow(overlayId: Int): Pair<String, Int>? {
+        val root = rootInActiveWindow ?: return null
+        try {
+            if (overlayId < 0 || root.windowId != overlayId) {
+                return root.packageName?.toString()?.let { it to root.windowId }
+            }
         } finally {
-            root?.recycle()
+            root.recycle()
+        }
+        // Touching CampCat's own controls can temporarily make that window active.
+        // The application must still hold input focus below the non-focusable panel.
+        val openWindows = windows
+        try {
+            val focused = openWindows.firstOrNull { it.isFocused } ?: return null
+            if (focused.type != AccessibilityWindowInfo.TYPE_APPLICATION ||
+                focused.displayId != Display.DEFAULT_DISPLAY
+            ) return null
+            val app = focused.root ?: return null
+            return try {
+                app.packageName?.toString()?.let { it to focused.id }
+            } finally {
+                app.recycle()
+            }
+        } finally {
+            openWindows.forEach { it.recycle() }
         }
     }
 
     @Suppress("DEPRECATION")
-    private fun touchableBounds(windowId: Int, display: DisplayGeometry): WindowBounds? {
+    private fun touchableBounds(
+        windowId: Int, display: DisplayGeometry, overlayId: Int, overlay: WindowBounds?,
+    ): WindowBounds? {
         // AccessibilityService.windows lists the default display from top to bottom.
         val openWindows = windows
         val above = Region()
@@ -126,6 +236,12 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
                     if (!region.isRect) return null
                     val bounds = region.bounds
                     return WindowBounds(bounds.left, bounds.top, bounds.right, bounds.bottom)
+                }
+                if (overlay != null && window.id == overlayId &&
+                    window.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
+                ) {
+                    // DeviceSession excludes the panel separately from captures and gestures.
+                    region.op(overlay.left, overlay.top, overlay.right, overlay.bottom, Region.Op.DIFFERENCE)
                 }
                 above.op(region, Region.Op.UNION)
             }
