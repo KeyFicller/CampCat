@@ -24,6 +24,8 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     private var active: DeviceSession? = null
     private var controls: SkillControls? = null
     private val worker = Executors.newSingleThreadExecutor()
+    private var screenshotPixels = IntArray(0)
+    private var screenshotRequest = 0L
     private val screenState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
@@ -251,11 +253,28 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     }
 
     override fun screenshot(displayId: Int, reply: (CaptureResult) -> Unit) {
+        val session = active ?: return reply(CaptureResult.Failed(DeviceFailure.UNAVAILABLE))
+        val request = ++screenshotRequest
         takeScreenshot(displayId, mainExecutor, object : TakeScreenshotCallback {
             override fun onSuccess(screenshot: ScreenshotResult) {
                 val frame = try {
-                    copyFrame(screenshot)
+                    screenshot.hardwareBuffer.use { buffer ->
+                        if (active !== session || session.shouldStop() || request != screenshotRequest) {
+                            return
+                        }
+                        // Each session consumes a frame on the worker before requesting another.
+                        val size = Math.multiplyExact(buffer.width, buffer.height)
+                        if (screenshotPixels.size != size) screenshotPixels = IntArray(size)
+                        if (ScreenshotPixels.readArgb(buffer, screenshot.colorSpace, screenshotPixels)) {
+                            CapturedFrame(buffer.width, buffer.height, screenshotPixels)
+                        } else {
+                            null
+                        }
+                    }
                 } catch (_: RuntimeException) {
+                    null
+                } catch (_: OutOfMemoryError) {
+                    screenshotPixels = IntArray(0)
                     null
                 }
                 reply(frame?.let { CaptureResult.Image(it) } ?: CaptureResult.Failed())
@@ -272,11 +291,6 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
                 )
             }
         })
-    }
-
-    private fun copyFrame(result: ScreenshotResult): CapturedFrame? = result.hardwareBuffer.use { buffer ->
-        val pixels = ScreenshotPixels.readArgb(buffer, result.colorSpace) ?: return null
-        CapturedFrame(buffer.width, buffer.height, pixels)
     }
 
     override fun gesture(gesture: Gesture, reply: (Boolean) -> Unit) {

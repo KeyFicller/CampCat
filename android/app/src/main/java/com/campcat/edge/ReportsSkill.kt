@@ -6,7 +6,8 @@ internal fun runReports(context: Context, session: DeviceSession): String {
     val library = SkillLibrary.install(context)
     val scale = session.templateScale(SkillLibrary.REFERENCE_WIDTH, SkillLibrary.REFERENCE_HEIGHT)
     val runtime = NativeRuntime(library, SkillLibrary.GRAPH, session, scale)
-    val before = runtime.locate()
+    val first = runtime.locate()
+    val before = if (first.kind == LocateKind.UNKNOWN && !session.shouldStop()) runtime.locate() else first
     if (before.kind == LocateKind.ERROR) return before.message.ifEmpty { "无法定位当前页面" }
     if (before.kind != LocateKind.PAGE || before.anchor != SkillLibrary.START) {
         return "请回到游戏大地图（${before.anchor ?: kindLabel(before.kind)}）"

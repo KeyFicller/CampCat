@@ -71,7 +71,8 @@ bool device::screencap_bgr(cv::Mat *_out, int _timeout_ms,
     }
 
     cv::Mat image(height, width, CV_8UC3);
-    const auto pixels = m_env->GetIntArrayElements(argb, nullptr);
+    auto *pixels =
+        static_cast<jint *>(m_env->GetPrimitiveArrayCritical(argb, nullptr));
     if (pixels == nullptr)
         return false;
     auto *bgr = image.ptr<cv::Vec3b>();
@@ -81,7 +82,7 @@ bool device::screencap_bgr(cv::Mat *_out, int _timeout_ms,
                   static_cast<unsigned char>(pixel >> 8),
                   static_cast<unsigned char>(pixel >> 16)};
     }
-    m_env->ReleaseIntArrayElements(argb, pixels, JNI_ABORT);
+    m_env->ReleasePrimitiveArrayCritical(argb, pixels, JNI_ABORT);
     *_out = std::move(image);
     return !should_stop();
 }

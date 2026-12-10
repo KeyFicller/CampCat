@@ -7,18 +7,17 @@ import android.hardware.HardwareBuffer
 internal object ScreenshotPixels {
     init { System.loadLibrary("campcat_edge") }
 
-    fun readArgb(buffer: HardwareBuffer, colorSpace: ColorSpace): IntArray? {
+    fun readArgb(buffer: HardwareBuffer, colorSpace: ColorSpace, pixels: IntArray): Boolean {
         // Read the screenshot directly when its layout and color space are known.
         // MuMu can produce a black bitmap during GPU-backed readback.
-        if (colorSpace.isSrgb) readSrgb(buffer)?.let { return it }
+        if (colorSpace.isSrgb && readSrgb(buffer, pixels)) return true
 
-        val hardware = Bitmap.wrapHardwareBuffer(buffer, colorSpace) ?: return null
+        val hardware = Bitmap.wrapHardwareBuffer(buffer, colorSpace) ?: return false
         try {
-            val bitmap = hardware.copy(Bitmap.Config.ARGB_8888, false) ?: return null
+            val bitmap = hardware.copy(Bitmap.Config.ARGB_8888, false) ?: return false
             try {
-                return IntArray(bitmap.width * bitmap.height).also { pixels ->
-                    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                }
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                return true
             } finally {
                 bitmap.recycle()
             }
@@ -27,5 +26,5 @@ internal object ScreenshotPixels {
         }
     }
 
-    private external fun readSrgb(buffer: HardwareBuffer): IntArray?
+    private external fun readSrgb(buffer: HardwareBuffer, pixels: IntArray): Boolean
 }

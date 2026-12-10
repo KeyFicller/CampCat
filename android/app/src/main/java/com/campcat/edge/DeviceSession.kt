@@ -142,6 +142,7 @@ internal class DeviceSession(
         return minOf(width.toDouble() / referenceWidth, height.toDouble() / referenceHeight)
     }
 
+    /** The worker consumes the pixels before requesting the next capture. */
     fun capture(timeoutMs: Int): CapturedFrame? {
         val deadline = deadline(timeoutMs)
         var sawBlank = false

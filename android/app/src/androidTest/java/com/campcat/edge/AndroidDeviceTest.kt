@@ -20,6 +20,7 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Assume.assumeNotNull
@@ -190,7 +191,9 @@ class AndroidDeviceTest {
             val y = (top + bottom) / 2
             val tapped = session.gesture(x, y, x, y, 50)
             assertTrue(session.failure.toString(), tapped)
-            assertNotNull(session.failure.toString(), awaitColor(session, DeviceFixtureActivity.AFTER))
+            val after = awaitColor(session, DeviceFixtureActivity.AFTER)
+            assertNotNull(session.failure.toString(), after)
+            assertSame(before.argb, checkNotNull(after).argb)
 
             val activity = Intent(instrumentation.targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

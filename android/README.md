@@ -54,7 +54,7 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图�
 
 截图屏蔽悬浮窗和目标窗口可触控区域之外的像素。手势触及这些区域时会停止。窗口或面板位置变化会使之前的截图失效。
 
-Android 优先直接读取系统截图的 sRGB RGBA 缓冲区。目标区域只有一种颜色时会重试截图，持续空白时停止技能。 [Android 截图缓冲区](https://developer.android.com/ndk/reference/group/a-hardware-buffer#ahardwarebuffer_lock)
+Android 优先直接读取系统截图的 sRGB RGBA 缓冲区，并在同一分辨率下复用像素数组。目标区域只有一种颜色时会重试截图，持续空白时停止技能。首次定位返回未知页面时，会用新截图再定位一次。 [Android 截图缓冲区](https://developer.android.com/ndk/reference/group/a-hardware-buffer#ahardwarebuffer_lock)
 
 内置 `sanguo` 技能包的模板参考尺寸为 2560×1440。Android 按目标窗口的可触控尺寸等比缩放模板，大地图定位、卷轴按钮和战报标题共用该比例。识别出的点击坐标沿用手机截图的原始坐标。
 
