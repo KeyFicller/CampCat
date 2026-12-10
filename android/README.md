@@ -1,31 +1,85 @@
-# CampCat Android 运行时
+# CampCat Android
 
-`libcampcat_edge.so` 为 Android 原生技能执行库。它和桌面端共用 CCAT 解析器、解释器、图定位和 OpenCV 模板匹配代码。
+Android 11（API 30）及更新版本的 arm64 内测 APK。用户手选目标应用后，CampCat 用 `sanguo.map-reports` 从大地图打开个人战报。Android 和桌面端共用 CCAT 解释器、图定位和 OpenCV 模板匹配。
 
-## 本机交叉编译
+## 构建内测 APK
 
-已构建验证的组合为 macOS arm64、Android NDK r30（`30.0.16248370`）、OpenCV Android SDK 4.13.0 和 CMake 4.3.2。Android 有独立的 CMake 入口，使用 NDK 自带的 Clang 和 C++20。
+安装 JDK 17、Android SDK 36、Build Tools 35.0.0、CMake 3.22.1 和 NDK r30（`30.0.16248370`）。设置 `JAVA_HOME`、`ANDROID_HOME` 和 `OPENCV_ANDROID_SDK`。Gradle Wrapper 固定为 8.13。 [Android Gradle 插件的兼容版本](https://developer.android.com/build/releases/agp-8-13-0-release-notes#compatibility)
 
-从仓库根目录运行。将 `ANDROID_NDK` 和 `OPENCV_ANDROID_SDK` 设为解压后的绝对路径。
+### OpenCV
+
+内测 APK 使用 OpenCV 4.13.0 的静态 Android 构建，只包含 core、imgproc 和 imgcodecs。官方预编译包在本次 Apple Silicon 模拟器测试中执行 KleidiCV SVE2 指令时触发 `SIGILL`。以下配置关闭该路径并保留 PNG 和基础 NEON。 [OpenCV 4.13.0 源码](https://github.com/opencv/opencv/releases/tag/4.13.0)
+
+将 `OPENCV_SOURCE` 设为 OpenCV 4.13.0 源码路径，将 `OPENCV_ANDROID_SDK` 设为安装目录。以下命令从 CampCat 仓库根目录运行。
+
+```sh
+ANDROID_NDK="$ANDROID_HOME/ndk/30.0.16248370"
+CMAKE="$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+"$CMAKE" -S "$OPENCV_SOURCE" -B build/opencv-android -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-30 -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$OPENCV_ANDROID_SDK" -DBUILD_LIST=core,imgproc,imgcodecs \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_JAVA=OFF -DBUILD_ANDROID_PROJECTS=OFF \
+  -DBUILD_ANDROID_EXAMPLES=OFF -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF \
+  -DBUILD_EXAMPLES=OFF -DBUILD_OPENCV_APPS=OFF \
+  -DWITH_KLEIDICV=OFF -DWITH_CAROTENE=OFF -DCPU_BASELINE=NEON -DCPU_DISPATCH= \
+  -DWITH_OPENCL=OFF -DWITH_ITT=OFF -DWITH_PROTOBUF=OFF -DWITH_ADE=OFF \
+  -DWITH_JASPER=OFF -DWITH_JPEG=OFF -DWITH_TIFF=OFF \
+  -DWITH_WEBP=OFF -DWITH_OPENEXR=OFF -DWITH_OPENJPEG=OFF -DWITH_AVIF=OFF
+"$CMAKE" --build build/opencv-android
+"$CMAKE" --install build/opencv-android
+```
+
+### 技能包与 Gradle
+
+`CAMP_CAT_PACKS` 指向已审核的技能库检出或归档目录。本次内测 APK 使用提交 `166ef04f0d13ed3093354fb376bdd839ee5dcf92`。CampCat 当前默认子模块检出包含 `demo` 图，构建内测 APK 时要显式提供含 `sanguo` 的版本。
+
+```sh
+cd android
+./gradlew :app:testDebugUnitTest :app:assembleDebug \
+  -PcampcatPackLibrary="$CAMP_CAT_PACKS"
+```
+
+APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图脚本、模板和锚点描述放进 APK，首次运行时解压到应用私有目录。调试安装包只提供个人战报技能入口。
+
+不附带技能库时可以编译并运行测试。首次构建会获取 nlohmann/json v3.11.3。已有源码检出可用 `-PcampcatJsonSource=/path/to/json`。
+
+## 手机操作
+
+1. 在 Android 手机上安装内测 APK，打开 CampCat，按「打开无障碍设置」后启用 CampCat。
+2. 将游戏停在大地图，切回 CampCat，在「目标应用」中选择该游戏。
+3. 按「运行个人战报技能」。CampCat 打开目标应用，定位大地图后执行技能并验证终点。
+4. 切回 CampCat 查看结果和已完成手势次数。离开目标应用、锁屏、权限失效或显示方向变化都会停止后续手势。再次运行会重新定位。
+
+模板匹配使用默认屏幕上目标窗口可触控区域内的像素。窗口变化会使之前的截图失效。
+
+预期起点为 `sanguo.map`，终点为 `sanguo.reports`。若定位错误或模板未命中，记录手机型号、系统版本、分辨率、上述包版本、CampCat 提示和动作次数。截图与手势经测试覆盖模拟器，目标游戏在实体手机上的表现待复验。
+
+## 开发验证
+
+2026-12-10 在 Android 15、arm64、1080×2400 模拟器上通过 PNG 模板匹配、JNI 点击坐标、系统截图、点击可见按钮和切出应用后停止输入的检查。14 项设备会话单测通过。内测 APK 的签名、最低 API 30、arm64 原生库和个人战报技能文件已核验。
+
+在开发机上用 `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleDebug` 跑测试和 APK 构建。JNI 仪器测试使用随机彩色模板，验证 Android ARGB 转 OpenCV BGR 后的模板匹配和点击坐标。真实系统截图与手势测试使用单独的彩色测试页面。它需要测试设备上的 CampCat 无障碍服务已开启。给仪器测试传入 `campcatRequireAccessibility=true` 时，服务缺失会报失败。
+
+Gradle 的连接测试可能重新安装应用。在独立模拟器上，可以安装应用和测试 APK，手动运行下面的测试，再在测试开始后启用 CampCat 无障碍服务。
+
+```sh
+adb -s emulator-5554 shell am instrument -w -r \
+  -e class 'com.campcat.edge.AndroidDeviceTest#authorizedServiceCapturesAndTapsFixtureThenStopsOnAppSwitch' \
+  -e campcatRequireAccessibility true \
+  com.campcat.edge.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+### 独立构建 JNI 库
+
+若只需要 `libcampcat_edge.so`，从仓库根目录运行下列命令。
 
 ```sh
 cmake -S android/app/src/main/cpp -B build/android-arm64 -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=arm64-v8a \
-  -DANDROID_PLATFORM=android-30 \
-  -DOpenCV_DIR="$OPENCV_ANDROID_SDK/sdk/native/jni" \
-  -DCMAKE_BUILD_TYPE=Release
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-30 \
+  -DOpenCV_DIR="$OPENCV_ANDROID_SDK/sdk/native/jni" -DCMAKE_BUILD_TYPE=Release
 cmake --build build/android-arm64 --target campcat_edge
 ```
 
-首次配置会获取仓库用于桌面和 Android 的同一版 nlohmann/json。离线配置时可用 `-DFETCHCONTENT_SOURCE_DIR_JSON=/path/to/json` 指向 v3.11.3 的检出目录。
-
-产物路径为 `build/android-arm64/libcampcat_edge.so`。用 NDK 工具链里的 `llvm-readelf -h -d` 检查，应显示 `ELF64`、`AArch64`、`DYN`。上述构建将 OpenCV 和 C++ 运行库静态链接，动态依赖为 Android 的 `libc.so`、`libdl.so`、`liblog.so`、`libm.so` 和 `libz.so`。
-
-## JNI 调用约定
-
-原生入口对应 `com.campcat.edge.NativeRuntime.nativeRunBundle`。设备由后续 Android 适配层持有，在同步调用返回前保持 `adb_api` 实例有效。三个字节数组按 UTF-8 传入技能库路径、图名和包名。返回的 UTF-8 JSON 有 `ok`、`message` 和 `errorCode`。入口用于运行受信任的本地技能包。
-
-下一阶段接入 APK、设备授权和设备适配器，再在真机上测试截图与手势。
-
-[Android NDK 下载](https://developer.android.com/ndk/downloads) · [OpenCV 4.13.0 Android SDK](https://github.com/opencv/opencv/releases/tag/4.13.0)
+用 NDK 的 `llvm-readelf -h -d` 检查 `build/android-arm64/libcampcat_edge.so`，应显示 `ELF64`、`AArch64` 和 `DYN`。

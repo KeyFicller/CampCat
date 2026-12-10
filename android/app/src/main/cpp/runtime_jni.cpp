@@ -1,11 +1,13 @@
+#include "android_device.h"
+#include "ccat_driver/ccat_program_runner.h"
 #include "core/app_config.h"
 #include "core/script/bundle_runtime.h"
 
 #include <jni.h>
 #include <nlohmann/json.hpp>
 
-#include <cstdint>
 #include <exception>
+#include <stdexcept>
 #include <string>
 
 namespace {
@@ -20,13 +22,9 @@ std::string read_utf8(JNIEnv *_env, jbyteArray _bytes) {
     return text;
 }
 
-jbyteArray encode_result(JNIEnv *_env,
-                         const campcat::automation_cycle_result &_result) {
-    const nlohmann::json response{{"ok", _result.ok},
-                                  {"message", _result.message},
-                                  {"errorCode", _result.error_code}};
-    const std::string text =
-        response.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+jbyteArray encode_result(JNIEnv *_env, const nlohmann::json &_response) {
+    const std::string text = _response.dump(
+        -1, ' ', false, nlohmann::json::error_handler_t::replace);
     const auto size = static_cast<jsize>(text.size());
     jbyteArray bytes = _env->NewByteArray(size);
     if (bytes != nullptr) {
@@ -36,39 +34,101 @@ jbyteArray encode_result(JNIEnv *_env,
     return bytes;
 }
 
-} // namespace
-
-// The device adapter owns the handle and keeps it alive for this synchronous
-// call.
-extern "C" JNIEXPORT jbyteArray JNICALL
-Java_com_campcat_edge_NativeRuntime_nativeRunBundle(JNIEnv *_env, jobject,
-                                                    jlong _device_handle,
-                                                    jbyteArray _library_path,
-                                                    jbyteArray _graph,
-                                                    jbyteArray _name) {
+template <typename Call>
+jbyteArray with_runtime(JNIEnv *_env, jobject _session,
+                        jbyteArray _library_path, jbyteArray _graph,
+                        Call _call) {
     try {
-        if (_device_handle == 0 || !_library_path || !_graph || !_name) {
-            return encode_result(
-                _env, {.message = "missing device or bundle arguments",
-                       .error_code = "invalid_argument"});
+        if (!_session || !_library_path || !_graph) {
+            throw std::invalid_argument("missing Android runtime arguments");
         }
-        auto *device = reinterpret_cast<campcat::adb_api *>(
-            static_cast<std::uintptr_t>(_device_handle));
         campcat::app_config cfg;
         cfg.config_home = read_utf8(_env, _library_path);
+        cfg.replay.enabled = false;
         const auto graph = read_utf8(_env, _graph);
-        const auto name = read_utf8(_env, _name);
-        if (_env->ExceptionCheck()) {
+        if (_env->ExceptionCheck())
             return nullptr;
-        }
-        return encode_result(
-            _env, campcat::ccat_lang::run_saved_bundle(
-                      *device, cfg, graph, name, [] { return false; }));
+        campcat::android::device device(_env, _session);
+        const auto reply = _call(device, cfg, graph);
+        return _env->ExceptionCheck() ? nullptr : encode_result(_env, reply);
     } catch (const std::exception &ex) {
-        jclass clazz = _env->FindClass("java/lang/IllegalStateException");
-        if (clazz != nullptr) {
-            _env->ThrowNew(clazz, ex.what());
+        if (!_env->ExceptionCheck()) {
+            const jclass clazz =
+                _env->FindClass("java/lang/IllegalStateException");
+            if (clazz != nullptr)
+                _env->ThrowNew(clazz, ex.what());
         }
         return nullptr;
     }
+}
+
+const char *kind_name(campcat::ccat_lang::locate_kind _kind) {
+    using campcat::ccat_lang::locate_kind;
+    switch (_kind) {
+    case locate_kind::page:
+        return "page";
+    case locate_kind::transient:
+        return "transient";
+    case locate_kind::interrupt:
+        return "popup";
+    case locate_kind::unknown:
+        return "unknown";
+    case locate_kind::ambiguous:
+        return "ambiguous";
+    case locate_kind::error:
+        return "error";
+    }
+    return "error";
+}
+
+} // namespace
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_campcat_edge_NativeRuntime_nativeRunBundle(JNIEnv *_env, jobject,
+                                                    jobject _session,
+                                                    jbyteArray _library_path,
+                                                    jbyteArray _graph,
+                                                    jbyteArray _name) {
+    return with_runtime(
+        _env, _session, _library_path, _graph,
+        [&](auto &device, const auto &cfg, const auto &graph) {
+            if (!_name)
+                throw std::invalid_argument("missing bundle name");
+            const auto name = read_utf8(_env, _name);
+            const auto result = campcat::ccat_lang::run_saved_bundle(
+                device, cfg, graph, name,
+                [&device] { return device.should_stop(); });
+            return nlohmann::json{{"ok", result.ok},
+                                  {"message", result.message},
+                                  {"errorCode", result.error_code}};
+        });
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_campcat_edge_NativeRuntime_nativeLocate(JNIEnv *_env, jobject,
+                                                 jobject _session,
+                                                 jbyteArray _library_path,
+                                                 jbyteArray _graph) {
+    return with_runtime(
+        _env, _session, _library_path, _graph,
+        [](auto &device, const auto &cfg, const auto &graph) {
+            if (cfg.config_home.empty() ||
+                !campcat::ccat_lang::graph_part_name(graph)) {
+                return nlohmann::json{{"kind", "error"},
+                                      {"message", "invalid graph or library"}};
+            }
+            cv::Mat frame;
+            std::string error;
+            if (!device.screencap_bgr(&frame, 5000, &error)) {
+                return nlohmann::json{{"kind", "error"}, {"message", error}};
+            }
+            const auto hit =
+                campcat::locate_on_frame(&device, &cfg, graph, frame, &error);
+            auto reply =
+                nlohmann::json{{"kind", kind_name(hit.kind)},
+                               {"message", error.empty() ? hit.detail : error}};
+            if (!hit.id.empty())
+                reply["anchor"] = graph + "." + hit.id;
+            return reply;
+        });
 }

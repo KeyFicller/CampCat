@@ -1,0 +1,272 @@
+package com.campcat.edge
+
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicReference
+
+internal data class DisplayGeometry(val id: Int, val rotation: Int, val width: Int, val height: Int)
+
+internal data class WindowBounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    fun contains(x: Int, y: Int) = x in left until right && y in top until bottom
+
+    fun fits(display: DisplayGeometry) =
+        left >= 0 && top >= 0 && right > left && bottom > top &&
+            right <= display.width && bottom <= display.height
+}
+
+internal data class DeviceState(
+    val authorized: Boolean,
+    val unlocked: Boolean,
+    val packageName: String?,
+    val windowId: Int,
+    val display: DisplayGeometry?,
+    val windowBounds: WindowBounds?,
+)
+
+internal data class CapturedFrame(
+    @JvmField val width: Int,
+    @JvmField val height: Int,
+    @JvmField val argb: IntArray,
+)
+
+internal data class Gesture(
+    val displayId: Int, val x1: Int, val y1: Int, val x2: Int, val y2: Int, val durationMs: Int,
+)
+
+internal enum class DeviceFailure(val code: String, val description: String) {
+    STOPPED("cancelled", "已停止"),
+    UNAVAILABLE("device_unavailable", "无障碍服务不可用"),
+    LOCKED("device_locked", "屏幕已锁定或熄灭"),
+    TARGET_TIMEOUT("target_timeout", "等待目标应用进入前台超时"),
+    TARGET_CHANGED("target_changed", "已离开目标应用"),
+    DISPLAY_CHANGED("display_changed", "屏幕方向或尺寸已变化"),
+    WINDOW_UNAVAILABLE("window_unavailable", "默认屏幕上的目标窗口不可操作"),
+    FRAME_CHANGED("frame_changed", "当前窗口与最近截图不一致"),
+    CAPTURE_FAILED("capture_failed", "系统未能截取当前屏幕"),
+    CAPTURE_TIMEOUT("capture_timeout", "等待新截图超时"),
+    GESTURE_CANCELLED("gesture_cancelled", "系统取消了触控操作"),
+}
+
+internal sealed interface CaptureResult {
+    data class Image(val frame: CapturedFrame) : CaptureResult
+    data object Throttled : CaptureResult
+    data class Failed(val reason: DeviceFailure = DeviceFailure.CAPTURE_FAILED) : CaptureResult
+}
+
+internal interface DeviceBackend {
+    fun snapshot(): DeviceState
+    fun screenshot(displayId: Int, reply: (CaptureResult) -> Unit)
+    fun gesture(gesture: Gesture, reply: (Boolean) -> Unit)
+}
+
+/** The worker awaits requests. The frame and display identity belong to the main thread. */
+internal class DeviceSession(
+    val targetPackage: String,
+    private val backend: DeviceBackend,
+    private val main: Executor,
+) {
+    private val interruption = AtomicReference<DeviceFailure?>()
+    private var display: DisplayGeometry? = null
+    private var observedWindow: Pair<Int, WindowBounds>? = null
+    private var windowRevision = 0L
+    private var lastFrame: DeviceState? = null
+
+    val failure: DeviceFailure? get() = interruption.get()
+    var completedGestures: Int = 0
+        private set
+
+    fun shouldStop(): Boolean = failure != null
+
+    fun stop(reason: DeviceFailure = DeviceFailure.STOPPED) {
+        interruption.compareAndSet(null, reason)
+    }
+
+    fun awaitTarget(timeoutMs: Int): Boolean {
+        val deadline = deadline(timeoutMs)
+        var observed: DisplayGeometry? = null
+        while (timeLeft(deadline) > 0 && !shouldStop()) {
+            val ready = onMain<Boolean>(deadline) { finish ->
+                val state = backend.snapshot()
+                when {
+                    !state.authorized -> stop(DeviceFailure.UNAVAILABLE)
+                    !state.unlocked -> stop(DeviceFailure.LOCKED)
+                    state.packageName == targetPackage && state.display != null &&
+                        state.windowBounds?.fits(state.display) == true -> {
+                        // The launch can move from portrait to landscape after the first window event.
+                        if (state.display == observed) display = state.display
+                        observed = state.display
+                    }
+                    else -> observed = null
+                }
+                finish(display != null)
+            }
+            if (ready == true) return !shouldStop()
+            pause(deadline, 100)
+        }
+        stop(DeviceFailure.TARGET_TIMEOUT)
+        return false
+    }
+
+    fun observe() {
+        if (display != null && !shouldStop()) checkedState()
+    }
+
+    fun capture(timeoutMs: Int): CapturedFrame? {
+        val deadline = deadline(timeoutMs)
+        while (timeLeft(deadline) > 0 && !shouldStop()) {
+            val result = onMain<CaptureResult>(deadline) { finish ->
+                lastFrame = null
+                val before = checkedState()
+                if (before != null) {
+                    val revision = windowRevision
+                    backend.screenshot(checkNotNull(before.display).id) { response ->
+                        if (response is CaptureResult.Image && !shouldStop()) {
+                            val frame = response.frame
+                            val after = checkedState()
+                            if (after == before && revision == windowRevision &&
+                                frame.width == before.display.width &&
+                                frame.height == before.display.height &&
+                                frame.width.toLong() * frame.height == frame.argb.size.toLong()
+                            ) {
+                                maskOutsideWindow(frame, checkNotNull(before.windowBounds))
+                                lastFrame = before
+                            } else {
+                                stop(DeviceFailure.FRAME_CHANGED)
+                            }
+                        }
+                        finish(response)
+                    }
+                }
+            }
+            if (shouldStop()) return null
+            when (result) {
+                is CaptureResult.Image -> return result.frame
+                is CaptureResult.Failed -> {
+                    stop(result.reason)
+                    return null
+                }
+                CaptureResult.Throttled -> pause(deadline, 100)
+                null -> break
+            }
+        }
+        stop(DeviceFailure.CAPTURE_TIMEOUT)
+        return null
+    }
+
+    fun gesture(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int): Boolean {
+        if (durationMs !in 1..60_000) {
+            stop(DeviceFailure.GESTURE_CANCELLED)
+            return false
+        }
+        val completed = onMain<Boolean>(deadline(durationMs + 2_000)) { finish ->
+            val current = checkedState()
+            if (current != null) {
+                val geometry = checkNotNull(current.display)
+                val bounds = checkNotNull(current.windowBounds)
+                if (current != lastFrame || !bounds.contains(x1, y1) || !bounds.contains(x2, y2)) {
+                    stop(DeviceFailure.FRAME_CHANGED)
+                } else {
+                    lastFrame = null
+                    if (!shouldStop()) {
+                        backend.gesture(Gesture(geometry.id, x1, y1, x2, y2, durationMs)) { success ->
+                            finish(success && checkedState() != null)
+                        }
+                    }
+                }
+            }
+        }
+        if (completed == true && !shouldStop()) {
+            completedGestures++
+            return true
+        }
+        stop(DeviceFailure.GESTURE_CANCELLED)
+        return false
+    }
+
+    private fun checkedState(): DeviceState? {
+        if (shouldStop()) return null
+        val state = backend.snapshot()
+        val geometry = state.display
+        val bounds = state.windowBounds
+        val reason = when {
+            !state.authorized -> DeviceFailure.UNAVAILABLE
+            !state.unlocked -> DeviceFailure.LOCKED
+            state.packageName != targetPackage -> DeviceFailure.TARGET_CHANGED
+            geometry == null || geometry != display -> DeviceFailure.DISPLAY_CHANGED
+            bounds == null || !bounds.fits(geometry) -> DeviceFailure.WINDOW_UNAVAILABLE
+            else -> {
+                val window = state.windowId to bounds
+                if (window != observedWindow) {
+                    observedWindow = window
+                    windowRevision++
+                    lastFrame = null
+                }
+                return state
+            }
+        }
+        stop(reason)
+        return null
+    }
+
+    private fun maskOutsideWindow(frame: CapturedFrame, bounds: WindowBounds) {
+        if (bounds == WindowBounds(0, 0, frame.width, frame.height)) return
+        for (y in 0 until frame.height) {
+            val row = y * frame.width
+            if (y in bounds.top until bounds.bottom) {
+                frame.argb.fill(0xff000000.toInt(), row, row + bounds.left)
+                frame.argb.fill(0xff000000.toInt(), row + bounds.right, row + frame.width)
+            } else {
+                frame.argb.fill(0xff000000.toInt(), row, row + frame.width)
+            }
+        }
+    }
+
+    private fun <T : Any> onMain(deadline: Long, begin: ((T) -> Unit) -> Unit): T? {
+        val result = CompletableFuture<T>()
+        try {
+            main.execute {
+                if (!result.isDone && !shouldStop() && timeLeft(deadline) > 0) {
+                    try {
+                        begin { result.complete(it) }
+                    } catch (failure: RuntimeException) {
+                        result.completeExceptionally(failure)
+                    }
+                }
+            }
+            while (!shouldStop()) {
+                val remaining = minOf(timeLeft(deadline), TimeUnit.MILLISECONDS.toNanos(40))
+                if (remaining <= 0) return null
+                try {
+                    return result.get(remaining, TimeUnit.NANOSECONDS)
+                } catch (_: TimeoutException) {
+                    // Check cancellation even if the platform never returns a callback.
+                }
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            stop()
+        } catch (_: ExecutionException) {
+            stop(DeviceFailure.UNAVAILABLE)
+        } finally {
+            result.cancel(false)
+        }
+        return null
+    }
+
+    private fun pause(deadline: Long, millis: Int) {
+        val remaining = minOf(timeLeft(deadline), TimeUnit.MILLISECONDS.toNanos(millis.toLong()))
+        if (remaining <= 0 || shouldStop()) return
+        try {
+            TimeUnit.NANOSECONDS.sleep(remaining)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            stop()
+        }
+    }
+
+    private fun deadline(millis: Int) = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis.toLong())
+    private fun timeLeft(deadline: Long) = deadline - System.nanoTime()
+}
