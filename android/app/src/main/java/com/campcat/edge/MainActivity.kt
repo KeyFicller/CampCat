@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         }
         content.addView(targets)
         content.addView(TextView(this).apply {
-            text = "打开悬浮窗后，在游戏大地图上按「运行个人战报」。"
+            text = "在游戏大地图上打开悬浮窗，发送「打开个人战报」。"
         })
         start = Button(this).apply {
             text = "打开悬浮窗并授权屏幕采集"
@@ -81,6 +81,22 @@ class MainActivity : Activity() {
             text = if (packAvailable) "" else "此安装包未附带个人战报技能包"
         }
         content.addView(status)
+        if (BuildConfig.HAS_LOCAL_MODEL) {
+            content.addView(TextView(this).apply { text = "对话选技能的模型" })
+            content.addView(Spinner(this).apply {
+                adapter = ArrayAdapter(
+                    this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                    listOf("端侧 Qwen3-1.7B", "云端模型"),
+                )
+                setSelection(if (SkillModelSettings.useLocal(this@MainActivity)) 0 else 1)
+                onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                        SkillModelSettings.save(this@MainActivity, local = position == 0)
+                    }
+                    override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                }
+            })
+        }
         content.addView(Button(this).apply {
             text = "云端模型设置"
             setOnClickListener { editCloudModel() }

@@ -44,17 +44,23 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图�
 
 不附带技能库时可以编译并运行测试。首次构建会获取 nlohmann/json v3.11.3。已有源码检出可用 `-PcampcatJsonSource=/path/to/json`。
 
+### 附带端侧模型
+
+下载 [Qwen3-1.7B Q4_K_M GGUF](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/blob/main/Qwen3-1.7B-Q4_K_M.gguf)，并把现有 Gradle 命令加上 `-PcampcatLocalModel=/absolute/path/Qwen3-1.7B-Q4_K_M.gguf`。构建核对 GGUF 的 SHA-256，下载固定提交 `a7a98e0fffed794396b3fbad4dcdbbc184963645` 的 llama.cpp 源码，并把 CPU 推理库和未压缩的 GGUF 放进 ARM64 APK。已有对应源码的离线构建可传 `-PcampcatLlamaSource=/absolute/path/llama.cpp`。该 APK 输出到 `app/build/local-model/outputs/apk/debug/app-debug.apk`。权重由 APK 首次运行本地推理时复制到应用私有目录，所以安装后还需要约 1.28 GB 可用空间。
+
+当前使用未微调的基础权重、Qwen3 非思考模板和 GBNF。模型只生成候选编号、澄清问题或无匹配决定，再由同一套 MCP 校验和执行。
+
 ## 手机操作
 
 1. 在 Android 手机上安装内测 APK，打开 CampCat，按「打开无障碍设置」后启用 CampCat。悬浮窗复用此授权。 [Android 无障碍悬浮窗](https://developer.android.com/reference/android/view/accessibility/AccessibilityWindowInfo#TYPE_ACCESSIBILITY_OVERLAY)
-2. 将游戏停在大地图，切回 CampCat，在「目标应用」中选择该游戏。使用对话前，在「云端模型设置」中填写 OpenAI 兼容 HTTPS API 地址、模型名称和密钥。
+2. 将游戏停在大地图，切回 CampCat，在「目标应用」中选择该游戏。带权重的 APK 默认用「端侧 Qwen3-1.7B」选技能。若手动选择云端模型，在「云端模型设置」中填写 OpenAI 兼容 HTTPS API 地址、模型名称和密钥。
 3. 按「打开悬浮窗并授权屏幕采集」，在 Android 提示中允许采集整个屏幕。CampCat 切到目标应用，在游戏画面上显示控制面板。可按住面板标题拖动。
 4. 在游戏大地图上，用悬浮窗发送「打开个人战报」。也可按「运行个人战报」手动运行。结果和已完成手势次数显示在窗内。按「停止」中止技能，按「关闭」停止并移除悬浮窗。
 5. 离开目标应用时，悬浮窗隐藏，技能停止。返回游戏后可重新运行。关闭悬浮窗或锁屏会结束屏幕采集授权。权限失效或运行中显示方向变化也会停止技能。
 
 截图屏蔽悬浮窗和目标窗口可触控区域之外的像素。手势触及这些区域时会停止。窗口或面板位置变化会使之前的截图失效。
 
-对话和手动运行共用进程内 MCP。端侧从已安装的目录和图中查找已审核的技能，向云端提交对话、当前页面标识和候选摘要。截图和手势留在设备上。模型只能选择当次的候选编号或提出澄清，执行前会用新帧再次确认起点。目前已审核的对话技能为打开个人战报。密钥由用户配置，保存在应用私有目录。
+对话和手动运行共用进程内 MCP。端侧从已安装的目录和图中查找已审核的技能，交给所选模型判断。端侧模式下对话和推理留在设备上。云端模式发送对话、当前页面标识和候选摘要，截图和手势留在设备上。执行前会用新帧再次确认起点。目前已审核的对话技能为打开个人战报。云端密钥由用户配置，保存在应用私有目录。
 
 CampCat 用 Android 的 MediaProjection 采集屏幕。技能每次请求只消费一张新图，Android 交付的其他画面立即释放。一次技能执行结束后断开采集输出，同一授权下可以再次启动技能。目标区域只有一种颜色时会重试截图，持续空白时停止技能。 [Android 屏幕采集](https://developer.android.com/media/grow/media-projection)
 
@@ -63,6 +69,8 @@ CampCat 用 Android 的 MediaProjection 采集屏幕。技能每次请求只消�
 预期起点为 `sanguo.map`，终点为 `sanguo.reports`。若定位错误或模板未命中，记录手机型号、系统版本、分辨率、上述包版本、CampCat 提示和动作次数。MuMu 的 Android 12L、2560×1440 环境已在目标游戏里从大地图打开个人战报，悬浮窗确认完成 1 次手势。
 
 MuMu 启用屏幕采集后，桌面窗口可能把游戏画面转成竖向。CampCat 继续使用 Android 默认屏幕的坐标识别和执行手势。
+
+2026-12-11 在同一 MuMu 环境关闭 Wi-Fi 并开启飞行模式后，从悬浮窗发送「打开个人战报」。内置 Qwen3-1.7B Q4_K_M 选中 `sanguo.map-reports`，MCP 确认进入 `sanguo.reports`，悬浮窗显示「已打开个人战报 · 手势 1 次」。本次本地推理耗时 8.5 秒，含模型加载，首次提取权重和页面校验另计。断网时游戏战报页仍显示加载动画。
 
 ## 开发验证
 

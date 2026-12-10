@@ -11,7 +11,8 @@ internal fun runSkillRequest(
     history: List<ChatMessage>,
     showStatus: (String) -> Unit,
 ): String {
-    val config = if (history.isEmpty()) null else {
+    val useLocal = history.isNotEmpty() && SkillModelSettings.useLocal(context)
+    val config = if (history.isEmpty() || useLocal) null else {
         CloudConfig.load(context) ?: return "请先在 CampCat 的「云端模型设置」中填写连接信息。"
     }
     val library = SkillLibrary.install(context)
@@ -32,15 +33,20 @@ internal fun runSkillRequest(
             val skills = candidates(tool("list_scripts"), tool("read_graph"), catalog).filter { it.from == anchor }
             if (skills.isEmpty()) return@connect "当前页面没有可执行的技能，请回到游戏大地图。"
             if (session.shouldStop()) return@connect "已停止"
-            val selected = if (config == null) {
+            val selected = if (history.isEmpty()) {
                 skills.singleOrNull { it.name == SkillLibrary.BUNDLE }
                     ?: return@connect "当前页面无法运行个人战报技能。"
             } else {
-                showStatus("正在请云端模型选择技能…")
-                val decision = try {
-                    CloudSkillModel(config).select(history, anchor, skills)
-                } catch (error: java.io.IOException) {
-                    return@connect "连接云端模型失败，请检查网络和模型设置。"
+                val decision = if (useLocal) {
+                    showStatus("端侧模型正在选择技能…")
+                    LocalSkillModel(context, session).select(history, anchor, skills)
+                } else {
+                    showStatus("正在请云端模型选择技能…")
+                    try {
+                        CloudSkillModel(checkNotNull(config)).select(history, anchor, skills)
+                    } catch (error: java.io.IOException) {
+                        return@connect "连接云端模型失败，请检查网络和模型设置。"
+                    }
                 }
                 when (decision) {
                     is SkillDecision.Run -> skills[decision.candidate - 1]
@@ -49,7 +55,8 @@ internal fun runSkillRequest(
                 }
             }
             if (session.shouldStop()) return@connect "已停止"
-            showStatus("已选择 ${selected.name}，正在设备上执行…")
+            val source = if (useLocal) "端侧模型" else ""
+            showStatus("${source}已选择 ${selected.name}，正在设备上执行…")
             val execution = tool("run_bundle", mapOf("name" to selected.name))
             execution.getValue("message").jsonPrimitive.content
         }

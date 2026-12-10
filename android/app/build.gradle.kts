@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application") version "8.13.2"
     id("org.jetbrains.kotlin.android") version "2.2.21"
@@ -7,7 +9,39 @@ val openCvSdk = providers.gradleProperty("openCvAndroidSdk")
     .orElse(providers.environmentVariable("OPENCV_ANDROID_SDK"))
 val jsonSource = providers.gradleProperty("campcatJsonSource")
 val packSource = providers.gradleProperty("campcatPackLibrary").orNull
+val modelSource = providers.gradleProperty("campcatLocalModel").orNull?.let { file(it) }
+// Keep the large GGUF allocation out of AGP's incremental cloud APK archive.
+if (modelSource != null) layout.buildDirectory.set(layout.projectDirectory.dir("build/local-model"))
 val stagedAssets = layout.buildDirectory.dir("generated/campcatAssets")
+val llamaSource = providers.gradleProperty("campcatLlamaSource")
+val modelSha256 = "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+val stagedModel = layout.buildDirectory.dir("generated/campcatModel")
+
+val stageLocalModel by tasks.registering(Sync::class) {
+    into(stagedModel)
+    if (modelSource != null) {
+        from(modelSource) {
+            into("models")
+            rename { "qwen3-1.7b-q4-k-m.gguf" }
+        }
+        from("licenses") { into("models/licenses") }
+        inputs.property("modelSha256", modelSha256)
+        doFirst {
+            require(modelSource.isFile) { "CampCat GGUF does not exist: $modelSource" }
+            val digest = MessageDigest.getInstance("SHA-256")
+            modelSource.inputStream().use { input ->
+                val buffer = ByteArray(1024 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+            check(actual == modelSha256) { "CampCat GGUF SHA-256 mismatch: $actual" }
+        }
+    }
+}
 
 val validateSkillLibrary by tasks.registering {
     if (packSource != null) {
@@ -50,6 +84,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "LOCAL_MODEL_SHA256", "\"$modelSha256\"")
+        buildConfigField("boolean", "HAS_LOCAL_MODEL", (modelSource != null).toString())
 
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild {
@@ -59,6 +95,10 @@ android {
                 }
                 jsonSource.orNull?.let {
                     arguments += "-DFETCHCONTENT_SOURCE_DIR_JSON=${file(it)}"
+                }
+                arguments += "-DCAMPCAT_LOCAL_MODEL=${if (modelSource != null) "ON" else "OFF"}"
+                llamaSource.orNull?.let {
+                    arguments += "-DFETCHCONTENT_SOURCE_DIR_LLAMA=${file(it)}"
                 }
             }
         }
@@ -75,12 +115,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    buildFeatures { buildConfig = true }
+    androidResources { noCompress += "gguf" }
     sourceSets.getByName("main").assets.srcDir(stagedAssets)
+    sourceSets.getByName("main").assets.srcDir(stagedModel)
 }
 
 kotlin { jvmToolchain(17) }
 
-tasks.named("preBuild") { dependsOn(stageSkillLibrary) }
+tasks.named("preBuild") { dependsOn(stageSkillLibrary, stageLocalModel) }
 
 dependencies {
     implementation("io.modelcontextprotocol:kotlin-sdk-client:0.10.0")
