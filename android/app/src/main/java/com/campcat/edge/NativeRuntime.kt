@@ -17,12 +17,17 @@ internal data class RunResult(
 }
 
 /** Synchronous and single-worker, except for stop(). */
-internal class NativeRuntime(library: File, graph: String, private val session: DeviceSession) {
+internal class NativeRuntime(
+    library: File,
+    graph: String,
+    private val session: DeviceSession,
+    private val templateScale: Double = 1.0,
+) {
     private val pathBytes = library.absolutePath.toByteArray()
     private val graphBytes = graph.toByteArray()
 
     fun locate(): Located {
-        val reply = decode(nativeLocate(session, pathBytes, graphBytes))
+        val reply = decode(nativeLocate(session, pathBytes, graphBytes, templateScale))
         return Located(
             LocateKind.valueOf(reply.getString("kind").uppercase()),
             reply.optString("anchor").ifEmpty { null },
@@ -31,7 +36,7 @@ internal class NativeRuntime(library: File, graph: String, private val session: 
     }
 
     fun runBundle(name: String): RunResult {
-        val reply = decode(nativeRunBundle(session, pathBytes, graphBytes, name.toByteArray()))
+        val reply = decode(nativeRunBundle(session, pathBytes, graphBytes, name.toByteArray(), templateScale))
         val ok = reply.getBoolean("ok")
         val after = if (ok && !session.shouldStop()) locate() else null
         session.failure?.let {
@@ -47,10 +52,12 @@ internal class NativeRuntime(library: File, graph: String, private val session: 
 
     private fun decode(bytes: ByteArray) = JSONObject(bytes.toString(Charsets.UTF_8))
 
-    private external fun nativeLocate(session: DeviceSession, library: ByteArray, graph: ByteArray): ByteArray
+    private external fun nativeLocate(
+        session: DeviceSession, library: ByteArray, graph: ByteArray, templateScale: Double,
+    ): ByteArray
 
     private external fun nativeRunBundle(
-        session: DeviceSession, library: ByteArray, graph: ByteArray, name: ByteArray,
+        session: DeviceSession, library: ByteArray, graph: ByteArray, name: ByteArray, templateScale: Double,
     ): ByteArray
 
     companion object {

@@ -8,6 +8,8 @@ internal object SkillLibrary {
     const val START = "sanguo.map"
     const val END = "sanguo.reports"
     const val BUNDLE = "sanguo.map-reports"
+    const val REFERENCE_WIDTH = 2560
+    const val REFERENCE_HEIGHT = 1440
     private const val ASSETS = "skills"
 
     fun isPackaged(context: Context): Boolean =

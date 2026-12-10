@@ -64,6 +64,8 @@ struct match_config {
     bool debug = false;
     /// Relative to `config_home` (e.g. `match_debug`).
     std::string debug_dir = "match_debug";
+    /// Scale from the skill's reference viewport to the current viewport.
+    double template_scale = 1.0;
 };
 
 /// Per-tool approval gates, consulted only while `approval.require` is on. The

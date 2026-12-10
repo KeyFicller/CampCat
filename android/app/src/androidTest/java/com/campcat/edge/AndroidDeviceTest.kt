@@ -30,17 +30,21 @@ import org.junit.runner.RunWith
 class AndroidDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
-    @Test fun nativeRuntimeMatchesArgbScreenshotsAndTapsTheTemplateCenter() {
+    @Test fun nativeRuntimeMatchesArgbScreenshotsAndTapsTheTemplateCenter() = verifyRuntime(1)
+
+    @Test fun nativeRuntimeScalesAnchorsAndActionsToTheTargetWindow() = verifyRuntime(2)
+
+    private fun verifyRuntime(referenceMagnification: Int) {
         val folder = Files.createTempDirectory(instrumentation.targetContext.cacheDir.toPath(), "ccat").toFile()
         try {
             val source = pattern(17)
             val destination = pattern(82)
-            writeAnchor(folder, "entry", source)
-            writeAnchor(folder, "reports", destination)
+            writeAnchor(folder, "entry", source, referenceMagnification)
+            writeAnchor(folder, "reports", destination, referenceMagnification)
             val edge = File(folder, "demo.entry-reports").apply { mkdir() }
             File(edge, "main.ccat").writeText("tap(\"button.png\")\nwait_until(\"title.png\", 1000)\n")
-            writeTemplate(edge, "button.png", source)
-            writeTemplate(edge, "title.png", destination)
+            writeTemplate(edge, "button.png", source, referenceMagnification)
+            writeTemplate(edge, "title.png", destination, referenceMagnification)
 
             var pixels = frame(source, 7, 6)
             val gestures = mutableListOf<Gesture>()
@@ -59,7 +63,8 @@ class AndroidDeviceTest {
             }
             val session = DeviceSession("test.fixture", backend) { it.run() }
             assertTrue(session.awaitTarget(500))
-            val runtime = NativeRuntime(folder, "demo", session)
+            val templateScale = session.templateScale(32 * referenceMagnification, 24 * referenceMagnification)
+            val runtime = NativeRuntime(folder, "demo", session, templateScale)
             assertEquals(Located(LocateKind.PAGE, "demo.entry"), runtime.locate())
 
             val result = runtime.runBundle("demo.entry-reports")
@@ -291,15 +296,19 @@ class AndroidDeviceTest {
         return null
     }
 
-    private fun writeAnchor(folder: File, name: String, pixels: IntArray) {
+    private fun writeAnchor(folder: File, name: String, pixels: IntArray, magnification: Int = 1) {
         val bundle = File(folder, "demo.$name").apply { mkdir() }
         File(bundle, "main.ccat").writeText("if (has(\"anchor.png\")) { return true }\nreturn false\n")
         File(bundle, "golden.md").writeText("---\nkind: page\n---\n$name\n")
-        writeTemplate(bundle, "anchor.png", pixels)
+        writeTemplate(bundle, "anchor.png", pixels, magnification)
     }
 
-    private fun writeTemplate(folder: File, name: String, pixels: IntArray) {
-        val bitmap = Bitmap.createBitmap(pixels, 8, 8, Bitmap.Config.ARGB_8888)
+    private fun writeTemplate(folder: File, name: String, pixels: IntArray, magnification: Int = 1) {
+        val side = 8 * magnification
+        val reference = IntArray(side * side) { index ->
+            pixels[index / side / magnification * 8 + index % side / magnification]
+        }
+        val bitmap = Bitmap.createBitmap(reference, side, side, Bitmap.Config.ARGB_8888)
         try {
             File(folder, name).outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         } finally {

@@ -87,7 +87,7 @@ internal class DeviceSession(
     private val main: Executor,
 ) {
     private val interruption = AtomicReference<DeviceFailure?>()
-    private var display: DisplayGeometry? = null
+    private var initialWindow: DeviceState? = null
     private var observedWindow: DeviceState? = null
     private var windowRevision = 0L
     private var lastFrame: DeviceState? = null
@@ -114,12 +114,12 @@ internal class DeviceSession(
                     state.packageName == targetPackage && state.display != null &&
                         state.windowBounds?.fits(state.display) == true -> {
                         // Wait for the target and its controls to settle after an app or display change.
-                        if (state == observed) display = state.display
+                        if (state == observed) initialWindow = state
                         observed = state
                     }
                     else -> observed = null
                 }
-                finish(display != null)
+                finish(initialWindow != null)
             }
             if (ready == true) return !shouldStop()
             pause(deadline, 100)
@@ -129,7 +129,15 @@ internal class DeviceSession(
     }
 
     fun observe() {
-        if (display != null && !shouldStop()) checkedState()
+        if (initialWindow != null && !shouldStop()) checkedState()
+    }
+
+    fun templateScale(referenceWidth: Int, referenceHeight: Int): Double {
+        require(referenceWidth > 0 && referenceHeight > 0)
+        val bounds = checkNotNull(initialWindow?.windowBounds)
+        val width = bounds.right - bounds.left
+        val height = bounds.bottom - bounds.top
+        return minOf(width.toDouble() / referenceWidth, height.toDouble() / referenceHeight)
     }
 
     fun capture(timeoutMs: Int): CapturedFrame? {
@@ -216,7 +224,7 @@ internal class DeviceSession(
             !state.authorized -> DeviceFailure.UNAVAILABLE
             !state.unlocked -> DeviceFailure.LOCKED
             state.packageName != targetPackage -> DeviceFailure.TARGET_CHANGED
-            geometry == null || geometry != display -> DeviceFailure.DISPLAY_CHANGED
+            geometry == null || geometry != initialWindow?.display -> DeviceFailure.DISPLAY_CHANGED
             bounds == null || !bounds.fits(geometry) ||
                 state.floatingControls?.fits(geometry) == false -> DeviceFailure.WINDOW_UNAVAILABLE
             else -> {

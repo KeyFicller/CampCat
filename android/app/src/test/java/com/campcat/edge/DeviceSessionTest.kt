@@ -42,6 +42,14 @@ class DeviceSessionTest {
         assertTrue(session.gesture(1, 2, 1, 2, 50))
     }
 
+    @Test fun templateScaleUsesTheTargetWindowInsideTheDisplay() {
+        backend.state = backend.state.copy(
+            display = DisplayGeometry(0, 1, 2400, 1080), windowBounds = WindowBounds(240, 40, 2160, 1040),
+        )
+        assertTrue(session.awaitTarget(500))
+        assertEquals(1000.0 / 1440.0, session.templateScale(2560, 1440), 0.000001)
+    }
+
     @Test fun captureThatReturnsAfterTimeoutCannotRestoreInput() {
         assertTrue(session.awaitTarget(500))
         backend.withholdCapture = true

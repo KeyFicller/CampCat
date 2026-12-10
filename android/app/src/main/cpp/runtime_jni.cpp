@@ -6,6 +6,7 @@
 #include <jni.h>
 #include <nlohmann/json.hpp>
 
+#include <cmath>
 #include <exception>
 #include <stdexcept>
 #include <string>
@@ -37,14 +38,18 @@ jbyteArray encode_result(JNIEnv *_env, const nlohmann::json &_response) {
 template <typename Call>
 jbyteArray with_runtime(JNIEnv *_env, jobject _session,
                         jbyteArray _library_path, jbyteArray _graph,
-                        Call _call) {
+                        jdouble _template_scale, Call _call) {
     try {
         if (!_session || !_library_path || !_graph) {
             throw std::invalid_argument("missing Android runtime arguments");
         }
+        if (!std::isfinite(_template_scale) || _template_scale <= 0.0) {
+            throw std::invalid_argument("invalid template scale");
+        }
         campcat::app_config cfg;
         cfg.config_home = read_utf8(_env, _library_path);
         cfg.replay.enabled = false;
+        cfg.match.template_scale = _template_scale;
         const auto graph = read_utf8(_env, _graph);
         if (_env->ExceptionCheck())
             return nullptr;
@@ -88,9 +93,10 @@ Java_com_campcat_edge_NativeRuntime_nativeRunBundle(JNIEnv *_env, jobject,
                                                     jobject _session,
                                                     jbyteArray _library_path,
                                                     jbyteArray _graph,
-                                                    jbyteArray _name) {
+                                                    jbyteArray _name,
+                                                    jdouble _template_scale) {
     return with_runtime(
-        _env, _session, _library_path, _graph,
+        _env, _session, _library_path, _graph, _template_scale,
         [&](auto &device, const auto &cfg, const auto &graph) {
             if (!_name)
                 throw std::invalid_argument("missing bundle name");
@@ -108,9 +114,10 @@ extern "C" JNIEXPORT jbyteArray JNICALL
 Java_com_campcat_edge_NativeRuntime_nativeLocate(JNIEnv *_env, jobject,
                                                  jobject _session,
                                                  jbyteArray _library_path,
-                                                 jbyteArray _graph) {
+                                                 jbyteArray _graph,
+                                                 jdouble _template_scale) {
     return with_runtime(
-        _env, _session, _library_path, _graph,
+        _env, _session, _library_path, _graph, _template_scale,
         [](auto &device, const auto &cfg, const auto &graph) {
             if (cfg.config_home.empty() ||
                 !campcat::ccat_lang::graph_part_name(graph)) {

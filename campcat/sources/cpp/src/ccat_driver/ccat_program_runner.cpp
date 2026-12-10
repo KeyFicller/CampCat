@@ -24,7 +24,7 @@ run_ccat_program(adb_api *_adb, const app_config *_cfg,
     }
     template_matcher matcher(_cfg->match.box_threshold,
                              _cfg->match.circle_threshold,
-                             _cfg->match.multiscale);
+                             _cfg->match.multiscale, _cfg->match.template_scale);
     ccat_lang::CcatInterpreter interp(_adb, _cfg, std::move(matcher),
                                       _images_base, _script_path,
                                       std::move(_ask), std::move(_graph_limit));
@@ -37,7 +37,7 @@ ccat_lang::locate_hit locate_on_frame(adb_api *_adb, const app_config *_cfg,
                                       std::string *_err) {
     template_matcher matcher(_cfg->match.box_threshold,
                              _cfg->match.circle_threshold,
-                             _cfg->match.multiscale);
+                             _cfg->match.multiscale, _cfg->match.template_scale);
     ccat_lang::CcatInterpreter interp(_adb, _cfg, std::move(matcher),
                                       _cfg->config_home);
     return interp.locate_frame(_graph, _frame, [] { return false; }, _err);

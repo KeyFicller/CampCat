@@ -696,6 +696,24 @@ TEST_F(MaskedMatch, AFullMaskScoresLikeTheUnmaskedSquare) {
     EXPECT_NEAR(masked.confidence, plain.confidence, 1e-4);
 }
 
+TEST_F(MaskedMatch, ViewportScalePreservesTheMaskAndScreenCoordinates) {
+    const cv::Mat reference = noise(48, 48, 98);
+    const cv::Mat mask = disc_mask(48, 20);
+    cv::Mat button;
+    cv::Mat button_mask;
+    cv::resize(reference, button, {24, 24}, 0, 0, cv::INTER_AREA);
+    cv::resize(mask, button_mask, button.size(), 0, 0, cv::INTER_NEAREST);
+    cv::Mat screen = noise(100, 160, 12);
+    const cv::Rect expected(91, 60, button.cols, button.rows);
+    button.copyTo(screen(expected), button_mask);
+
+    const campcat::template_matcher matcher(0.82, 0.96, false, 0.5);
+    const auto hit = matcher.match(screen, reference, 0.96, {}, mask);
+    ASSERT_TRUE(hit.found) << hit.confidence;
+    EXPECT_EQ(hit.bbox, expected);
+    EXPECT_EQ(hit.center, cv::Point(103, 72));
+}
+
 // A screen of one flat colour is the extreme of the bright flat patch that broke
 // the old scorer. Nothing here resembles the disc, so nothing here may be scored
 // as one.
