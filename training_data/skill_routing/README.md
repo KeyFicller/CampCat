@@ -81,3 +81,31 @@ python misc/skill_routing/align_gguf.py --apk BASELINE.gguf \
 只修正旧重导基线的 RoPE 基频后，常规留出的选包准确率由 62/140（44.29%）回到 105/140（75.00%），误执行由 58/168 降至 16/168。在每类取 24 条的 72 条补充诊断中，再恢复 APK 输入、输出张量后，选包由 17/24 变为 16/24，误执行均为 3/48。
 
 扩集并对齐的微调模型相对现有 APK，在常规留出上选对由 103/140 增至 105/140，误执行由 16/168 增至 17/168。五项整包留出中选对同为 30/40，误执行由 6/30 降至 0/30。两组合计选对由 133/180 增至 135/180，误执行由 22/198 降至 17/198。常规留出仍超过原 APK 的误执行门槛。详见 [alignment-results.json](alignment-results.json)。
+
+## 技能图上下文与难例微调
+
+[graph-frozen.json](graph-frozen.json) 冻结了技能图和新一轮对话。图通过 `misc/skill_routing/dump_graph.cpp` 导出，与 Android JNI 复用同一个解析入口。模型读取技能库的页面说明、编号候选的单步边和最多四条参考边。留出对话包含跨轮序号指代、引用和撤销、选择不明确、仅解释页面、越过脚本能力和当前页无直达路径。训练和开发只使用训练可见的技能作为编号候选。APK 当前只批准执行打开个人战报。
+
+新增图对话分为 264 条训练、130 条开发、299 条常规留出和 63 条整包留出。基础模型做摘要与图说明消融。DeepSeek V4 Pro 接收同一份图说明及候选编号，使用低档思考和 JSON 输出。教师和 APK 图版都在训练分区推理一次。只加权教师符合冻结标签、APK 图版出错的训练样本。额外保留原训练集用于回放。开发集用于选检查点，两组留出集用于最终复测。
+
+```sh
+manifest=training_data/skill_routing/graph-frozen.json
+python3 misc/skill_routing/evaluate.py --manifest "$manifest" --output apk-graph.jsonl \
+  --split train dev test test_new_skill
+python3 misc/skill_routing/evaluate.py --manifest "$manifest" --summary-only \
+  --output apk-summary.jsonl --split dev test test_new_skill
+python3 misc/skill_routing/evaluate.py --manifest "$manifest" --deepseek-pro-env /path/to/deepseek.env \
+  --output teacher.jsonl --split train dev test test_new_skill
+python misc/skill_routing/train.py --manifest "$manifest" --model /path/to/Qwen3-1.7B-with-independent-output-head \
+  --adapter graph-adapter --resume larger-adapter/0000240_adapters.safetensors \
+  --replay-manifest training_data/skill_routing/frozen.json --mine apk-graph.jsonl teacher.jsonl \
+  --iters 96 --batch-size 2 --learning-rate 0.00004 --checkpoint-every 32
+```
+
+使用上文的 APK 对齐脚本分别合并第 32、64、96 步的检查点，增量强度统一为 0.75。量化后用同一服务参数逐个跑开发集，使用 `pick_checkpoint.py --cases training_data/skill_routing/graph-cases.jsonl --apk apk-summary.jsonl` 对开发决策排序。评测记录的误执行表示应澄清或无匹配时给出执行建议，选错技能单独计数。两项都在脚本实际执行之前测量。
+
+2026-12-11 的图对照结果见 [graph-results.json](graph-results.json)。94 条教师符合标签、基础模型判断有误的训练样本各加权三次。第 32 步与第 64 步的开发集选包、误执行及澄清指标相同，按候选顺序选中第 32 步。选定的 GGUF 与 APK 逐一核对了 311 个张量，84 个 LoRA 目标张量更新，227 个其他张量的字节及模型元数据保持一致。
+
+两组留出合计 362 条。原 APK 的摘要输入选对 82/163，误执行 62/199。相同原权重加入图说明后，选对 107/163，误执行 98/199。难例微调并使用同一份图说明后，选对 111/163，误执行 0/199。同图微调的选包增益为 2.45 个百分点，按意图组配对重采样的 95% 区间为 −6.08 至 +10.23 个百分点。应执行时选错技能由 53 条降至 30 条，应执行却未选技能由 3 条升至 22 条。
+
+常规留出上，图版微调相对同图原权重由 87/133 提升至 101/133。整包留出由 20/30 降至 10/30，另外 20 条应执行请求被判为需要澄清。DeepSeek V4 Pro 在两组留出合计选对 163/163，误执行 12/199。微调版距该对照的选包准确率仍差 31.90 个百分点，尚未达到替换 APK 权重的门槛。技能图接入和个人战报从聊天到执行的流程另在 MuMu 验证。

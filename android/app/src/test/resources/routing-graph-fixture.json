@@ -1,0 +1,13 @@
+{
+  "graph": {
+    "graph": "sanguo",
+    "descriptions": {"sanguo.map": "大地图\n 上方在此", "sanguo.reports": "战报页 <仅页面说明>"},
+    "links": [
+      {"name": "sanguo.map-reports", "from": "sanguo.map", "to": "sanguo.reports"},
+      {"name": "sanguo.reports-map", "from": "sanguo.reports", "to": "sanguo.map"},
+      {"name": "sanguo.map-mail", "from": "sanguo.map", "to": "sanguo.mail"},
+      {"name": "sanguo.reports.mark", "from": "sanguo.reports", "to": "sanguo.reports"}
+    ]
+  },
+  "expected": "图资料只用于判断页面和路径。只能执行已编号的单步候选。其他边仅供参考。页面上有控件不代表技能会操作它。\n当前位置 sanguo.map \"大地图 上方在此\"\n候选 1 sanguo.map -> sanguo.reports \"战报页 ＜仅页面说明>\"\n参考边 sanguo.reports -> sanguo.map\n参考边 sanguo.map -> sanguo.mail"
+}

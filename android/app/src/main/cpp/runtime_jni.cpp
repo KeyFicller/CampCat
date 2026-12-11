@@ -4,6 +4,7 @@
 #include "core/script/ccat_bundle.h"
 #include "core/script/ccat_interpreter.h"
 #include "core/script/bundle_runtime.h"
+#include "core/script/routing_graph.h"
 #include "core/template_matcher.h"
 
 #include <jni.h>
@@ -97,23 +98,7 @@ Java_com_campcat_edge_NativeRuntime_nativeDescribe(
     jbyteArray _graph, jdouble _scale) {
     return with_runtime(_env, _session, _library, _graph, _scale,
         [](auto &, const auto &cfg, const auto &graph) {
-            const auto scanned = campcat::ccat_lang::scan_graph(cfg.config_home, graph);
-            auto anchors = nlohmann::json::array();
-            auto links = nlohmann::json::array();
-            for (const auto &anchor : scanned.graph.anchors)
-                anchors.push_back(graph + "." + anchor.id);
-            for (const auto &edge : scanned.graph.edges)
-                links.push_back({{"name", edge.script}, {"from", graph + "." + edge.from},
-                                 {"to", graph + "." + edge.to}});
-            for (const auto &action : scanned.graph.actions)
-                links.push_back({{"name", action.script}, {"from", graph + "." + action.anchor},
-                                 {"to", graph + "." + action.anchor}});
-            auto scripts = nlohmann::json::array();
-            for (const auto &name : campcat::ccat_lang::bundle_names(cfg.config_home))
-                if (name.starts_with(graph + "."))
-                    scripts.push_back(name);
-            return nlohmann::json{{"graph", graph}, {"scripts", scripts},
-                                  {"anchors", anchors}, {"links", links}};
+            return campcat::ccat_lang::routing_graph(cfg.config_home, graph);
         });
 }
 

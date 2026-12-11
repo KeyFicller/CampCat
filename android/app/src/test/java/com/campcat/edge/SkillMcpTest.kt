@@ -1,6 +1,8 @@
 package com.campcat.edge
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.*
 import org.junit.Test
@@ -14,6 +16,7 @@ class SkillMcpTest {
             val args = mapOf("name" to reportsSkill.name)
             val list = client.callTool("list_scripts", emptyMap()).structuredContent!!
             val graph = client.callTool("read_graph", emptyMap()).structuredContent!!
+            assertEquals("战报页", graph.getValue("descriptions").jsonObject.getValue("sanguo.reports").jsonPrimitive.content)
             assertEquals(listOf(reportsSkill), candidates(list, graph, listOf(reportsSkill)))
             assertEquals(LocateKind.PAGE.name,
                 client.callTool("locate", emptyMap()).structuredContent!!["kind"]!!.jsonPrimitive.content)
@@ -54,6 +57,18 @@ class SkillMcpTest {
         assertEquals(2, Regex(Regex.escape("<|im_end|>")).findAll(prompt).count())
     }
 
+    @Test fun graphDescriptionsAndUnnumberedRoutesMatchTheOfflineFixture() {
+        val fixtureText = checkNotNull(javaClass.getResourceAsStream("/routing-graph-fixture.json"))
+            .bufferedReader().use { it.readText() }
+        val fixture = Json.parseToJsonElement(fixtureText).jsonObject
+        val context = selectionGraphContext(fixture.getValue("graph").jsonObject, reportsSkill.from,
+            listOf(reportsSkill))
+        assertEquals(fixture.getValue("expected").jsonPrimitive.content, context)
+        val history = listOf(ChatMessage("user", "打开个人战报"))
+        assertTrue(localPrompt(history, reportsSkill.from, listOf(reportsSkill), context).contains(context))
+        assertTrue(selectionMessages("说明", context, history).first().text.endsWith(context))
+    }
+
     private class Backend(private val stillAtStart: Boolean = true) : SkillBackend {
         var runs = 0
 
@@ -62,6 +77,7 @@ class SkillMcpTest {
             "graph":"sanguo",
             "scripts":["sanguo.map-reports","sanguo.map-recruit"],
             "anchors":["sanguo.map","sanguo.reports"],
+            "descriptions":{"sanguo.map":"大地图","sanguo.reports":"战报页"},
             "links":[{"name":"sanguo.map-reports","from":"sanguo.map","to":"sanguo.reports"}]
           }
         """.trimIndent()

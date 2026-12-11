@@ -42,6 +42,7 @@ internal class SkillMcp(private val backend: SkillBackend, private val reviewed:
         server.addTool("read_graph", "Read the installed graph anchors and script links") {
             result(buildJsonObject {
                 for (key in listOf("graph", "anchors", "links")) put(key, description.getValue(key))
+                description["descriptions"]?.let { put("descriptions", it) }
             })
         }
         server.addTool("locate", "Locate the current page from a fresh device screenshot") {
@@ -112,5 +113,5 @@ internal fun candidates(list: JsonObject, graph: JsonObject, reviewed: List<Revi
                     link["from"]?.jsonPrimitive?.content == skill.from &&
                     link["to"]?.jsonPrimitive?.content == skill.to
             }
-    }.sortedBy { it.name }.take(8)
+    }.sortedBy { it.name }
 }

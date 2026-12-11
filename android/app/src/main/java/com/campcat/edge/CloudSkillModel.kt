@@ -85,13 +85,15 @@ internal fun selectionInstruction(anchor: String, skills: List<ReviewedSkill>): 
 }
 
 internal class CloudSkillModel(private val config: CloudConfig) {
-    fun select(history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>): SkillDecision {
+    fun select(
+        history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>, graphContext: String,
+    ): SkillDecision {
         val system = selectionInstruction(anchor, skills)
         val payload = buildJsonObject {
             put("model", config.model)
             put("stream", false)
             put("messages", buildJsonArray {
-                for (message in listOf(ChatMessage("system", system)) + history.takeLast(6)) {
+                for (message in selectionMessages(system, graphContext, history)) {
                     add(buildJsonObject {
                         put("role", message.role)
                         put("content", message.text)

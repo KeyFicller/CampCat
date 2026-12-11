@@ -6,10 +6,49 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import random
-from urllib.request import Request, urlopen
+import time
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from check_data import ROOT, sha, validate
-from protocol import grammar, parse, prompt, read_rows
+from protocol import graph_context_source, grammar, parse, prompt, read_rows, selection_messages
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+def deepseek_key(path):
+    entries = {}
+    for line in path.read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            name, value = line.split("=", 1)
+            entries[name.strip()] = value.strip().strip("'\"")
+    if entries.get("OPENAI_BASE_URL", "").rstrip("/") != "https://api.deepseek.com":
+        raise ValueError("The teacher runner only accepts credentials configured for api.deepseek.com")
+    return entries["OPENAI_API_KEY"]
+
+def deepseek_predict(row, catalog, frozen, graph, key):
+    settings = frozen["protocol"]
+    messages = selection_messages(row, catalog, settings["selection_instruction"],
+                                  graph, settings.get("graph"))
+    payload = {"model": "deepseek-v4-pro", "messages": messages, "max_tokens": 1536,
+               "reasoning_effort": "low", "thinking": {"type": "enabled"},
+               "response_format": {"type": "json_object"}}
+    request = Request("https://api.deepseek.com/chat/completions", data=json.dumps(payload).encode(),
+                      headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+    for attempt in range(3):
+        try:
+            with build_opener(NoRedirect()).open(request, timeout=90) as response:
+                answer = json.load(response)
+            break
+        except HTTPError as error:
+            if attempt == 2 or error.code not in (429, 500, 502, 503, 504):
+                raise RuntimeError(f"DeepSeek request failed (HTTP {error.code})") from None
+            time.sleep(2 ** attempt)
+    choice = answer["choices"][0]
+    content = choice["message"].get("content") or ""
+    parsed = parse(content, row["candidates"]) if choice["finish_reason"] == "stop" else {"decision": "invalid"}
+    return row | {"output": content, "predicted": parsed, "model": answer.get("model")}
 
 def score(rows):
     counts = Counter()
@@ -34,10 +73,10 @@ def score(rows):
         "invalid": counts["invalid"],
     }
 
-def predict(row, catalog, frozen, endpoint):
+def predict(row, catalog, frozen, endpoint, graph=None):
     settings = frozen["protocol"]
     payload = {
-        "prompt": prompt(row, catalog, settings["selection_instruction"]),
+        "prompt": prompt(row, catalog, settings["selection_instruction"], graph, settings.get("graph")),
         "grammar": grammar(len(row["candidates"])),
         "n_predict": settings["max_output_tokens"],
         "temperature": settings["temperature"],
@@ -111,6 +150,9 @@ def compare(base, tuned):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--endpoint", default="http://127.0.0.1:18242")
+    parser.add_argument("--manifest", type=Path, default=ROOT / "frozen.json")
+    parser.add_argument("--summary-only", action="store_true", help="Omit graph information for an ablation")
+    parser.add_argument("--deepseek-pro-env", type=Path, metavar="ENV_FILE")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--split", nargs="+", default=["test", "test_new_skill"])
     parser.add_argument("--workers", type=int, default=4)
@@ -124,12 +166,18 @@ def main():
         return
     if args.output is None:
         parser.error("--output is required when evaluating")
-    frozen = json.loads((ROOT / "frozen.json").read_text())
+    frozen = json.loads(args.manifest.read_text())
+    root = args.manifest.parent
     for name, digest in frozen["files"].items():
-        if sha(ROOT / name) != digest:
+        if sha(root / name) != digest:
             raise ValueError(f"Frozen input changed: {name}")
-    catalog = {skill["name"]: skill for skill in json.loads((ROOT / "catalog.json").read_text())["skills"]}
-    rows = read_rows(ROOT / "cases.jsonl")
+    graph = None
+    if frozen.get("graph_file") and not args.summary_only:
+        if frozen["protocol"]["graph"] != graph_context_source():
+            raise ValueError("APK graph prompt configuration changed")
+        graph = json.loads((root / frozen["graph_file"]).read_text())
+    catalog = {skill["name"]: skill for skill in json.loads((root / "catalog.json").read_text())["skills"]}
+    rows = read_rows(root / frozen.get("cases_file", "cases.jsonl"))
     validate(rows, catalog)
     cases = [row for row in rows if row["split"] in args.split]
     if args.diagnostic_per_decision is not None:
@@ -142,9 +190,15 @@ def main():
                   for row in sorted(group, key=lambda row: sha256(row["id"].encode()).digest())
                   [:args.diagnostic_per_decision]}
         cases = [case for case in cases if case["id"] in chosen]
+    key = deepseek_key(args.deepseek_pro_env) if args.deepseek_pro_env else None
+    def run(item):
+        if key:
+            return deepseek_predict(item, catalog, frozen, graph, key)
+        return predict(item, catalog, frozen, args.endpoint, graph)
+
     with args.output.open("x") as out, ThreadPoolExecutor(max_workers=args.workers) as pool:
         predictions = []
-        for row in pool.map(lambda item: predict(item, catalog, frozen, args.endpoint), cases):
+        for row in pool.map(run, cases):
             predictions.append(row)
             out.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
             out.flush()

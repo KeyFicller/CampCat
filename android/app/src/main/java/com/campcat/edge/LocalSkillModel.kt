@@ -7,7 +7,9 @@ import android.util.Log
 import java.io.File
 
 internal class LocalSkillModel(private val context: Context, private val session: DeviceSession) {
-    fun select(history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>): SkillDecision {
+    fun select(
+        history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>, graphContext: String,
+    ): SkillDecision {
         val model = try {
             installModel()
         } catch (_: java.io.IOException) {
@@ -17,7 +19,7 @@ internal class LocalSkillModel(private val context: Context, private val session
         val start = SystemClock.elapsedRealtime()
         val response = nativeSelect(
             model.absolutePath.encodeToByteArray(),
-            localPrompt(history, anchor, skills).encodeToByteArray(),
+            localPrompt(history, anchor, skills, graphContext).encodeToByteArray(),
             selectionGrammar(skills.size).encodeToByteArray(),
             session,
         ) ?: error("端侧模型未完成推理。")
@@ -58,12 +60,15 @@ internal class LocalSkillModel(private val context: Context, private val session
     ): ByteArray?
 }
 
-internal fun localPrompt(history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>): String =
+internal fun localPrompt(
+    history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>, graphContext: String = "",
+): String =
     buildString {
-        val messages = listOf(ChatMessage("system", selectionInstruction(anchor, skills))) + history.takeLast(6)
+        val messages = selectionMessages(selectionInstruction(anchor, skills), graphContext, history)
         for ((index, message) in messages.withIndex()) {
             append("<|im_start|>").append(message.role).append('\n')
-            val text = if (index == 0 || index == messages.lastIndex) message.text else message.text.takeLast(200)
+            val text = if (graphContext.isNotEmpty() || index == 0 || index == messages.lastIndex) message.text
+                else message.text.takeLast(200)
             append(text.replace('<', '＜')).append("<|im_end|>\n")
         }
         // Qwen3's non-thinking assistant prefix.

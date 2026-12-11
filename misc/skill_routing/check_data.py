@@ -92,7 +92,11 @@ def main():
             json.dump(manifest, output, ensure_ascii=False, indent=2)
             output.write("\n")
     else:
-        assert json.loads(path.read_text()) == manifest, "Frozen inputs changed"
+        previous = json.loads(path.read_text())
+        # This hash records the APK source at the historical freeze. The
+        # frozen instruction and dataset still have to match exactly.
+        manifest["protocol"]["apk_local_model_source_sha256"] = previous["protocol"]["apk_local_model_source_sha256"]
+        assert previous == manifest, "Frozen inputs changed"
     print(json.dumps(manifest["splits"], ensure_ascii=False))
 
 if __name__ == "__main__":

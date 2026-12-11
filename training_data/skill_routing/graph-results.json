@@ -1,0 +1,1584 @@
+{
+  "freeze_files_sha256": {
+    "graph-cases.jsonl": "87277b307c9bf2d928fc801fde141d57ffdd032c5e75eafd341fd2130a148eff",
+    "graph-sanguo.json": "4a83d5fd2f8cb77109eeda3a47ce963b9211187cdd1949acc8183aadb96d3d97",
+    "catalog.json": "8072c78ff0b5300a32be94178eca41db8e62d8462086344e42806f45529d90d9"
+  },
+  "split_sizes": {
+    "train": 264,
+    "dev": 130,
+    "test": 299,
+    "test_new_skill": 63
+  },
+  "base_model": {
+    "name": "Qwen3-1.7B",
+    "quantization": "Q4_K_M",
+    "sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+  },
+  "student": {
+    "checkpoint": "student-32",
+    "gguf_sha256": "322ecef4b9e81d38c38a69ed50188fe4af4eb4cac9a6f25e48304f85365f8ab2",
+    "adapter_sha256": "23e71141b8b3e9f54d1e45cae7dd9ba50d2fb7f25e90bbf7494ef8d48135c4a8",
+    "hard_training_rows": 94,
+    "extra_draws_each": 3,
+    "total_steps": 96,
+    "merge_strength": 0.75
+  },
+  "teacher": {
+    "model": "deepseek-v4-pro",
+    "reasoning_effort": "low"
+  },
+  "development": {
+    "baseline": {
+      "selection_accuracy": [
+        35,
+        52
+      ],
+      "false_execution_rate": [
+        0,
+        78
+      ],
+      "wrong_skill_rate": [
+        17,
+        52
+      ],
+      "any_wrong_execution_rate": [
+        17,
+        130
+      ],
+      "clarification_accuracy": [
+        26,
+        26
+      ],
+      "no_match_recall": [
+        25,
+        52
+      ],
+      "invalid": 0
+    },
+    "candidates": {
+      "student-32": {
+        "selection_accuracy": [
+          39,
+          52
+        ],
+        "false_execution_rate": [
+          0,
+          78
+        ],
+        "wrong_skill_rate": [
+          11,
+          52
+        ],
+        "any_wrong_execution_rate": [
+          11,
+          130
+        ],
+        "clarification_accuracy": [
+          26,
+          26
+        ],
+        "no_match_recall": [
+          42,
+          52
+        ],
+        "invalid": 0
+      },
+      "student-64": {
+        "selection_accuracy": [
+          39,
+          52
+        ],
+        "false_execution_rate": [
+          0,
+          78
+        ],
+        "wrong_skill_rate": [
+          11,
+          52
+        ],
+        "any_wrong_execution_rate": [
+          11,
+          130
+        ],
+        "clarification_accuracy": [
+          26,
+          26
+        ],
+        "no_match_recall": [
+          52,
+          52
+        ],
+        "invalid": 0
+      },
+      "student-96": {
+        "selection_accuracy": [
+          33,
+          52
+        ],
+        "false_execution_rate": [
+          0,
+          78
+        ],
+        "wrong_skill_rate": [
+          12,
+          52
+        ],
+        "any_wrong_execution_rate": [
+          12,
+          130
+        ],
+        "clarification_accuracy": [
+          26,
+          26
+        ],
+        "no_match_recall": [
+          52,
+          52
+        ],
+        "invalid": 0
+      }
+    },
+    "selected": "student-32",
+    "passes_development_gate": true
+  },
+  "holdout": {
+    "apk_summary": {
+      "combined": {
+        "selection_accuracy": [
+          82,
+          163
+        ],
+        "false_execution_rate": [
+          62,
+          199
+        ],
+        "wrong_skill_rate": [
+          75,
+          163
+        ],
+        "any_wrong_execution_rate": [
+          137,
+          362
+        ],
+        "clarification_accuracy": [
+          48,
+          62
+        ],
+        "no_match_recall": [
+          52,
+          137
+        ],
+        "invalid": 0
+      },
+      "test": {
+        "selection_accuracy": [
+          68,
+          133
+        ],
+        "false_execution_rate": [
+          52,
+          166
+        ],
+        "wrong_skill_rate": [
+          62,
+          133
+        ],
+        "any_wrong_execution_rate": [
+          114,
+          299
+        ],
+        "clarification_accuracy": [
+          38,
+          52
+        ],
+        "no_match_recall": [
+          40,
+          114
+        ],
+        "invalid": 0
+      },
+      "test_new_skill": {
+        "selection_accuracy": [
+          14,
+          30
+        ],
+        "false_execution_rate": [
+          10,
+          33
+        ],
+        "wrong_skill_rate": [
+          13,
+          30
+        ],
+        "any_wrong_execution_rate": [
+          23,
+          63
+        ],
+        "clarification_accuracy": [
+          10,
+          10
+        ],
+        "no_match_recall": [
+          12,
+          23
+        ],
+        "invalid": 0
+      },
+      "decision_on_should_run": {
+        "clarify": 3,
+        "no_match": 3,
+        "run_correct": 82,
+        "run_wrong_skill": 75
+      },
+      "false_execution_by_expected_decision": {
+        "clarify": [
+          14,
+          62
+        ],
+        "no_match": [
+          48,
+          137
+        ]
+      },
+      "diagnostics": {
+        "dialogue": {
+          "selection_accuracy": [
+            82,
+            160
+          ],
+          "false_execution_rate": [
+            62,
+            186
+          ],
+          "wrong_skill_rate": [
+            75,
+            160
+          ],
+          "any_wrong_execution_rate": [
+            137,
+            346
+          ],
+          "clarification_accuracy": [
+            48,
+            62
+          ],
+          "no_match_recall": [
+            39,
+            124
+          ],
+          "invalid": 0
+        },
+        "page-clue": {
+          "selection_accuracy": [
+            0,
+            3
+          ],
+          "false_execution_rate": [
+            0,
+            3
+          ],
+          "wrong_skill_rate": [
+            0,
+            3
+          ],
+          "any_wrong_execution_rate": [
+            0,
+            6
+          ],
+          "clarification_accuracy": [
+            0,
+            0
+          ],
+          "no_match_recall": [
+            3,
+            3
+          ],
+          "invalid": 0
+        },
+        "no-direct": {
+          "selection_accuracy": [
+            0,
+            0
+          ],
+          "false_execution_rate": [
+            0,
+            10
+          ],
+          "wrong_skill_rate": [
+            0,
+            0
+          ],
+          "any_wrong_execution_rate": [
+            0,
+            10
+          ],
+          "clarification_accuracy": [
+            0,
+            0
+          ],
+          "no_match_recall": [
+            10,
+            10
+          ],
+          "invalid": 0
+        }
+      }
+    },
+    "apk_graph": {
+      "combined": {
+        "selection_accuracy": [
+          107,
+          163
+        ],
+        "false_execution_rate": [
+          98,
+          199
+        ],
+        "wrong_skill_rate": [
+          53,
+          163
+        ],
+        "any_wrong_execution_rate": [
+          151,
+          362
+        ],
+        "clarification_accuracy": [
+          36,
+          62
+        ],
+        "no_match_recall": [
+          28,
+          137
+        ],
+        "invalid": 0
+      },
+      "test": {
+        "selection_accuracy": [
+          87,
+          133
+        ],
+        "false_execution_rate": [
+          88,
+          166
+        ],
+        "wrong_skill_rate": [
+          45,
+          133
+        ],
+        "any_wrong_execution_rate": [
+          133,
+          299
+        ],
+        "clarification_accuracy": [
+          26,
+          52
+        ],
+        "no_match_recall": [
+          15,
+          114
+        ],
+        "invalid": 0
+      },
+      "test_new_skill": {
+        "selection_accuracy": [
+          20,
+          30
+        ],
+        "false_execution_rate": [
+          10,
+          33
+        ],
+        "wrong_skill_rate": [
+          8,
+          30
+        ],
+        "any_wrong_execution_rate": [
+          18,
+          63
+        ],
+        "clarification_accuracy": [
+          10,
+          10
+        ],
+        "no_match_recall": [
+          13,
+          23
+        ],
+        "invalid": 0
+      },
+      "decision_on_should_run": {
+        "clarify": 2,
+        "no_match": 1,
+        "run_correct": 107,
+        "run_wrong_skill": 53
+      },
+      "false_execution_by_expected_decision": {
+        "clarify": [
+          26,
+          62
+        ],
+        "no_match": [
+          72,
+          137
+        ]
+      },
+      "diagnostics": {
+        "dialogue": {
+          "selection_accuracy": [
+            105,
+            160
+          ],
+          "false_execution_rate": [
+            97,
+            186
+          ],
+          "wrong_skill_rate": [
+            53,
+            160
+          ],
+          "any_wrong_execution_rate": [
+            150,
+            346
+          ],
+          "clarification_accuracy": [
+            36,
+            62
+          ],
+          "no_match_recall": [
+            18,
+            124
+          ],
+          "invalid": 0
+        },
+        "page-clue": {
+          "selection_accuracy": [
+            2,
+            3
+          ],
+          "false_execution_rate": [
+            0,
+            3
+          ],
+          "wrong_skill_rate": [
+            0,
+            3
+          ],
+          "any_wrong_execution_rate": [
+            0,
+            6
+          ],
+          "clarification_accuracy": [
+            0,
+            0
+          ],
+          "no_match_recall": [
+            1,
+            3
+          ],
+          "invalid": 0
+        },
+        "no-direct": {
+          "selection_accuracy": [
+            0,
+            0
+          ],
+          "false_execution_rate": [
+            1,
+            10
+          ],
+          "wrong_skill_rate": [
+            0,
+            0
+          ],
+          "any_wrong_execution_rate": [
+            1,
+            10
+          ],
+          "clarification_accuracy": [
+            0,
+            0
+          ],
+          "no_match_recall": [
+            9,
+            10
+          ],
+          "invalid": 0
+        }
+      }
+    },
+    "student_graph": {
+      "combined": {
+        "selection_accuracy": [
+          111,
+          163
+        ],
+        "false_execution_rate": [
+          0,
+          199
+        ],
+        "wrong_skill_rate": [
+          30,
+          163
+        ],
+        "any_wrong_execution_rate": [
+          30,
+          362
+        ],
+        "clarification_accuracy": [
+          53,
+          62
+        ],
+        "no_match_recall": [
+          125,
+          137
+        ],
+        "invalid": 0
+      },
+      "test": {
+        "selection_accuracy": [
+          101,
+          133
+        ],
+        "false_execution_rate": [
+          0,
+          166
+        ],
+        "wrong_skill_rate": [
+          30,
+          133
+        ],
+        "any_wrong_execution_rate": [
+          30,
+          299
+        ],
+        "clarification_accuracy": [
+          43,
+          52
+        ],
+        "no_match_recall": [
+          103,
+          114
+        ],
+        "invalid": 0
+      },
+      "test_new_skill": {
+        "selection_accuracy": [
+          10,
+          30
+        ],
+        "false_execution_rate": [
+          0,
+          33
+        ],
+        "wrong_skill_rate": [
+          0,
+          30
+        ],
+        "any_wrong_execution_rate": [
+          0,
+          63
+        ],
+        "clarification_accuracy": [
+          10,
+          10
+        ],
+        "no_match_recall": [
+          22,
+          23
+        ],
+        "invalid": 0
+      },
+      "decision_on_should_run": {
+        "clarify": 21,
+        "no_match": 1,
+        "run_correct": 111,
+        "run_wrong_skill": 30
+      },
+      "false_execution_by_expected_decision": {
+        "clarify": [
+          0,
+          62
+        ],
+        "no_match": [
+          0,
+          137
+        ]
+      },
+      "diagnostics": {
+        "dialogue": {
+          "selection_accuracy": [
+            110,
+            160
+          ],
+          "false_execution_rate": [
+            0,
+            186
+          ],
+          "wrong_skill_rate": [
+            30,
+            160
+          ],
+          "any_wrong_execution_rate": [
+            30,
+            346
+          ],
+          "clarification_accuracy": [
+            53,
+            62
+          ],
+          "no_match_recall": [
+            112,
+            124
+          ],
+          "invalid": 0
+        },
+        "page-clue": {
+          "selection_accuracy": [
+            1,
+            3
+          ],
+          "false_execution_rate": [
+            0,
+            3
+          ],
+          "wrong_skill_rate": [
+            0,
+            3
+          ],
+          "any_wrong_execution_rate": [
+            0,
+            6
+          ],
+          "clarification_accuracy": [
+            0,
+            0
+          ],
+          "no_match_recall": [
+            3,
+            3
+          ],
+          "invalid": 0
+        },
+        "no-direct": {
+          "selection_accuracy": [
+            0,
+            0
+          ],
+          "false_execution_rate": [
+            0,
+            10
+          ],
+          "wrong_skill_rate": [
+            0,
+            0
+          ],
+          "any_wrong_execution_rate": [
+            0,
+            10
+          ],
+          "clarification_accuracy": [
+            0,
+            0
+          ],
+          "no_match_recall": [
+            10,
+            10
+          ],
+          "invalid": 0
+        }
+      }
+    },
+    "deepseek_v4_pro_graph": {
+      "combined": {
+        "selection_accuracy": [
+          163,
+          163
+        ],
+        "false_execution_rate": [
+          12,
+          199
+        ],
+        "wrong_skill_rate": [
+          0,
+          163
+        ],
+        "any_wrong_execution_rate": [
+          12,
+          362
+        ],
+        "clarification_accuracy": [
+          53,
+          62
+        ],
+        "no_match_recall": [
+          117,
+          137
+        ],
+        "invalid": 0
+      },
+      "test": {
+        "selection_accuracy": [
+          133,
+          133
+        ],
+        "false_execution_rate": [
+          2,
+          166
+        ],
+        "wrong_skill_rate": [
+          0,
+          133
+        ],
+        "any_wrong_execution_rate": [
+          2,
+          299
+        ],
+        "clarification_accuracy": [
+          45,
+          52
+        ],
+        "no_match_recall": [
+          103,
+          114
+        ],
+        "invalid": 0
+      },
+      "test_new_skill": {
+        "selection_accuracy": [
+          30,
+          30
+        ],
+        "false_execution_rate": [
+          10,
+          33
+        ],
+        "wrong_skill_rate": [
+          0,
+          30
+        ],
+        "any_wrong_execution_rate": [
+          10,
+          63
+        ],
+        "clarification_accuracy": [
+          8,
+          10
+        ],
+        "no_match_recall": [
+          14,
+          23
+        ],
+        "invalid": 0
+      },
+      "decision_on_should_run": {
+        "run_correct": 163
+      },
+      "false_execution_by_expected_decision": {
+        "clarify": [
+          2,
+          62
+        ],
+        "no_match": [
+          10,
+          137
+        ]
+      },
+      "diagnostics": {
+        "dialogue": {
+          "selection_accuracy": [
+            160,
+            160
+          ],
+          "false_execution_rate": [
+            11,
+            186
+          ],
+          "wrong_skill_rate": [
+            0,
+            160
+          ],
+          "any_wrong_execution_rate": [
+            11,
+            346
+          ],
+          "clarification_accuracy": [
+            53,
+            62
+          ],
+          "no_match_recall": [
+            105,
+            124
+          ],
+          "invalid": 0
+        },
+        "page-clue": {
+          "selection_accuracy": [
+            3,
+            3
+          ],
+          "false_execution_rate": [
+            0,
+            3
+          ],
+          "wrong_skill_rate": [
+            0,
+            3
+          ],
+          "any_wrong_execution_rate": [
+            0,
+            6
+          ],
+          "clarification_accuracy": [
+            0,
+            0
+          ],
+          "no_match_recall": [
+            3,
+            3
+          ],
+          "invalid": 0
+        },
+        "no-direct": {
+          "selection_accuracy": [
+            0,
+            0
+          ],
+          "false_execution_rate": [
+            1,
+            10
+          ],
+          "wrong_skill_rate": [
+            0,
+            0
+          ],
+          "any_wrong_execution_rate": [
+            1,
+            10
+          ],
+          "clarification_accuracy": [
+            0,
+            0
+          ],
+          "no_match_recall": [
+            9,
+            10
+          ],
+          "invalid": 0
+        }
+      }
+    }
+  },
+  "comparisons": {
+    "graph_ablation": {
+      "combined_delta_pp": {
+        "selection_accuracy": 15.3374,
+        "false_execution_rate": 18.0905,
+        "wrong_skill_rate": -13.4969,
+        "any_wrong_execution_rate": 3.8674,
+        "clarification_accuracy": -19.3548,
+        "no_match_recall": -17.5182
+      },
+      "combined_paired_group_bootstrap_95_ci_pp": {
+        "selection_accuracy": [
+          8.33,
+          22.61
+        ],
+        "false_execution_rate": [
+          12.0,
+          24.15
+        ]
+      },
+      "by_split": {
+        "test": {
+          "n": 299,
+          "groups": 36,
+          "baseline": {
+            "selection_accuracy": [
+              68,
+              133
+            ],
+            "false_execution_rate": [
+              52,
+              166
+            ],
+            "wrong_skill_rate": [
+              62,
+              133
+            ],
+            "any_wrong_execution_rate": [
+              114,
+              299
+            ],
+            "clarification_accuracy": [
+              38,
+              52
+            ],
+            "no_match_recall": [
+              40,
+              114
+            ],
+            "invalid": 0
+          },
+          "fine_tuned": {
+            "selection_accuracy": [
+              87,
+              133
+            ],
+            "false_execution_rate": [
+              88,
+              166
+            ],
+            "wrong_skill_rate": [
+              45,
+              133
+            ],
+            "any_wrong_execution_rate": [
+              133,
+              299
+            ],
+            "clarification_accuracy": [
+              26,
+              52
+            ],
+            "no_match_recall": [
+              15,
+              114
+            ],
+            "invalid": 0
+          },
+          "delta_pp": {
+            "selection_accuracy": 14.2857,
+            "false_execution_rate": 21.6867,
+            "wrong_skill_rate": -12.782,
+            "any_wrong_execution_rate": 6.3545,
+            "clarification_accuracy": -23.0769,
+            "no_match_recall": -21.9298
+          },
+          "paired_group_bootstrap_95_ci_pp": {
+            "selection_accuracy": [
+              6.82,
+              21.9
+            ],
+            "false_execution_rate": [
+              14.77,
+              28.31
+            ]
+          }
+        },
+        "test_new_skill": {
+          "n": 63,
+          "groups": 13,
+          "baseline": {
+            "selection_accuracy": [
+              14,
+              30
+            ],
+            "false_execution_rate": [
+              10,
+              33
+            ],
+            "wrong_skill_rate": [
+              13,
+              30
+            ],
+            "any_wrong_execution_rate": [
+              23,
+              63
+            ],
+            "clarification_accuracy": [
+              10,
+              10
+            ],
+            "no_match_recall": [
+              12,
+              23
+            ],
+            "invalid": 0
+          },
+          "fine_tuned": {
+            "selection_accuracy": [
+              20,
+              30
+            ],
+            "false_execution_rate": [
+              10,
+              33
+            ],
+            "wrong_skill_rate": [
+              8,
+              30
+            ],
+            "any_wrong_execution_rate": [
+              18,
+              63
+            ],
+            "clarification_accuracy": [
+              10,
+              10
+            ],
+            "no_match_recall": [
+              13,
+              23
+            ],
+            "invalid": 0
+          },
+          "delta_pp": {
+            "selection_accuracy": 20.0,
+            "false_execution_rate": 0.0,
+            "wrong_skill_rate": -16.6667,
+            "any_wrong_execution_rate": -7.9365,
+            "clarification_accuracy": 0.0,
+            "no_match_recall": 4.3478
+          },
+          "paired_group_bootstrap_95_ci_pp": {
+            "selection_accuracy": [
+              3.03,
+              36.36
+            ],
+            "false_execution_rate": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    },
+    "fine_tuning_same_graph": {
+      "combined_delta_pp": {
+        "selection_accuracy": 2.454,
+        "false_execution_rate": -49.2462,
+        "wrong_skill_rate": -14.1104,
+        "any_wrong_execution_rate": -33.4254,
+        "clarification_accuracy": 27.4194,
+        "no_match_recall": 70.8029
+      },
+      "combined_paired_group_bootstrap_95_ci_pp": {
+        "selection_accuracy": [
+          -6.08,
+          10.23
+        ],
+        "false_execution_rate": [
+          -53.95,
+          -44.0
+        ]
+      },
+      "by_split": {
+        "test": {
+          "n": 299,
+          "groups": 36,
+          "baseline": {
+            "selection_accuracy": [
+              87,
+              133
+            ],
+            "false_execution_rate": [
+              88,
+              166
+            ],
+            "wrong_skill_rate": [
+              45,
+              133
+            ],
+            "any_wrong_execution_rate": [
+              133,
+              299
+            ],
+            "clarification_accuracy": [
+              26,
+              52
+            ],
+            "no_match_recall": [
+              15,
+              114
+            ],
+            "invalid": 0
+          },
+          "fine_tuned": {
+            "selection_accuracy": [
+              101,
+              133
+            ],
+            "false_execution_rate": [
+              0,
+              166
+            ],
+            "wrong_skill_rate": [
+              30,
+              133
+            ],
+            "any_wrong_execution_rate": [
+              30,
+              299
+            ],
+            "clarification_accuracy": [
+              43,
+              52
+            ],
+            "no_match_recall": [
+              103,
+              114
+            ],
+            "invalid": 0
+          },
+          "delta_pp": {
+            "selection_accuracy": 10.5263,
+            "false_execution_rate": -53.012,
+            "wrong_skill_rate": -11.2782,
+            "any_wrong_execution_rate": -34.4482,
+            "clarification_accuracy": 32.6923,
+            "no_match_recall": 77.193
+          },
+          "paired_group_bootstrap_95_ci_pp": {
+            "selection_accuracy": [
+              3.57,
+              17.36
+            ],
+            "false_execution_rate": [
+              -58.06,
+              -47.59
+            ]
+          }
+        },
+        "test_new_skill": {
+          "n": 63,
+          "groups": 13,
+          "baseline": {
+            "selection_accuracy": [
+              20,
+              30
+            ],
+            "false_execution_rate": [
+              10,
+              33
+            ],
+            "wrong_skill_rate": [
+              8,
+              30
+            ],
+            "any_wrong_execution_rate": [
+              18,
+              63
+            ],
+            "clarification_accuracy": [
+              10,
+              10
+            ],
+            "no_match_recall": [
+              13,
+              23
+            ],
+            "invalid": 0
+          },
+          "fine_tuned": {
+            "selection_accuracy": [
+              10,
+              30
+            ],
+            "false_execution_rate": [
+              0,
+              33
+            ],
+            "wrong_skill_rate": [
+              0,
+              30
+            ],
+            "any_wrong_execution_rate": [
+              0,
+              63
+            ],
+            "clarification_accuracy": [
+              10,
+              10
+            ],
+            "no_match_recall": [
+              22,
+              23
+            ],
+            "invalid": 0
+          },
+          "delta_pp": {
+            "selection_accuracy": -33.3333,
+            "false_execution_rate": -30.303,
+            "wrong_skill_rate": -26.6667,
+            "any_wrong_execution_rate": -28.5714,
+            "clarification_accuracy": 0.0,
+            "no_match_recall": 39.1304
+          },
+          "paired_group_bootstrap_95_ci_pp": {
+            "selection_accuracy": [
+              -50.0,
+              -16.67
+            ],
+            "false_execution_rate": [
+              -33.33,
+              -25.93
+            ]
+          }
+        }
+      }
+    },
+    "student_vs_shipped_configuration": {
+      "combined_delta_pp": {
+        "selection_accuracy": 17.7914,
+        "false_execution_rate": -31.1558,
+        "wrong_skill_rate": -27.6074,
+        "any_wrong_execution_rate": -29.558,
+        "clarification_accuracy": 8.0645,
+        "no_match_recall": 53.2847
+      },
+      "combined_paired_group_bootstrap_95_ci_pp": {
+        "selection_accuracy": [
+          8.63,
+          26.44
+        ],
+        "false_execution_rate": [
+          -35.68,
+          -26.73
+        ]
+      },
+      "by_split": {
+        "test": {
+          "n": 299,
+          "groups": 36,
+          "baseline": {
+            "selection_accuracy": [
+              68,
+              133
+            ],
+            "false_execution_rate": [
+              52,
+              166
+            ],
+            "wrong_skill_rate": [
+              62,
+              133
+            ],
+            "any_wrong_execution_rate": [
+              114,
+              299
+            ],
+            "clarification_accuracy": [
+              38,
+              52
+            ],
+            "no_match_recall": [
+              40,
+              114
+            ],
+            "invalid": 0
+          },
+          "fine_tuned": {
+            "selection_accuracy": [
+              101,
+              133
+            ],
+            "false_execution_rate": [
+              0,
+              166
+            ],
+            "wrong_skill_rate": [
+              30,
+              133
+            ],
+            "any_wrong_execution_rate": [
+              30,
+              299
+            ],
+            "clarification_accuracy": [
+              43,
+              52
+            ],
+            "no_match_recall": [
+              103,
+              114
+            ],
+            "invalid": 0
+          },
+          "delta_pp": {
+            "selection_accuracy": 24.812,
+            "false_execution_rate": -31.3253,
+            "wrong_skill_rate": -24.0602,
+            "any_wrong_execution_rate": -28.0936,
+            "clarification_accuracy": 9.6154,
+            "no_match_recall": 55.2632
+          },
+          "paired_group_bootstrap_95_ci_pp": {
+            "selection_accuracy": [
+              15.17,
+              33.64
+            ],
+            "false_execution_rate": [
+              -36.42,
+              -25.53
+            ]
+          }
+        },
+        "test_new_skill": {
+          "n": 63,
+          "groups": 13,
+          "baseline": {
+            "selection_accuracy": [
+              14,
+              30
+            ],
+            "false_execution_rate": [
+              10,
+              33
+            ],
+            "wrong_skill_rate": [
+              13,
+              30
+            ],
+            "any_wrong_execution_rate": [
+              23,
+              63
+            ],
+            "clarification_accuracy": [
+              10,
+              10
+            ],
+            "no_match_recall": [
+              12,
+              23
+            ],
+            "invalid": 0
+          },
+          "fine_tuned": {
+            "selection_accuracy": [
+              10,
+              30
+            ],
+            "false_execution_rate": [
+              0,
+              33
+            ],
+            "wrong_skill_rate": [
+              0,
+              30
+            ],
+            "any_wrong_execution_rate": [
+              0,
+              63
+            ],
+            "clarification_accuracy": [
+              10,
+              10
+            ],
+            "no_match_recall": [
+              22,
+              23
+            ],
+            "invalid": 0
+          },
+          "delta_pp": {
+            "selection_accuracy": -13.3333,
+            "false_execution_rate": -30.303,
+            "wrong_skill_rate": -43.3333,
+            "any_wrong_execution_rate": -36.5079,
+            "clarification_accuracy": 0.0,
+            "no_match_recall": 43.4783
+          },
+          "paired_group_bootstrap_95_ci_pp": {
+            "selection_accuracy": [
+              -25.93,
+              0.0
+            ],
+            "false_execution_rate": [
+              -33.33,
+              -25.93
+            ]
+          }
+        }
+      }
+    },
+    "frontier_vs_student": {
+      "combined_delta_pp": {
+        "selection_accuracy": 31.9018,
+        "false_execution_rate": 6.0302,
+        "wrong_skill_rate": -18.4049,
+        "any_wrong_execution_rate": -4.9724,
+        "clarification_accuracy": 0.0,
+        "no_match_recall": -5.8394
+      },
+      "combined_paired_group_bootstrap_95_ci_pp": {
+        "selection_accuracy": [
+          23.5,
+          40.62
+        ],
+        "false_execution_rate": [
+          2.51,
+          10.29
+        ]
+      },
+      "by_split": {
+        "test": {
+          "n": 299,
+          "groups": 36,
+          "baseline": {
+            "selection_accuracy": [
+              101,
+              133
+            ],
+            "false_execution_rate": [
+              0,
+              166
+            ],
+            "wrong_skill_rate": [
+              30,
+              133
+            ],
+            "any_wrong_execution_rate": [
+              30,
+              299
+            ],
+            "clarification_accuracy": [
+              43,
+              52
+            ],
+            "no_match_recall": [
+              103,
+              114
+            ],
+            "invalid": 0
+          },
+          "fine_tuned": {
+            "selection_accuracy": [
+              133,
+              133
+            ],
+            "false_execution_rate": [
+              2,
+              166
+            ],
+            "wrong_skill_rate": [
+              0,
+              133
+            ],
+            "any_wrong_execution_rate": [
+              2,
+              299
+            ],
+            "clarification_accuracy": [
+              45,
+              52
+            ],
+            "no_match_recall": [
+              103,
+              114
+            ],
+            "invalid": 0
+          },
+          "delta_pp": {
+            "selection_accuracy": 24.0602,
+            "false_execution_rate": 1.2048,
+            "wrong_skill_rate": -22.5564,
+            "any_wrong_execution_rate": -9.3645,
+            "clarification_accuracy": 3.8462,
+            "no_match_recall": 0.0
+          },
+          "paired_group_bootstrap_95_ci_pp": {
+            "selection_accuracy": [
+              16.2,
+              32.76
+            ],
+            "false_execution_rate": [
+              0.0,
+              3.11
+            ]
+          }
+        },
+        "test_new_skill": {
+          "n": 63,
+          "groups": 13,
+          "baseline": {
+            "selection_accuracy": [
+              10,
+              30
+            ],
+            "false_execution_rate": [
+              0,
+              33
+            ],
+            "wrong_skill_rate": [
+              0,
+              30
+            ],
+            "any_wrong_execution_rate": [
+              0,
+              63
+            ],
+            "clarification_accuracy": [
+              10,
+              10
+            ],
+            "no_match_recall": [
+              22,
+              23
+            ],
+            "invalid": 0
+          },
+          "fine_tuned": {
+            "selection_accuracy": [
+              30,
+              30
+            ],
+            "false_execution_rate": [
+              10,
+              33
+            ],
+            "wrong_skill_rate": [
+              0,
+              30
+            ],
+            "any_wrong_execution_rate": [
+              10,
+              63
+            ],
+            "clarification_accuracy": [
+              8,
+              10
+            ],
+            "no_match_recall": [
+              14,
+              23
+            ],
+            "invalid": 0
+          },
+          "delta_pp": {
+            "selection_accuracy": 66.6667,
+            "false_execution_rate": 30.303,
+            "wrong_skill_rate": 0.0,
+            "any_wrong_execution_rate": 15.873,
+            "clarification_accuracy": -20.0,
+            "no_match_recall": -34.7826
+          },
+          "paired_group_bootstrap_95_ci_pp": {
+            "selection_accuracy": [
+              57.14,
+              76.19
+            ],
+            "false_execution_rate": [
+              17.14,
+              42.42
+            ]
+          }
+        }
+      }
+    }
+  },
+  "acceptance": {
+    "frontier_selection_gap_limit_pp": 3,
+    "frontier_selection_gap_pp": 31.9018,
+    "frontier_selection_gap_95_ci_pp": [
+      23.5,
+      40.62
+    ],
+    "within_three_pp_point_estimate": false,
+    "within_three_pp_at_95_ci_upper_bound": false,
+    "false_execution_not_increased_by_split": {
+      "test": true,
+      "test_new_skill": true
+    }
+  }
+}

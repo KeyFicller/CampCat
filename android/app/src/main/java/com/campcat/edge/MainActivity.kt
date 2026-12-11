@@ -227,7 +227,7 @@ class MainActivity : Activity() {
         if (existing != null) key.hint = "留空保留现有密钥"
         val dialog = AlertDialog.Builder(this)
             .setTitle("云端模型设置")
-            .setMessage("云端接收对话文本、页面标识和候选技能摘要，用于选包。")
+            .setMessage("云端接收对话文本、相关页面与路径说明及候选技能摘要，用于选包。")
             .setView(ScrollView(this).apply { addView(fields) })
             .setNegativeButton("取消", null)
             .setPositiveButton("保存", null)
