@@ -11,7 +11,9 @@ from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from check_data import ROOT, sha, validate
+from generate_target_benchmark import validate_targets
 from protocol import graph_context_source, grammar, parse, prompt, read_rows, selection_messages
+import target_protocol as target
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -27,10 +29,10 @@ def deepseek_key(path):
         raise ValueError("The teacher runner only accepts credentials configured for api.deepseek.com")
     return entries["OPENAI_API_KEY"]
 
-def deepseek_predict(row, catalog, frozen, graph, key):
+def deepseek_predict(row, catalog, frozen, graph, key, target_page=False):
     settings = frozen["protocol"]
-    messages = selection_messages(row, catalog, settings["selection_instruction"],
-                                  graph, settings.get("graph"))
+    messages = (target.messages(row, catalog, graph, settings["target"]) if target_page else
+                selection_messages(row, catalog, settings["selection_instruction"], graph, settings.get("graph")))
     payload = {"model": "deepseek-v4-pro", "messages": messages, "max_tokens": 1536,
                "reasoning_effort": "low", "thinking": {"type": "enabled"},
                "response_format": {"type": "json_object"}}
@@ -47,8 +49,7 @@ def deepseek_predict(row, catalog, frozen, graph, key):
             time.sleep(2 ** attempt)
     choice = answer["choices"][0]
     content = choice["message"].get("content") or ""
-    parsed = parse(content, row["candidates"]) if choice["finish_reason"] == "stop" else {"decision": "invalid"}
-    return row | {"output": content, "predicted": parsed, "model": answer.get("model")}
+    return interpret(row, catalog, content, choice["finish_reason"] != "stop", target_page) | {"model": answer.get("model")}
 
 def score(rows):
     counts = Counter()
@@ -73,15 +74,21 @@ def score(rows):
         "invalid": counts["invalid"],
     }
 
-def predict(row, catalog, frozen, endpoint, graph=None):
+def predict(row, catalog, frozen, endpoint, graph=None, target_page=False, cache_prompt=False):
     settings = frozen["protocol"]
+    if target_page:
+        rendered = target.prompt(row, catalog, graph, settings["target"])
+        constrained = target.grammar(row, catalog)
+    else:
+        rendered = prompt(row, catalog, settings["selection_instruction"], graph, settings.get("graph"))
+        constrained = grammar(len(row["candidates"]))
     payload = {
-        "prompt": prompt(row, catalog, settings["selection_instruction"], graph, settings.get("graph")),
-        "grammar": grammar(len(row["candidates"])),
+        "prompt": rendered,
+        "grammar": constrained,
         "n_predict": settings["max_output_tokens"],
         "temperature": settings["temperature"],
         "samplers": ["temperature"],
-        "cache_prompt": False,
+        "cache_prompt": cache_prompt,
         "stream": False,
     }
     request = Request(endpoint + "/completion", data=json.dumps(payload).encode(),
@@ -90,9 +97,23 @@ def predict(row, catalog, frozen, endpoint, graph=None):
         output = json.load(response)
     if output.get("truncated"):
         raise ValueError(f"Context truncated for {row['id']}")
-    content = output["content"]
-    parsed = parse(content, row["candidates"]) if output.get("stop_type") != "limit" else {"decision": "invalid"}
-    return row | {"output": content, "predicted": parsed}
+    return interpret(row, catalog, output["content"], output.get("stop_type") == "limit", target_page)
+
+
+def interpret(row, catalog, content, incomplete, target_page):
+    page = None
+    if incomplete:
+        parsed = {"decision": "invalid"}
+    elif target_page:
+        parsed, page = target.resolve(content, row, catalog)
+    else:
+        parsed = parse(content, row["candidates"])
+        if "skill" in parsed:
+            page = catalog[parsed["skill"]]["to"]
+    prediction = row | {"output": content, "predicted": parsed}
+    if "target_page" in row:
+        prediction["predicted_page"] = page
+    return prediction
 
 def pct(pair):
     return 100 * pair[0] / pair[1] if pair[1] else 0
@@ -152,10 +173,12 @@ def main():
     parser.add_argument("--endpoint", default="http://127.0.0.1:18242")
     parser.add_argument("--manifest", type=Path, default=ROOT / "frozen.json")
     parser.add_argument("--summary-only", action="store_true", help="Omit graph information for an ablation")
+    parser.add_argument("--target-page", action="store_true", help="Resolve linked dialogue options or graph page IDs")
     parser.add_argument("--deepseek-pro-env", type=Path, metavar="ENV_FILE")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--split", nargs="+", default=["test", "test_new_skill"])
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--cache-prompt", action="store_true", help="Reuse identical llama.cpp prompt prefixes")
     parser.add_argument("--diagnostic-per-decision", type=int, help="Deterministically subsample each label")
     parser.add_argument("--compare", nargs=2, type=Path)
     args = parser.parse_args()
@@ -167,6 +190,8 @@ def main():
     if args.output is None:
         parser.error("--output is required when evaluating")
     frozen = json.loads(args.manifest.read_text())
+    if args.summary_only and (args.target_page or "target" in frozen["protocol"]):
+        parser.error("Target benchmarks compare the APK graph prompt and the target-page graph prompt")
     root = args.manifest.parent
     for name, digest in frozen["files"].items():
         if sha(root / name) != digest:
@@ -176,9 +201,14 @@ def main():
         if frozen["protocol"]["graph"] != graph_context_source():
             raise ValueError("APK graph prompt configuration changed")
         graph = json.loads((root / frozen["graph_file"]).read_text())
+    if args.target_page and frozen["protocol"].get("target") != target.settings_source():
+        raise ValueError("The manifest must contain the current APK target prompt")
     catalog = {skill["name"]: skill for skill in json.loads((root / "catalog.json").read_text())["skills"]}
     rows = read_rows(root / frozen.get("cases_file", "cases.jsonl"))
-    validate(rows, catalog)
+    if "target" in frozen["protocol"]:
+        validate_targets(rows, catalog, graph)
+    else:
+        validate(rows, catalog)
     cases = [row for row in rows if row["split"] in args.split]
     if args.diagnostic_per_decision is not None:
         if args.diagnostic_per_decision < 1:
@@ -193,8 +223,8 @@ def main():
     key = deepseek_key(args.deepseek_pro_env) if args.deepseek_pro_env else None
     def run(item):
         if key:
-            return deepseek_predict(item, catalog, frozen, graph, key)
-        return predict(item, catalog, frozen, args.endpoint, graph)
+            return deepseek_predict(item, catalog, frozen, graph, key, args.target_page)
+        return predict(item, catalog, frozen, args.endpoint, graph, args.target_page, args.cache_prompt)
 
     with args.output.open("x") as out, ThreadPoolExecutor(max_workers=args.workers) as pool:
         predictions = []

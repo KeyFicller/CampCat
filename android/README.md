@@ -64,6 +64,10 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图�
 
 端侧模式下对话和推理留在设备上。云端模式发送对话、当前页面标识、候选摘要和相关技能图说明，截图和手势留在设备上。云端密钥由用户配置，保存在应用私有目录。
 
+悬浮窗在澄清时按显示顺序保存选项和技能图页面 ID。「第二个」始终按最近一次列出的选项解析。目标页协议允许模型返回对话序位或终点页面 ID，随后根据当前页的已审核单步技能查找唯一脚本。换页后失效的选项和没有唯一路径的目标会被拦住。云端模式使用目标页协议。内置基础权重仍使用其原有的选包协议。
+
+打包实验用的目标页微调权重时，传入 `-PcampcatLocalModel=/absolute/path/target-Q4_K_M.gguf` 和该文件的 `-PcampcatTargetModelSha256=<小写 SHA-256>`。后一个参数启用目标页协议并核对签入 APK 的模型文件。实验 APK 输出到 `app/build/local-model-<SHA-256 前 12 位>/outputs/apk/debug/app-debug.apk`。
+
 CampCat 用 Android 的 MediaProjection 采集屏幕。技能每次请求只消费一张新图，Android 交付的其他画面立即释放。一次技能执行结束后断开采集输出，同一授权下可以再次启动技能。目标区域只有一种颜色时会重试截图，持续空白时停止技能。 [Android 屏幕采集](https://developer.android.com/media/grow/media-projection)
 
 内置 `sanguo` 技能包的模板参考尺寸为 2560×1440。Android 按目标窗口的可触控尺寸等比缩放模板，大地图定位、卷轴按钮和战报标题共用该比例。识别出的点击坐标沿用手机截图的原始坐标。

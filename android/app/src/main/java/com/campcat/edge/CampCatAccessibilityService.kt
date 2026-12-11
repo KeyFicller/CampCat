@@ -122,18 +122,18 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
                         }
                     }
                 }
-                else session.failure?.description ?: "目标应用不可用"
+                else SkillReply(session.failure?.description ?: "目标应用不可用")
             } catch (error: Exception) {
-                error.message ?: "技能运行失败"
+                SkillReply(error.message ?: "技能运行失败")
             }
             val gestures = session.completedGestures
             mainExecutor.execute {
-                val message = session.failure?.description ?: result
+                val reply = session.failure?.let { SkillReply(it.description) } ?: result
                 ProjectionCaptureService.current?.cancelCapture()
                 closeSession(session)
                 if (controls === panel) {
-                    if (text != null) panel.record("assistant", message)
-                    panel.render("$message · 手势 $gestures 次", running = false)
+                    if (text != null) panel.record("assistant", reply.text, reply.options)
+                    panel.render("${reply.text} · 手势 $gestures 次", running = false, optionCount = reply.options.size)
                 }
             }
         }

@@ -13,11 +13,14 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.serialization.json.*
 
-internal data class ReviewedSkill(val name: String, val from: String, val to: String, val summary: String)
+internal data class ReviewedSkill(
+    val name: String, val from: String, val to: String, val summary: String, val label: String = summary,
+)
 
 internal val reportsSkill = ReviewedSkill(
     SkillLibrary.BUNDLE, SkillLibrary.START, SkillLibrary.END,
     "从大地图打开个人战报列表。只导航，不读取条目、不标为已读、不花费资源。",
+    "个人战报",
 )
 
 internal interface SkillBackend {

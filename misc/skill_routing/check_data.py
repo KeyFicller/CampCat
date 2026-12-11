@@ -21,7 +21,7 @@ def fingerprint(row):
     text = "".join(c for c in normalized if c.isalnum())
     return row["anchor"], text
 
-def validate(rows, catalog):
+def validate(rows, catalog, min_candidates=2):
     groups, examples, ids = {}, {}, set()
     heldout = {name for name, skill in catalog.items() if skill.get("heldout")}
     for row in rows:
@@ -33,7 +33,7 @@ def validate(rows, catalog):
         assert key not in examples, f"Duplicate dialogue {row_id} and {examples.get(key)}"
         examples[key] = row_id
         names, target = row["candidates"], row["expected"]
-        assert 2 <= len(names) <= 8 and len(set(names)) == len(names), f"Candidate list {row_id}"
+        assert min_candidates <= len(names) <= 8 and len(set(names)) == len(names), f"Candidate list {row_id}"
         assert row["request"] == row["history"][-1]["text"], f"Request mismatch {row_id}"
         for name in names:
             skill = catalog[name]

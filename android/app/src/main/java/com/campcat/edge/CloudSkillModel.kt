@@ -42,7 +42,9 @@ internal data class CloudConfig(val baseUrl: String, val model: String, val apiK
     }
 }
 
-internal data class ChatMessage(val role: String, val text: String)
+internal data class ChatMessage(
+    val role: String, val text: String, val options: List<ConversationOption> = emptyList(),
+)
 
 internal sealed interface SkillDecision {
     data class Run(val candidate: Int) : SkillDecision
@@ -85,15 +87,12 @@ internal fun selectionInstruction(anchor: String, skills: List<ReviewedSkill>): 
 }
 
 internal class CloudSkillModel(private val config: CloudConfig) {
-    fun select(
-        history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>, graphContext: String,
-    ): SkillDecision {
-        val system = selectionInstruction(anchor, skills)
+    fun complete(messages: List<ChatMessage>): String {
         val payload = buildJsonObject {
             put("model", config.model)
             put("stream", false)
             put("messages", buildJsonArray {
-                for (message in selectionMessages(system, graphContext, history)) {
+                for (message in messages) {
                     add(buildJsonObject {
                         put("role", message.role)
                         put("content", message.text)
@@ -125,12 +124,11 @@ internal class CloudSkillModel(private val config: CloudConfig) {
                 }
                 output.toByteArray()
             }
-            val content = runCatching {
+            return runCatching {
                 Json.parseToJsonElement(bytes.decodeToString()).jsonObject
                     .getValue("choices").jsonArray.first().jsonObject.getValue("message").jsonObject
                     .getValue("content").jsonPrimitive.content
             }.getOrElse { error("云端模型响应格式无效") }
-            return parseSkillDecision(content, skills.size) ?: error("云端模型没有返回有效的技能选择")
         } finally {
             connection.disconnect()
         }

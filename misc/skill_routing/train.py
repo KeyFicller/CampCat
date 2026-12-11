@@ -6,15 +6,22 @@ from types import SimpleNamespace
 
 from check_data import ROOT, sha, validate
 from protocol import END, completion, graph_context_source, prompt, read_rows
+from generate_target_benchmark import validate_targets
+import target_protocol as target
 
 
 class RoutingDataset:
     def __init__(self, rows, catalog, protocol, tokenizer, context, graph=None):
         self.samples = []
         for row in rows:
-            prefix = tokenizer.encode(prompt(row, catalog, protocol["selection_instruction"],
-                                             graph, protocol.get("graph")), add_special_tokens=False)
-            suffix = tokenizer.encode(completion(row) + END, add_special_tokens=False)
+            if "target" in protocol:
+                rendered = target.prompt(row, catalog, graph, protocol["target"])
+                answer = target.completion(row)
+            else:
+                rendered = prompt(row, catalog, protocol["selection_instruction"], graph, protocol.get("graph"))
+                answer = completion(row)
+            prefix = tokenizer.encode(rendered, add_special_tokens=False)
+            suffix = tokenizer.encode(answer + END, add_special_tokens=False)
             if len(prefix) + len(suffix) > context:
                 raise ValueError(f"Training context overflow: {row['id']}")
             self.samples.append((prefix + suffix, len(prefix)))
@@ -74,7 +81,15 @@ def main():
         if not extra or any(row["split"] != "train" for row in extra):
             raise ValueError("Supplemental data must contain only training rows")
         rows.extend(extra)
-    validate(rows, catalog)
+    target_mode = "target" in frozen["protocol"]
+    if target_mode:
+        if opts.replay_manifest or opts.extra_train or opts.mine:
+            parser.error("Target manifests must supply their own paired training rows")
+        if frozen["protocol"]["target"] != target.settings_source():
+            raise ValueError("APK target prompt configuration changed")
+        validate_targets(rows, catalog, graph)
+    else:
+        validate(rows, catalog)
     hard = []
     if opts.mine:
         small, teacher = (training_predictions(path, primary_train) for path in opts.mine)
@@ -90,7 +105,7 @@ def main():
     seed = 3812
     np.random.seed(seed)
     model, tokenizer = load(str(opts.model))
-    max_context = 1280 if graph else 512
+    max_context = 1024 if target_mode else 1280 if graph else 512
     def dataset(split):
         return RoutingDataset(
             [row for row in rows if row["split"] == split] + (hard * 3 if split == "train" else []),
@@ -102,7 +117,7 @@ def main():
         "num_layers": 12,
         "batch_size": opts.batch_size,
         "iters": opts.iters,
-        "val_batches": 20,
+        "val_batches": 12 if target_mode else 20,
         "learning_rate": opts.learning_rate,
         "steps_per_report": 10,
         "steps_per_eval": opts.checkpoint_every,

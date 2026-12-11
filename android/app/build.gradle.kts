@@ -10,11 +10,18 @@ val openCvSdk = providers.gradleProperty("openCvAndroidSdk")
 val jsonSource = providers.gradleProperty("campcatJsonSource")
 val packSource = providers.gradleProperty("campcatPackLibrary").orNull
 val modelSource = providers.gradleProperty("campcatLocalModel").orNull?.let { file(it) }
-// Keep the large GGUF allocation out of AGP's incremental cloud APK archive.
-if (modelSource != null) layout.buildDirectory.set(layout.projectDirectory.dir("build/local-model"))
+val targetModelSha256 = providers.gradleProperty("campcatTargetModelSha256").orNull
+require(targetModelSha256 == null || modelSource != null && targetModelSha256.matches(Regex("[a-f0-9]{64}"))) {
+    "campcatTargetModelSha256 requires a local model and its lowercase SHA-256"
+}
+// AGP's incremental ZIP may retain the previous uncompressed GGUF when weights change.
+if (modelSource != null) {
+    val modelBuild = targetModelSha256?.let { "local-model-${it.take(12)}" } ?: "local-model"
+    layout.buildDirectory.set(layout.projectDirectory.dir("build/$modelBuild"))
+}
 val stagedAssets = layout.buildDirectory.dir("generated/campcatAssets")
 val llamaSource = providers.gradleProperty("campcatLlamaSource")
-val modelSha256 = "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+val modelSha256 = targetModelSha256 ?: "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
 val stagedModel = layout.buildDirectory.dir("generated/campcatModel")
 
 val stageLocalModel by tasks.registering(Sync::class) {
@@ -86,6 +93,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "LOCAL_MODEL_SHA256", "\"$modelSha256\"")
         buildConfigField("boolean", "HAS_LOCAL_MODEL", (modelSource != null).toString())
+        buildConfigField("boolean", "LOCAL_TARGET_ROUTING", (targetModelSha256 != null).toString())
 
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild {

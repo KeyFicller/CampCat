@@ -132,12 +132,17 @@ internal class SkillControls(
         render("请在游戏大地图运行。", false)
     }
 
-    fun render(message: String, running: Boolean, stopping: Boolean = false) {
+    fun render(message: String, running: Boolean, stopping: Boolean = false, optionCount: Int = 0) {
         busy = running
         action.text = if (running) "停止" else "运行个人战报"
         action.isEnabled = !stopping
         entry.isEnabled = !running
         sendButton.isEnabled = !running
+        val visibleLines = if (optionCount == 0) 2 else optionCount + 3
+        if (status.maxLines != visibleLines) {
+            status.maxLines = visibleLines
+            panel.post { if (attached) adjustPosition() }
+        }
         status.text = message
     }
 
@@ -194,9 +199,9 @@ internal class SkillControls(
 
     fun history(): List<ChatMessage> = chat.toList()
 
-    fun record(role: String, text: String) {
+    fun record(role: String, text: String, options: List<ConversationOption> = emptyList()) {
         if (chat.size == 6) chat.removeFirst()
-        chat.addLast(ChatMessage(role, text))
+        chat.addLast(ChatMessage(role, text, options))
         transcript.text = chat.lastOrNull { it.role == "user" }?.text.orEmpty()
         transcript.visibility = if (transcript.text.isEmpty()) View.GONE else View.VISIBLE
     }

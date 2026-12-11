@@ -7,9 +7,7 @@ import android.util.Log
 import java.io.File
 
 internal class LocalSkillModel(private val context: Context, private val session: DeviceSession) {
-    fun select(
-        history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>, graphContext: String,
-    ): SkillDecision {
+    fun complete(prompt: String, grammar: String): String {
         val model = try {
             installModel()
         } catch (_: java.io.IOException) {
@@ -19,14 +17,12 @@ internal class LocalSkillModel(private val context: Context, private val session
         val start = SystemClock.elapsedRealtime()
         val response = nativeSelect(
             model.absolutePath.encodeToByteArray(),
-            localPrompt(history, anchor, skills, graphContext).encodeToByteArray(),
-            selectionGrammar(skills.size).encodeToByteArray(),
+            prompt.encodeToByteArray(),
+            grammar.encodeToByteArray(),
             session,
         ) ?: error("端侧模型未完成推理。")
-        val decision = parseSkillDecision(response.decodeToString(), skills.size)
-            ?: error("端侧模型没有返回有效的技能选择。")
-        Log.i("CampCatModel", "Local inference ${SystemClock.elapsedRealtime() - start} ms; ${decision.javaClass.simpleName}")
-        return decision
+        Log.i("CampCatModel", "Local inference ${SystemClock.elapsedRealtime() - start} ms")
+        return response.decodeToString()
     }
 
     private fun installModel(): File {
@@ -62,12 +58,15 @@ internal class LocalSkillModel(private val context: Context, private val session
 
 internal fun localPrompt(
     history: List<ChatMessage>, anchor: String, skills: List<ReviewedSkill>, graphContext: String = "",
-): String =
+): String = renderLocalMessages(
+    selectionMessages(selectionInstruction(anchor, skills), graphContext, history), graphContext.isEmpty(),
+)
+
+internal fun renderLocalMessages(messages: List<ChatMessage>, shortenHistory: Boolean = false): String =
     buildString {
-        val messages = selectionMessages(selectionInstruction(anchor, skills), graphContext, history)
         for ((index, message) in messages.withIndex()) {
             append("<|im_start|>").append(message.role).append('\n')
-            val text = if (graphContext.isNotEmpty() || index == 0 || index == messages.lastIndex) message.text
+            val text = if (!shortenHistory || index == 0 || index == messages.lastIndex) message.text
                 else message.text.takeLast(200)
             append(text.replace('<', '＜')).append("<|im_end|>\n")
         }

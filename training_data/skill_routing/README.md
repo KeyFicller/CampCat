@@ -109,3 +109,31 @@ python misc/skill_routing/train.py --manifest "$manifest" --model /path/to/Qwen3
 两组留出合计 362 条。原 APK 的摘要输入选对 82/163，误执行 62/199。相同原权重加入图说明后，选对 107/163，误执行 98/199。难例微调并使用同一份图说明后，选对 111/163，误执行 0/199。同图微调的选包增益为 2.45 个百分点，按意图组配对重采样的 95% 区间为 −6.08 至 +10.23 个百分点。应执行时选错技能由 53 条降至 30 条，应执行却未选技能由 3 条升至 22 条。
 
 常规留出上，图版微调相对同图原权重由 87/133 提升至 101/133。整包留出由 20/30 降至 10/30，另外 20 条应执行请求被判为需要澄清。DeepSeek V4 Pro 在两组留出合计选对 163/163，误执行 12/199。微调版距该对照的选包准确率仍差 31.90 个百分点，尚未达到替换 APK 权重的门槛。技能图接入和个人战报从聊天到执行的流程另在 MuMu 验证。
+
+## 对话选项与目标页微调
+
+[target-frozen.json](target-frozen.json) 在训练和模型评测之前冻结。751 条训练样本有 372 组完整的正负对话对。同组使用相同的图、候选排列和已显示选项，只改用户最后一句。训练目标同时记录目标页 ID 与对话序位。样本包括明确的打开请求、排除后选另一项、正反序位、拒绝或暂缓操作、只问用法、要求控件动作及换页后无法直达。候选排列与对话选项顺序独立。169 条开发集用于选择检查点。新留出共 290 条，含 121 条整包留出，五项整包技能没有作为训练或开发的执行候选或对话选项。
+
+评测用当前 APK 的原 GGUF 和原图提示做基线。另在整包留出上用同一份 GGUF 配合新的目标页协议，单独观测改协议的影响。微调版与 DeepSeek V4 Pro 使用相同的选项绑定、页面说明和目标页协议。评测记录经过候选校验的执行建议，并单独记录被拦下的越界请求。游戏手势不在这项盲测中运行。
+
+```sh
+manifest=training_data/skill_routing/target-frozen.json
+python misc/skill_routing/train.py --manifest "$manifest" \
+  --model /path/to/Qwen3-1.7B-with-independent-output-head --adapter target-adapter \
+  --iters 192 --batch-size 2 --learning-rate 0.00009 --checkpoint-every 64
+llama-server -m APK-BASE.gguf --port 18242 -ngl 99 -c 8192 -np 4 -t 4 -b 512 -ub 256 --no-warmup
+python3 misc/skill_routing/evaluate.py --manifest "$manifest" --cache-prompt \
+  --output apk.jsonl --split dev test test_new_skill
+python3 misc/skill_routing/evaluate.py --manifest "$manifest" --target-page \
+  --deepseek-pro-env /path/to/deepseek.env --output teacher.jsonl --split test test_new_skill
+```
+
+第 64、128、192 步都按上文 APK 对齐方式合并，增量强度为 1。使用同样的本地推理参数，加 `--target-page --cache-prompt --split dev` 跑开发集。用 `pick_checkpoint.py --cases training_data/skill_routing/target-cases.jsonl --apk apk.jsonl` 确定唯一检查点后，用 `--target-page --cache-prompt --split test test_new_skill` 跑冻结盲测。
+
+第 192 步在开发集选对 71/84，误执行 0/85，澄清正确 13/14。它在三项候选中选包准确率最高，较 APK 少正确澄清一条，因此按开发集排序的回退规则选作实验候选。量化文件的 84 个适配器目标张量更新，227 个其他张量及模型元数据逐字节保持一致。
+
+整包留出上，当前 APK 选对 34/60，并误执行 8/61。目标页微调选对 57/60，并误执行 2/61。选包提高 38.33 个百分点，误执行降低 9.84 个百分点。其中依赖上下文选项的目标页准确率由 24/50 升至 47/50，直接点名的两版都是 10/10。DeepSeek V4 Pro 在相同目标页协议下选对 60/60，误执行 1/61。
+
+常规留出上，选包由 44/84 提升至 65/84，误执行由 0/85 增至 13/85。两组留出合计 24 条应澄清的请求均被微调版误判，其中 15 条给出了执行建议。实验权重尚未达到替换现有 APK 的要求。
+
+整包消融中，原权重配合目标页协议选对 56/60，误执行 16/61。相同协议下，微调额外选对 1 条，减少了 14 条误执行。新增的正确选包主要来自目标页协议和对话选项绑定。完整分组、混淆项及配对置信区间见 [target-results.json](target-results.json)。
