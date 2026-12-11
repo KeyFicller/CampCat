@@ -39,13 +39,23 @@ def main():
     parser.add_argument("--iters", type=int, default=160)
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--extra-train", type=Path)
+    parser.add_argument("--learning-rate", type=float, default=1e-4)
+    parser.add_argument("--checkpoint-every", type=int, default=40)
     opts = parser.parse_args()
+    if not 0 < opts.learning_rate < float("inf") or opts.checkpoint_every < 1:
+        parser.error("--learning-rate must be finite and positive, and --checkpoint-every must be positive")
     frozen = json.loads((ROOT / "frozen.json").read_text())
     for file, digest in frozen["files"].items():
         if sha(ROOT / file) != digest:
             raise ValueError(f"Frozen input changed: {file}")
     catalog = {skill["name"]: skill for skill in json.loads((ROOT / "catalog.json").read_text())["skills"]}
     rows = read_rows(ROOT / "cases.jsonl")
+    if opts.extra_train:
+        extra = read_rows(opts.extra_train)
+        if not extra or any(row["split"] != "train" for row in extra):
+            raise ValueError("Supplemental data must contain only training rows")
+        rows.extend(extra)
     validate(rows, catalog)
     seed = 3812
     np.random.seed(seed)
@@ -63,10 +73,10 @@ def main():
         "batch_size": opts.batch_size,
         "iters": opts.iters,
         "val_batches": 20,
-        "learning_rate": 1e-4,
+        "learning_rate": opts.learning_rate,
         "steps_per_report": 10,
-        "steps_per_eval": 40,
-        "save_every": 40,
+        "steps_per_eval": opts.checkpoint_every,
+        "save_every": opts.checkpoint_every,
         "adapter_path": str(opts.adapter),
         "resume_adapter_file": str(opts.resume) if opts.resume else None,
         "max_seq_length": max_context,

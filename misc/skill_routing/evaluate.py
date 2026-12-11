@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 import json
 from pathlib import Path
 import random
@@ -113,6 +114,7 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--split", nargs="+", default=["test", "test_new_skill"])
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--diagnostic-per-decision", type=int, help="Deterministically subsample each label")
     parser.add_argument("--compare", nargs=2, type=Path)
     args = parser.parse_args()
     if args.compare:
@@ -130,6 +132,16 @@ def main():
     rows = read_rows(ROOT / "cases.jsonl")
     validate(rows, catalog)
     cases = [row for row in rows if row["split"] in args.split]
+    if args.diagnostic_per_decision is not None:
+        if args.diagnostic_per_decision < 1:
+            parser.error("--diagnostic-per-decision must be positive")
+        strata = defaultdict(list)
+        for case in cases:
+            strata[case["split"], case["expected"]["decision"]].append(case)
+        chosen = {row["id"] for group in strata.values()
+                  for row in sorted(group, key=lambda row: sha256(row["id"].encode()).digest())
+                  [:args.diagnostic_per_decision]}
+        cases = [case for case in cases if case["id"] in chosen]
     with args.output.open("x") as out, ThreadPoolExecutor(max_workers=args.workers) as pool:
         predictions = []
         for row in pool.map(lambda item: predict(item, catalog, frozen, args.endpoint), cases):
