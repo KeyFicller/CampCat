@@ -209,3 +209,39 @@ python3 misc/skill_routing/evaluate.py --manifest "$manifest" --target-page \
 常规留出上，选包由 44/84 提升至 65/84，误执行由 0/85 增至 13/85。两组留出合计 24 条应澄清的请求均被微调版误判，其中 15 条给出了执行建议。实验权重尚未达到替换现有 APK 的要求。
 
 整包消融中，原权重配合目标页协议选对 56/60，误执行 16/61。相同协议下，微调额外选对 1 条，减少了 14 条误执行。新增的正确选包主要来自目标页协议和对话选项绑定。完整分组、混淆项及配对置信区间见 [target-results.json](target-results.json)。
+
+## 非思考技能选择的可验证奖励
+
+[terminal-reward-frozen.json](terminal-reward-frozen.json) 在训练前记录了技能图、新样本、APK JSON 输入和字母选项输入的哈希。新留出共 125 条，其中 100 条要求选最终技能，20 条应返回无匹配，5 条应澄清。五个技能各 20 条。测试包含 20 组成对对话，每对使用相同的上一轮回复并改变用户最后一句。训练、开发和两套留出按归一化的用户末轮核对无重合。
+
+模型基线是上一轮在 200 条留出选对 172 条的 Qwen3-1.7B 微调候选。两版奖励训练都从它对应的 LoRA 检查点继续，推理关闭思考并使用同一 llama.cpp 配置。让选对最终结果得 1 分、误选实际招募得 −1 分、其余错误得 0 分。所有七种输出都有可计算的奖励，训练直接计算经 KL 正则约束的目标策略。在 JSON 版中，概率来自原输出的规范分词路径，各分叉只对允许的下一步归一化。两版推理均用实际约束语法，JSON 版保留原有图描述和输出格式。
+
+```sh
+python3 misc/skill_routing/terminal_reward.py --prompts /path/to/APK-prompts.jsonl \
+  --old-dialogue-data /path/to/terminal-dialogue-data --output reward-data
+python misc/skill_routing/train_terminal_reward.py --model /path/to/aligned-hf \
+  --data reward-data/train-choice.jsonl --resume /path/to/dialogue-adapter.safetensors \
+  --output reward-choice --steps 96 --checkpoint-every 32
+python misc/skill_routing/train_terminal_json_reward.py --model /path/to/aligned-hf \
+  --data reward-data/train-choice.jsonl --prompts /path/to/APK-prompts.jsonl \
+  --resume /path/to/dialogue-adapter.safetensors --output reward-json
+```
+
+把检查点按 APK 的逐张量 Q4_K_M 类型合并，再用 62 条开发对话选择检查点。选包准确率以有唯一明确技能的样本为分母。应澄清或无匹配时选了可执行技能，计为误执行建议。只要求打开招募页却选了实际招募单独计数。旧的 200 条全都有明确技能。
+
+字母选项实验结果见 [terminal-reward-results.json](terminal-reward-results.json)。旧 200 条上，相同字母提示的微调前后由 34/200 提高至 166/200。原 JSON 候选为 172/200。实际招募 40 条中，原 JSON 选对 37 条，字母奖励版选对 18 条。新留出中，原 JSON 选对 78/100，相同字母提示的微调前后为 12/100 与 87/100。相同字母提示下，该停下却推荐技能为 11/25 与 18/25，原 JSON 版本为 24/25。两套留出里，「只看招募页」误选实际招募从 5/16 和 5/10 都降为 0。
+
+用同一 llama.cpp 服务分别加载基线和合并后的模型。原 JSON 直接传入渲染后的冻结提示，示例对照使用 `--json-prompt examples`。字母实验传入对应的 `*-choice.jsonl`，仍以解析后的技能 ID 计分。
+
+```sh
+python3 misc/skill_routing/evaluate_terminal_reward.py reward-data/fresh-source.jsonl reward-json-results.jsonl \
+  --endpoint http://127.0.0.1:18261
+python3 misc/skill_routing/evaluate_terminal_reward.py reward-data/fresh-source.jsonl prompt-only-results.jsonl \
+  --endpoint http://127.0.0.1:18261 --json-prompt examples
+```
+
+保留 JSON 的实验见 [terminal-json-reward-results.json](terminal-json-reward-results.json)。原 JSON 端侧候选在旧留出选对 172/200，在新留出的明确技能中选对 78/100，并对 24/25 条应澄清或无匹配的请求给出执行建议。
+
+仅补充规则和七个短例子，旧留出选对增至 185/200（92.50%，+6.50 个百分点），新留出增至 89/100（89.00%，+11.00 个百分点）。新留出的误执行建议为 22/25。「只看」误选实际招募在旧留出由 5/16 降至 1/16，新留出由 5/10 降至 2/10。
+
+相同原 JSON 提示下，第 48 步的奖励版经开发集选中。在两套留出分别选对 151/200 和 71/100，较原候选下降 10.50 和 7.00 个百分点。新留出的误执行建议降至 14/25。旧留出的邮件和战报分别由 36/40、32/40 降至 14/40、24/40。开发集中奖励版加入短例子的选包由 36/41 降到 35/41，按开发集排序未将组合送入留出评测。

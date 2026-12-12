@@ -5,7 +5,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import random
-import re
 
 from evaluate_terminal import frozen_prompts
 from protocol import END, PREFIX, read_rows

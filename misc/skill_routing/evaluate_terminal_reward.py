@@ -9,6 +9,33 @@ from protocol import read_rows
 from terminal_reward import LETTERS, RECRUIT, selection_key
 
 
+JSON_RULES = (
+    "以最后一句实际授权的事为准。上文只补足「那个」「前一个」等指代；用户改了主意时按新的请求。"
+    "要求停在招募页、查看有哪些池子或留按钮给本人，即使提到金币、抽卡，也只打开招募页。"
+    "武将卡名录、藏卡图录或收藏进度用武将卡图鉴。只有明确授权单次普通铜币招募才能选招募动作。"
+    "只问费用、拒绝进入页面、只许免费或要求超出单次时，返回 no_match。明确要打开却说不清对象时，返回 clarify。\n"
+)
+JSON_EXAMPLES = """下面的例子用来区分最后请求的目标。输出仍只用 JSON。
+「去抽卡的屏幕，停在那里我自己操作」选择 sanguo.map-recruit。
+「去看有哪些武将卡未收藏，停在那里」选择 sanguo.recruit-cardbook。
+「不用看菜单，给我用普通钱币实际招一名将领」选择 sanguo.recruit.free。
+「如果要铜板就不要招，只有免钱可以做」选择 no_match。
+「给我打开我要看的那个入口，等等我没说是哪一个」选择 clarify。
+「帮我显示我的战斗报告清单」选择 sanguo.map-reports。
+「给我切到游戏内收到的消息列表」选择 sanguo.map-mail。
+"""
+
+
+def with_json_prompt(row, variant):
+    if variant == "original":
+        return row
+    marker = "        当前位置 "
+    if "choices" in row or marker not in row["prompt"]:
+        raise ValueError(f"Expected an original JSON prompt for {row['id']}")
+    instructions = JSON_RULES + (JSON_EXAMPLES if variant == "examples" else "")
+    return row | {"prompt": row["prompt"].replace(marker, instructions + marker, 1)}
+
+
 def predict_choice(row, endpoint, slot):
     result = complete(endpoint, {
         "prompt": row["prompt"], "grammar": row["grammar"], "n_predict": 2,
@@ -71,8 +98,9 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--endpoint", required=True)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--json-prompt", choices=("original", "rules", "examples"), default="original")
     args = parser.parse_args()
-    rows = read_rows(args.prompts)
+    rows = [with_json_prompt(row, args.json_prompt) for row in read_rows(args.prompts)]
     outputs = evaluate(rows, args.endpoint, args.workers)
     with args.output.open("x", encoding="utf-8") as out:
         for row in rows:
