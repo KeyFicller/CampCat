@@ -10,6 +10,9 @@ from evaluate import score
 from protocol import read_rows
 
 
+DEFAULT_MANIFEST = Path(__file__).resolve().parents[2] / "training_data/skill_routing/terminal-frozen.json"
+
+
 def predict(row, endpoint):
     payload = {
         "prompt": row["prompt"],
@@ -34,14 +37,17 @@ def predict(row, endpoint):
     return {key: row[key] for key in fields} | {"output": output, "predicted": decision}
 
 
-def frozen_prompts(path):
-    root = Path(__file__).resolve().parents[2] / "training_data/skill_routing"
-    manifest = json.loads((root / "terminal-frozen.json").read_text())
+def frozen_prompts(path, manifest_path=DEFAULT_MANIFEST):
+    root = manifest_path.parent
+    manifest = json.loads(manifest_path.read_text())
     for name, expected in manifest["files"].items():
         if sha256((root / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f"Frozen file changed: {name}")
+    rendered = manifest.get("rendered_prompts_sha256")
+    if rendered and sha256(path.read_bytes()).hexdigest() != rendered:
+        raise ValueError("Rendered prompts changed after freezing")
     rows = read_rows(path)
-    frozen = read_rows(root / "terminal-cases.jsonl")
+    frozen = read_rows(root / manifest.get("cases_file", "terminal-cases.jsonl"))
     if len(rows) != manifest["cases"]:
         raise ValueError("Export has a different number of cases")
     for row, case in zip(rows, frozen, strict=True):
@@ -64,10 +70,11 @@ def main():
     parser.add_argument("prompts", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--endpoint", required=True)
+    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--selection-only", action="store_true", help="Score exact IDs on cases with an expected skill")
     args = parser.parse_args()
-    rows = frozen_prompts(args.prompts)
+    rows = frozen_prompts(args.prompts, args.manifest)
     if args.selection_only:
         rows = [row for row in rows if row["expected"]["decision"] == "run"]
     metrics = evaluate(rows, args.endpoint, args.output, args.workers)

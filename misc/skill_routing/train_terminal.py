@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from check_data import ROOT
 from evaluate_terminal import frozen_prompts
-from protocol import END, PREFIX
+from protocol import END, PREFIX, read_rows
 
 
 NAVIGATION = {
@@ -305,6 +305,7 @@ def main():
     recipes = parser.add_mutually_exclusive_group()
     recipes.add_argument("--focus", action="store_true", help="Add paired recruitment and collection requests")
     recipes.add_argument("--expanded", action="store_true", help="Add balanced hard negatives and dialogue pairs")
+    recipes.add_argument("--prepared-data", type=Path, help="Directory with rendered train.jsonl and dev.jsonl")
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--learning-rate", type=float, default=8e-5)
     args = parser.parse_args()
@@ -317,11 +318,19 @@ def main():
     from mlx_lm import load
     from mlx_lm.lora import CONFIG_DEFAULTS, train_model
 
-    rows = generate(*load_prompts(args.prompts), focus=args.focus, expanded=args.expanded)
-    splits = {
-        "train": [row for row in rows if row["split"] != "dev"],
-        "dev": [row for row in rows if row["split"] == "dev"],
-    }
+    frozen, systems, grammar = load_prompts(args.prompts)
+    if args.prepared_data:
+        splits = {split: read_rows(args.prepared_data / f"{split}.jsonl") for split in ("train", "dev")}
+        for items in splits.values():
+            for row in items:
+                if row["grammar"] != grammar or row["prompt"] != render(systems[row["anchor"]], row["history"]):
+                    raise ValueError(f"Prepared prompt differs from the Android protocol: {row['id']}")
+    else:
+        rows = generate(frozen, systems, grammar, focus=args.focus, expanded=args.expanded)
+        splits = {
+            "train": [row for row in rows if row["split"] != "dev"],
+            "dev": [row for row in rows if row["split"] == "dev"],
+        }
     args.output.mkdir(parents=True, exist_ok=False)
     for split, items in splits.items():
         with (args.output / f"{split}.jsonl").open("x") as output:
@@ -333,7 +342,7 @@ def main():
     model, tokenizer = load(str(args.model))
     params = SimpleNamespace(**(CONFIG_DEFAULTS | {
         "model": str(args.model), "seed": 3812, "num_layers": 12, "batch_size": 2,
-        "iters": args.iters, "val_batches": 12 if args.focus or args.expanded else 6,
+        "iters": args.iters, "val_batches": 12 if args.focus or args.expanded or args.prepared_data else 6,
         "learning_rate": args.learning_rate,
         "steps_per_report": 10,
         "steps_per_eval": args.checkpoint_every, "save_every": args.checkpoint_every,
