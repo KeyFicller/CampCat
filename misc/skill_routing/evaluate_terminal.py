@@ -34,31 +34,44 @@ def predict(row, endpoint):
     return {key: row[key] for key in fields} | {"output": output, "predicted": decision}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prompts", type=Path)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--endpoint", required=True)
-    parser.add_argument("--workers", type=int, default=4)
-    args = parser.parse_args()
+def frozen_prompts(path):
     root = Path(__file__).resolve().parents[2] / "training_data/skill_routing"
     manifest = json.loads((root / "terminal-frozen.json").read_text())
     for name, expected in manifest["files"].items():
         if sha256((root / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f"Frozen file changed: {name}")
-    rows = read_rows(args.prompts)
+    rows = read_rows(path)
     frozen = read_rows(root / "terminal-cases.jsonl")
     if len(rows) != manifest["cases"]:
         raise ValueError("Export has a different number of cases")
     for row, case in zip(rows, frozen, strict=True):
         if any(row.get(key) != value for key, value in case.items()):
             raise ValueError(f"Export differs from the frozen case: {case['id']}")
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        predictions = list(pool.map(lambda row: predict(row, args.endpoint), rows))
-    with args.output.open("x") as output:
+    return rows
+
+
+def evaluate(rows, endpoint, output_path, workers=4):
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        predictions = list(pool.map(lambda row: predict(row, endpoint), rows))
+    with output_path.open("x") as output:
         for row in predictions:
             output.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print(json.dumps(score(predictions)))
+    return score(predictions)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("prompts", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--endpoint", required=True)
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--selection-only", action="store_true", help="Score exact IDs on cases with an expected skill")
+    args = parser.parse_args()
+    rows = frozen_prompts(args.prompts)
+    if args.selection_only:
+        rows = [row for row in rows if row["expected"]["decision"] == "run"]
+    metrics = evaluate(rows, args.endpoint, args.output, args.workers)
+    print(json.dumps({"selection_accuracy": metrics["selection_accuracy"]} if args.selection_only else metrics))
 
 
 if __name__ == "__main__":

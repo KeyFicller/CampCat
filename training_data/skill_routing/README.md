@@ -33,6 +33,21 @@ python3 misc/skill_routing/evaluate_terminal.py /tmp/campcat-terminal-prompts.js
 
 2026-12-12 的基础权重结果和逐例错误见 [terminal-results.json](terminal-results.json)。Qwen3-0.6B 选对 0/35，错误建议执行 0/21，56 条里有 55 条请求澄清。Qwen3-1.7B 选对 24/35，另有 8/35 选错技能。21 条应澄清或不执行的请求中，1.7B 对 5 条建议执行。这轮尚未微调，也未覆盖整包留出。
 
+### Qwen3-0.6B 最终技能微调
+
+`train_terminal.py` 从已校验的 APK 提示导出读取同一套技能图和候选说明。它单独合成训练和开发用例，并按去除标点的用户末句检查与冻结集的重复。LoRA 只对输出 JSON 计算训练损失。
+
+```sh
+python3 misc/skill_routing/train_terminal.py --model /path/to/Qwen3-0.6B \
+  --prompts /tmp/campcat-terminal-prompts.jsonl --output /tmp/campcat-terminal-training
+```
+
+用下文的 `align_gguf.py` 把 LoRA 合回 Qwen3-0.6B Q4_K_M，`--dense` 传入同一基础模型的 F16 GGUF。按 25 条开发案例的最终技能准确率选检查点，并以验证损失打破并列。正式前后测给 `evaluate_terminal.py` 加 `--selection-only`，使用 `terminal-frozen.json` 中同一组应选技能的样本。
+
+针对「打开招募页」「打开图鉴」「招募一次」的混淆，用 `--focus --resume /tmp/campcat-terminal-training/adapter/0000120_adapters.safetensors --iters 60 --checkpoint-every 30 --learning-rate 0.00004` 继续训练，`--output` 使用新的目录。用同一开发集挑选版本。在总体准确率相同时，优先选择图鉴和招募样本准确率较高的版本。
+
+同一批 35 条冻结样本上，基础模型选对 0 条，第一轮选对 26 条，针对性加训后选对 27 条。招募技能由第一轮的 3/9 提升到 9/9，另有 7 条其他意图被错选成招募。逐条选择和模型校验值见 [terminal-tuning-results.json](terminal-tuning-results.json)。
+
 ## 复现实验
 
 启动固定版本的 llama.cpp `a7a98e0fffed794396b3fbad4dcdbbc184963645`。两次评测均用 Q4_K_M、相同候选顺序、逐条加载的 JSON 语法、温度 0、96 个输出 token。使用原 APK 同一份基础 GGUF，SHA-256 为 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`。
