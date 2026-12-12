@@ -56,6 +56,26 @@ python3 misc/skill_routing/train_terminal.py --model /path/to/Qwen3-0.6B \
 
 两种模型均选中扩充阶段第 50 步。0.6B 从基础模型的 0/35 升至 40 步的 28/35，扩充阶段回落至 23/35。1.7B 从 24/35 升至 28/35，扩充阶段达到 34/35。1.7B 的「打开招募页」由 40 步的 0/7 提高至 6/7。完整预测、开发集和权重量化校验见 [terminal-hard-negatives-results.json](terminal-hard-negatives-results.json)。
 
+### 招募对话加训与 200 条新留出
+
+[新留出清单](terminal-dialogue-frozen.json) 固定了 200 条最终技能选择样本及其渲染提示。五个技能各有 40 条。120 条单轮请求加上 40 组共用前文和起始页的成对对话，其中 16 组区分仅打开招募页和实际单抽。生成器核对旧实验样本与新留出集的归一化用户末句，并独立生成 41 条开发样本。
+
+加训从上一轮已选定的 1.7B LoRA 检查点继续，使用 160 组新对照和 384 条历史样本，保留对其他技能的训练覆盖。用第 24 步和第 48 步比较开发集准确率，以成对用例两边均正确的数量和验证损失打破并列。
+
+```sh
+python3 misc/skill_routing/terminal_dialogue_data.py \
+  --prompts /tmp/campcat-terminal-prompts.jsonl --output /tmp/campcat-dialogue-data
+python3 misc/skill_routing/train_terminal.py --model /path/to/Qwen3-1.7B \
+  --prompts /tmp/campcat-terminal-prompts.jsonl --prepared-data /tmp/campcat-dialogue-data \
+  --resume /path/to/previous-adapter.safetensors --output /tmp/campcat-dialogue-tuning \
+  --learning-rate 0.00002 --iters 48 --checkpoint-every 24
+python3 misc/skill_routing/evaluate_terminal.py /tmp/campcat-dialogue-data/heldout.jsonl \
+  /tmp/campcat-dialogue-predictions.jsonl --endpoint http://127.0.0.1:18242 \
+  --manifest training_data/skill_routing/terminal-dialogue-frozen.json --selection-only
+```
+
+开发集选中第 24 步。在同一新留出集上，上一版 1.7B 选对 167/200，加训版选对 172/200，提升 2.50 个百分点。招募对照中两句均选对的组数从 3/16 增至 7/16。只浏览请求被错选为实际招募的次数由 4/16 增至 5/16，旧错例「那只进去看，不要抽」在两版都错选为实际招募。完整对照见 [terminal-dialogue-results.json](terminal-dialogue-results.json)。
+
 ## 复现实验
 
 启动固定版本的 llama.cpp `a7a98e0fffed794396b3fbad4dcdbbc184963645`。两次评测均用 Q4_K_M、相同候选顺序、逐条加载的 JSON 语法、温度 0、96 个输出 token。使用原 APK 同一份基础 GGUF，SHA-256 为 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`。

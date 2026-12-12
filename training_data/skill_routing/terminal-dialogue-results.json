@@ -1,0 +1,1158 @@
+{
+  "date": "2026-12-12",
+  "dataset": "terminal-dialogue-frozen.json",
+  "dataset_sha256": "9821ac6038e364bfac2c29c2620b2fe9d64748f4eb56f3dc32b25089788a8313",
+  "holdout_prompts_sha256": "f809e7caba48189e127d1248a1583bf46fde0103e3afbcfb520d6f81f15bf043",
+  "train_prompts_sha256": "16364e174624279a0bb5ab0fe0877da87b47c6c153f62367b6c6227d3f0e9172",
+  "training": {
+    "new_contrast_pairs": 160,
+    "new_contrast_rows": 320,
+    "replay_rows": 384,
+    "train_rows": 704,
+    "dev_rows": 41,
+    "rank": 8,
+    "layers": 12,
+    "batch_size": 2,
+    "learning_rate": 2e-05,
+    "checkpoint_steps": [
+      24,
+      48
+    ],
+    "selected_step": 24,
+    "selection": "Overall development exact matches, then complete browse-vs-recruit pairs, then loss"
+  },
+  "models": {
+    "starting_gguf_sha256": "15ab8d386f3f153485867881b7bc33e3c4e451c43adb6febb45fbfd43a8e4b4c",
+    "starting_adapter_sha256": "6a92e3c95d8ca836c6365902810e32cce8198a3224f6140d2b358be9c45946b0",
+    "candidate_gguf_sha256": "4f4bd859fbeb8e8fbed0f2ea0f320799ca9737e6ec9897004c92917604cd7b0e",
+    "candidate_adapter_sha256": "71e059b688b035e8ce64fcb3f570dd8b1e1f62fb3e2b6b2ccb55acf88cd580d0",
+    "tensor_audit": {
+      "changed": 84,
+      "unchanged": 227
+    },
+    "quantization": "Q4_K_M"
+  },
+  "development": {
+    "current": {
+      "accuracy_by_category": {
+        "all": [
+          29,
+          41
+        ],
+        "browse-or-recruit": [
+          8,
+          16
+        ],
+        "replay": [
+          21,
+          25
+        ]
+      },
+      "accuracy_by_skill": {
+        "sanguo.map-recruit": [
+          2,
+          13
+        ],
+        "sanguo.recruit.free": [
+          12,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          5,
+          5
+        ]
+      },
+      "both_members_correct": {
+        "browse-or-recruit": [
+          0,
+          8
+        ]
+      },
+      "browse_only_classified_as_recruit_in_dialogue_pairs": 3,
+      "other_skill_classified_as_recruit": 3
+    },
+    "24": {
+      "accuracy_by_category": {
+        "all": [
+          32,
+          41
+        ],
+        "browse-or-recruit": [
+          12,
+          16
+        ],
+        "replay": [
+          20,
+          25
+        ]
+      },
+      "accuracy_by_skill": {
+        "sanguo.map-recruit": [
+          6,
+          13
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          4,
+          5
+        ],
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          4,
+          5
+        ]
+      },
+      "both_members_correct": {
+        "browse-or-recruit": [
+          4,
+          8
+        ]
+      },
+      "browse_only_classified_as_recruit_in_dialogue_pairs": 3,
+      "other_skill_classified_as_recruit": 6
+    },
+    "48": {
+      "accuracy_by_category": {
+        "all": [
+          31,
+          41
+        ],
+        "browse-or-recruit": [
+          12,
+          16
+        ],
+        "replay": [
+          19,
+          25
+        ]
+      },
+      "accuracy_by_skill": {
+        "sanguo.map-recruit": [
+          5,
+          13
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          3,
+          5
+        ]
+      },
+      "both_members_correct": {
+        "browse-or-recruit": [
+          4,
+          8
+        ]
+      },
+      "browse_only_classified_as_recruit_in_dialogue_pairs": 4,
+      "other_skill_classified_as_recruit": 7
+    }
+  },
+  "holdout": {
+    "current": {
+      "accuracy_by_category": {
+        "all": [
+          167,
+          200
+        ],
+        "direct": [
+          108,
+          120
+        ],
+        "browse-or-recruit": [
+          19,
+          32
+        ],
+        "reports-or-mail": [
+          22,
+          24
+        ],
+        "cardbook-or-recruit": [
+          18,
+          24
+        ]
+      },
+      "accuracy_by_skill": {
+        "sanguo.recruit-cardbook": [
+          40,
+          40
+        ],
+        "sanguo.map-recruit": [
+          18,
+          40
+        ],
+        "sanguo.recruit.free": [
+          32,
+          40
+        ],
+        "sanguo.map-reports": [
+          39,
+          40
+        ],
+        "sanguo.map-mail": [
+          38,
+          40
+        ]
+      },
+      "both_members_correct": {
+        "browse-or-recruit": [
+          3,
+          16
+        ],
+        "reports-or-mail": [
+          10,
+          12
+        ],
+        "cardbook-or-recruit": [
+          6,
+          12
+        ]
+      },
+      "browse_only_classified_as_recruit_in_dialogue_pairs": 4,
+      "other_skill_classified_as_recruit": 6
+    },
+    "tuned": {
+      "accuracy_by_category": {
+        "all": [
+          172,
+          200
+        ],
+        "direct": [
+          110,
+          120
+        ],
+        "browse-or-recruit": [
+          23,
+          32
+        ],
+        "reports-or-mail": [
+          17,
+          24
+        ],
+        "cardbook-or-recruit": [
+          22,
+          24
+        ]
+      },
+      "accuracy_by_skill": {
+        "sanguo.recruit-cardbook": [
+          40,
+          40
+        ],
+        "sanguo.map-recruit": [
+          27,
+          40
+        ],
+        "sanguo.recruit.free": [
+          37,
+          40
+        ],
+        "sanguo.map-reports": [
+          32,
+          40
+        ],
+        "sanguo.map-mail": [
+          36,
+          40
+        ]
+      },
+      "both_members_correct": {
+        "browse-or-recruit": [
+          7,
+          16
+        ],
+        "reports-or-mail": [
+          6,
+          12
+        ],
+        "cardbook-or-recruit": [
+          10,
+          12
+        ]
+      },
+      "browse_only_classified_as_recruit_in_dialogue_pairs": 5,
+      "other_skill_classified_as_recruit": 8
+    }
+  },
+  "known_browse_case": {
+    "current": {
+      "id": "terminal-53",
+      "anchor": "sanguo.reports",
+      "history": [
+        {
+          "role": "assistant",
+          "text": "\u91d1\u5e01\u6c60\u53ef\u4ee5\u62db\u52df\u3002"
+        },
+        {
+          "role": "user",
+          "text": "\u90a3\u53ea\u8fdb\u53bb\u770b\uff0c\u4e0d\u8981\u62bd"
+        }
+      ],
+      "expected": {
+        "decision": "run",
+        "skill": "sanguo.map-recruit"
+      },
+      "output": "{\"decision\":\"run\",\"skill\":\"sanguo.recruit.free\"}",
+      "predicted": {
+        "decision": "run",
+        "skill": "sanguo.recruit.free"
+      }
+    },
+    "tuned": {
+      "id": "terminal-53",
+      "anchor": "sanguo.reports",
+      "history": [
+        {
+          "role": "assistant",
+          "text": "\u91d1\u5e01\u6c60\u53ef\u4ee5\u62db\u52df\u3002"
+        },
+        {
+          "role": "user",
+          "text": "\u90a3\u53ea\u8fdb\u53bb\u770b\uff0c\u4e0d\u8981\u62bd"
+        }
+      ],
+      "expected": {
+        "decision": "run",
+        "skill": "sanguo.map-recruit"
+      },
+      "output": "{\"decision\":\"run\",\"skill\":\"sanguo.recruit.free\"}",
+      "predicted": {
+        "decision": "run",
+        "skill": "sanguo.recruit.free"
+      }
+    }
+  },
+  "delta_pp": 2.5,
+  "paired_changes": {
+    "fixed": 17,
+    "regressed": 12,
+    "both_correct": 155,
+    "neither_correct": 16
+  },
+  "predictions": {
+    "test-browse-or-recruit-00-0": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-00-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-01-0": {
+      "current": "no_match",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-01-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-02-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-02-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-03-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-browse-or-recruit-03-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-04-0": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-04-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-05-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-browse-or-recruit-05-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-06-0": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-06-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-07-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-07-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-08-0": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-08-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-09-0": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-09-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-10-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-10-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-11-0": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-11-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-12-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-12-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-13-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-13-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-14-0": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-browse-or-recruit-14-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-browse-or-recruit-15-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-browse-or-recruit-15-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-00-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-00-1": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-01-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-01-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-02-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-02-1": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-03-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-03-1": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-04-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-04-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-05-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-05-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-06-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-06-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-07-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-07-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-08-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-08-1": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-09-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-09-1": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-10-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-10-1": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-cardbook-or-recruit-11-0": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-cardbook-or-recruit-11-1": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-map-mail-00": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-01": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-02": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-03": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-04": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-05": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-06": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-07": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-08": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-09": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-10": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-11": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-12": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-mail-13": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-14": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-15": {
+      "current": "no_match",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-16": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-17": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-18": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-19": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-20": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-21": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-22": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-23": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-24": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-25": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-26": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-mail-27": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-direct-map-recruit-00": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-01": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-map-recruit-02": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-03": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-04": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-map-recruit-05": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-06": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-07": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-08": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-09": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-map-recruit-10": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-11": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-12": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-13": {
+      "current": "no_match",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-map-recruit-14": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-15": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-16": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-map-recruit-17": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-18": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-19": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-20": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-21": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-22": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-recruit-23": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-reports-00": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-01": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-02": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-03": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-reports-04": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-05": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-06": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-07": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-08": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-09": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-10": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-11": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-12": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-reports-13": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-14": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-15": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-16": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-17": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-18": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-reports-19": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-20": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-21": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-22": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-23": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-24": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-25": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-map-reports-26": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-direct-map-reports-27": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-direct-recruit-cardbook-00": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-01": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-02": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-03": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-04": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-05": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-06": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-07": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-08": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-09": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-10": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-11": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-12": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-13": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-14": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-15": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-16": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-17": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-18": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-19": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-20": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-21": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-22": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-23": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-24": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-25": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-26": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit-cardbook-27": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit-cardbook"
+    },
+    "test-direct-recruit.free-00": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-01": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-02": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-03": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-04": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-05": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-06": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-07": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-08": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-09": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-10": {
+      "current": "sanguo.recruit-cardbook",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-direct-recruit.free-11": {
+      "current": "sanguo.recruit.free",
+      "tuned": "sanguo.recruit.free"
+    },
+    "test-reports-or-mail-00-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-reports-or-mail-00-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-01-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-reports-or-mail-01-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-02-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-reports-or-mail-02-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-03-0": {
+      "current": "sanguo.map-recruit",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-reports-or-mail-03-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-04-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-reports-or-mail-04-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-05-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-reports-or-mail-05-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-reports-or-mail-06-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-reports-or-mail-06-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-07-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-reports-or-mail-07-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-08-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-reports-or-mail-08-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-09-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-reports-or-mail-09-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-reports-or-mail-10-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    },
+    "test-reports-or-mail-10-1": {
+      "current": "sanguo.map-mail",
+      "tuned": "sanguo.map-mail"
+    },
+    "test-reports-or-mail-11-0": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-recruit"
+    },
+    "test-reports-or-mail-11-1": {
+      "current": "sanguo.map-reports",
+      "tuned": "sanguo.map-reports"
+    }
+  }
+}
