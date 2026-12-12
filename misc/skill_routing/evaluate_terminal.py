@@ -1,0 +1,65 @@
+"""Score terminal skill selection from prompts exported by Android's production renderer."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import json
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+from evaluate import score
+from protocol import read_rows
+
+
+def predict(row, endpoint):
+    payload = {
+        "prompt": row["prompt"],
+        "grammar": row["grammar"],
+        "n_predict": 96,
+        "temperature": 0,
+        "samplers": ["temperature"],
+        "cache_prompt": True,
+    }
+    request = Request(endpoint + "/completion", data=json.dumps(payload).encode(),
+                      headers={"Content-Type": "application/json"})
+    with urlopen(request, timeout=120) as response:
+        result = json.load(response)
+    output = result["content"]
+    try:
+        decision = json.loads(output)
+    except ValueError:
+        decision = {"decision": "invalid"}
+    if not isinstance(decision, dict) or result.get("truncated") or result.get("stop_type") == "limit":
+        decision = {"decision": "invalid"}
+    fields = ("id", "anchor", "history", "expected")
+    return {key: row[key] for key in fields} | {"output": output, "predicted": decision}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("prompts", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--endpoint", required=True)
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[2] / "training_data/skill_routing"
+    manifest = json.loads((root / "terminal-frozen.json").read_text())
+    for name, expected in manifest["files"].items():
+        if sha256((root / name).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Frozen file changed: {name}")
+    rows = read_rows(args.prompts)
+    frozen = read_rows(root / "terminal-cases.jsonl")
+    if len(rows) != manifest["cases"]:
+        raise ValueError("Export has a different number of cases")
+    for row, case in zip(rows, frozen, strict=True):
+        if any(row.get(key) != value for key, value in case.items()):
+            raise ValueError(f"Export differs from the frozen case: {case['id']}")
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        predictions = list(pool.map(lambda row: predict(row, args.endpoint), rows))
+    with args.output.open("x") as output:
+        for row in predictions:
+            output.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print(json.dumps(score(predictions)))
+
+
+if __name__ == "__main__":
+    main()

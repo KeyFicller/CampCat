@@ -1,6 +1,6 @@
 # CampCat Android
 
-Android 11（API 30）及更新版本的 arm64 内测 APK。用户手选目标应用后，CampCat 用 `sanguo.map-reports` 从大地图打开个人战报。Android 和桌面端共用 CCAT 解释器、图定位和 OpenCV 模板匹配。
+Android 11（API 30）及更新版本的 arm64 内测 APK。用户手选目标应用后，可以通过悬浮窗发送游戏操作请求。Android 和桌面端共用 CCAT 解释器、图定位和 OpenCV 模板匹配。
 
 ## 构建内测 APK
 
@@ -40,7 +40,7 @@ cd android
   -PcampcatPackLibrary="$CAMP_CAT_PACKS"
 ```
 
-APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图脚本、模板和锚点描述放进 APK，首次运行时解压到应用私有目录。调试安装包只提供个人战报技能入口。
+APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图脚本、模板和锚点描述放进 APK，首次运行时解压到应用私有目录。
 
 不附带技能库时可以编译并运行测试。首次构建会获取 nlohmann/json v3.11.3。已有源码检出可用 `-PcampcatJsonSource=/path/to/json`。
 
@@ -48,25 +48,25 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图�
 
 下载 [Qwen3-1.7B Q4_K_M GGUF](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/blob/main/Qwen3-1.7B-Q4_K_M.gguf)，并把现有 Gradle 命令加上 `-PcampcatLocalModel=/absolute/path/Qwen3-1.7B-Q4_K_M.gguf`。构建核对 GGUF 的 SHA-256，下载固定提交 `a7a98e0fffed794396b3fbad4dcdbbc184963645` 的 llama.cpp 源码，并把 CPU 推理库和未压缩的 GGUF 放进 ARM64 APK。已有对应源码的离线构建可传 `-PcampcatLlamaSource=/absolute/path/llama.cpp`。该 APK 输出到 `app/build/local-model/outputs/apk/debug/app-debug.apk`。权重由 APK 首次运行本地推理时复制到应用私有目录，所以安装后还需要约 1.28 GB 可用空间。
 
-当前使用未微调的基础权重、Qwen3 非思考模板和 GBNF。模型只生成候选编号、澄清问题或无匹配决定，再由同一套 MCP 校验和执行。
+当前使用未微调的基础权重、Qwen3 非思考模板和 GBNF。模型可返回最终技能 ID、请求澄清或报告无匹配。
 
 ## 手机操作
 
 1. 在 Android 手机上安装内测 APK，打开 CampCat，按「打开无障碍设置」后启用 CampCat。悬浮窗复用此授权。 [Android 无障碍悬浮窗](https://developer.android.com/reference/android/view/accessibility/AccessibilityWindowInfo#TYPE_ACCESSIBILITY_OVERLAY)
-2. 将游戏停在大地图，切回 CampCat，在「目标应用」中选择该游戏。带权重的 APK 默认用「端侧 Qwen3-1.7B」选技能。若手动选择云端模型，在「云端模型设置」中填写 OpenAI 兼容 HTTPS API 地址、模型名称和密钥。
+2. 打开游戏并停在 CampCat 可以定位的页面，切回 CampCat，在「目标应用」中选择该游戏。带权重的 APK 默认用「端侧 Qwen3-1.7B」选技能。若手动选择云端模型，在「云端模型设置」中填写 OpenAI 兼容 HTTPS API 地址、模型名称和密钥。
 3. 按「打开悬浮窗并授权屏幕采集」，在 Android 提示中允许采集整个屏幕。CampCat 切到目标应用，在游戏画面上显示控制面板。可按住面板标题拖动。
-4. 在游戏大地图上，用悬浮窗发送「打开个人战报」。也可按「运行个人战报」手动运行。结果和已完成手势次数显示在窗内。按「停止」中止技能，按「关闭」停止并移除悬浮窗。
+4. 用悬浮窗发送「打开个人战报」等请求。也可按「运行个人战报」手动运行。结果和已完成手势次数显示在窗内。按「停止」中止技能，按「关闭」停止并移除悬浮窗。
 5. 离开目标应用时，悬浮窗隐藏，技能停止。返回游戏后可重新运行。关闭悬浮窗或锁屏会结束屏幕采集授权。权限失效或运行中显示方向变化也会停止技能。
 
 截图屏蔽悬浮窗和目标窗口可触控区域之外的像素。手势触及这些区域时会停止。窗口或面板位置变化会使之前的截图失效。
 
-对话和手动运行共用进程内 MCP。模型会看到当前页面的说明、已审核候选各自的单步动作和目标页说明，以及少量附近的参考路径。页面说明取自技能库的锚点文档，每条最多 80 字符。只有当前页出发且列入已审核名单的技能才有候选编号，执行前会用新帧再次确认起点。目前已审核的对话技能为打开个人战报。
+对话和手动运行共用进程内 MCP。模型读取当前页、技能图的页面说明、已审核导航边和已安装技能的用途。页面说明每条最多 48 字符。MCP 校验模型返回的最终技能 ID，CCAT 按已审核的有向边做 BFS，每走一跳用新截图确认位置。到达起点后执行最终技能，随后验证结果页面。
+
+目前对话目录包含打开个人战报、信件收件箱、招募页、武将卡图鉴和招募金币武将。「打开招募页」对应 `sanguo.map-recruit`，「招募金币武将」对应 `sanguo.recruit.free`。招募脚本在免费冷却时可花费 300 铜钱，CampCat 在导航前显示确认按钮。
 
 端侧模式下对话和推理留在设备上。云端模式发送对话、当前页面标识、候选摘要和相关技能图说明，截图和手势留在设备上。云端密钥由用户配置，保存在应用私有目录。
 
-悬浮窗在澄清时按显示顺序保存选项和技能图页面 ID。「第二个」始终按最近一次列出的选项解析。目标页协议允许模型返回对话序位或终点页面 ID，随后根据当前页的已审核单步技能查找唯一脚本。换页后失效的选项和没有唯一路径的目标会被拦住。云端模式使用目标页协议。内置基础权重仍使用其原有的选包协议。
-
-打包实验用的目标页微调权重时，传入 `-PcampcatLocalModel=/absolute/path/target-Q4_K_M.gguf` 和该文件的 `-PcampcatTargetModelSha256=<小写 SHA-256>`。后一个参数启用目标页协议并核对签入 APK 的模型文件。实验 APK 输出到 `app/build/local-model-<SHA-256 前 12 位>/outputs/apk/debug/app-debug.apk`。
+打包旧实验用的目标页微调权重时，传入 `-PcampcatLocalModel=/absolute/path/target-Q4_K_M.gguf` 和该文件的 `-PcampcatTargetModelSha256=<小写 SHA-256>`。后一个参数启用实验权重原有的目标页协议，并将其对话目录限制为个人战报。实验 APK 输出到 `app/build/local-model-<SHA-256 前 12 位>/outputs/apk/debug/app-debug.apk`。
 
 CampCat 用 Android 的 MediaProjection 采集屏幕。技能每次请求只消费一张新图，Android 交付的其他画面立即释放。一次技能执行结束后断开采集输出，同一授权下可以再次启动技能。目标区域只有一种颜色时会重试截图，持续空白时停止技能。 [Android 屏幕采集](https://developer.android.com/media/grow/media-projection)
 
@@ -79,6 +79,8 @@ MuMu 启用屏幕采集后，桌面窗口可能把游戏画面转成竖向。Cam
 2026-12-11 在同一 MuMu 环境关闭 Wi-Fi 并开启飞行模式后，从悬浮窗发送「打开个人战报」。内置 Qwen3-1.7B Q4_K_M 选中 `sanguo.map-reports`，MCP 确认进入 `sanguo.reports`，悬浮窗显示「已打开个人战报 · 手势 1 次」。本次本地推理耗时 8.5 秒，含模型加载，首次提取权重和页面校验另计。断网时游戏战报页仍显示加载动画。
 
 接入技能图说明后，使用带基础权重的新 APK 在 MuMu 的联网游戏环境复测。同一句通过悬浮窗交给端侧模型，选中 `sanguo.map-reports`，MCP 校验到达后再次显示「已打开个人战报 · 手势 1 次」。ADB 用于安装和读日志，选包、截图和手势均由 APK 内部完成。
+
+2026-12-12 在 MuMu 用端侧 Qwen3-1.7B 测通双向跨页执行。从个人战报说「打开武将卡图鉴」，经大地图和招募页进入图鉴。再从图鉴说「打开战报」，经招募页和大地图回到个人战报。两次都由悬浮窗确认完成 3 次手势。「招募金币武将」选中招募脚本并提示最多花费 300 铜钱，取消前显示 0 次手势。 [最终技能选择基线](../training_data/skill_routing/terminal-results.json)
 
 ## 开发验证
 

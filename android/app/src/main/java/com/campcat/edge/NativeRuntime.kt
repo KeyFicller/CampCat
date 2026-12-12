@@ -41,6 +41,13 @@ internal class NativeRuntime(
         )
     }
 
+    override fun navigateTo(anchor: String, allowedEdges: Set<String>): String? {
+        val reply = decode(nativeNavigate(session, pathBytes, graphBytes, templateScale,
+            anchor.toByteArray(), org.json.JSONArray(allowedEdges.toList()).toString().toByteArray()))
+        return if (reply.getBoolean("ok")) null
+        else session.failure?.description ?: reply.optString("message").ifBlank { "导航中止" }
+    }
+
     override fun runBundle(name: String): RunResult {
         val reply = decode(nativeRunBundle(session, pathBytes, graphBytes, name.toByteArray(), templateScale))
         val ok = reply.getBoolean("ok")
@@ -68,6 +75,11 @@ internal class NativeRuntime(
 
     private external fun nativeCheckAnchor(
         session: DeviceSession, library: ByteArray, graph: ByteArray, templateScale: Double, anchor: ByteArray,
+    ): ByteArray
+
+    private external fun nativeNavigate(
+        session: DeviceSession, library: ByteArray, graph: ByteArray, templateScale: Double,
+        anchor: ByteArray, edges: ByteArray,
     ): ByteArray
 
     private external fun nativeRunBundle(

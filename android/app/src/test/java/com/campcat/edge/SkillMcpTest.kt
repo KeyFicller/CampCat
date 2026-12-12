@@ -35,6 +35,37 @@ class SkillMcpTest {
         }
     }
 
+    @Test fun crossPageRunNavigatesBeforeFinalSkillAndRechecksItsStart() = runBlocking {
+        val fixture = JourneyBackend()
+        SkillMcp(fixture, listOf(reportsSkill), reviewedNavigation).connect { client ->
+            val reply = client.callTool("run_bundle", mapOf("name" to reportsSkill.name))
+            assertEquals(false, reply.isError)
+            assertEquals(listOf("goto:sanguo.map", "run:sanguo.map-reports"), fixture.calls)
+            assertFalse("sanguo.recruit-recruitresult" in fixture.edges)
+        }
+        val stalled = JourneyBackend(stalls = true)
+        SkillMcp(stalled, listOf(reportsSkill), reviewedNavigation).connect { client ->
+            assertEquals(true, client.callTool("run_bundle", mapOf("name" to reportsSkill.name)).isError)
+            assertEquals(listOf("goto:sanguo.map"), stalled.calls)
+        }
+    }
+
+    @Test fun spendingNeedsASeparateConfirmationBeforeNavigation() = runBlocking {
+        val fixture = JourneyBackend()
+        val free = reviewedSkills.single { it.name == "sanguo.recruit.free" }
+        val args = mapOf("name" to free.name, "confirmed" to "true")
+        SkillMcp(fixture, listOf(free), reviewedNavigation).connect { client ->
+            val reply = client.callTool("run_bundle", args)
+            assertEquals(free.name, reply.structuredContent!!["confirmation"]!!.jsonPrimitive.content)
+            assertTrue(fixture.calls.isEmpty())
+        }
+        SkillMcp(fixture, listOf(free), reviewedNavigation, confirmedSkill = free.name).connect { client ->
+            assertEquals(false, client.callTool("run_bundle", mapOf("name" to free.name)).isError)
+            assertEquals(true, client.callTool("run_bundle", mapOf("name" to free.name)).isError)
+            assertEquals(listOf("goto:sanguo.recruit", "run:sanguo.recruit.free"), fixture.calls)
+        }
+    }
+
     @Test fun modelOutputCannotExpandTheReviewedCandidateSet() {
         assertEquals(SkillDecision.Run(1), parseSkillDecision("""{"decision":"run","candidate":1}""", 1))
         assertNull(parseSkillDecision("""{"decision":"run","candidate":2}""", 1))
@@ -84,9 +115,40 @@ class SkillMcpTest {
 
         override fun locate() = Located(LocateKind.PAGE, reportsSkill.from)
         override fun checkAnchor(anchor: String) = stillAtStart && anchor == reportsSkill.from
+        override fun navigateTo(anchor: String, allowedEdges: Set<String>): String? = "测试没有可用路径"
         override fun runBundle(name: String): RunResult {
             runs++
             return RunResult(true, "", "", Located(LocateKind.PAGE, reportsSkill.to))
+        }
+    }
+
+    private class JourneyBackend(private val stalls: Boolean = false) : SkillBackend {
+        private var page = "sanguo.mail"
+        val calls = mutableListOf<String>()
+        var edges = emptySet<String>()
+
+        override fun describe() = """
+            {
+              "graph":"sanguo",
+              "scripts":["sanguo.map-reports","sanguo.recruit.free"],
+              "anchors":["sanguo.reports","sanguo.mail","sanguo.map","sanguo.recruit"],
+              "links":[{"name":"sanguo.map-reports","from":"sanguo.map","to":"sanguo.reports"},
+                       {"name":"sanguo.recruit.free","from":"sanguo.recruit","to":"sanguo.recruit"}]
+            }
+        """.trimIndent()
+
+        override fun locate() = Located(LocateKind.PAGE, page)
+        override fun checkAnchor(anchor: String) = page == anchor
+        override fun navigateTo(anchor: String, allowedEdges: Set<String>): String? {
+            calls += "goto:$anchor"
+            edges = allowedEdges
+            if (!stalls) page = anchor
+            return null
+        }
+        override fun runBundle(name: String): RunResult {
+            calls += "run:$name"
+            page = reviewedSkills.single { it.name == name }.to
+            return RunResult(true, "", "", locate())
         }
     }
 }

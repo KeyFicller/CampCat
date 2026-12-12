@@ -69,7 +69,8 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         if (current !== this || active != null) return false
         controls?.hide()
         projectionControls = useProjection
-        controls = SkillControls(this, target, { startRun() }, { startRun(it) }, ::stopRun, ::closeControls)
+        controls = SkillControls(this, target, { startRun() }, { startRun(it) },
+            { startRun(confirmedSkill = it) }, ::stopRun, ::closeControls)
         syncControls()
         return true
     }
@@ -102,7 +103,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         }
     }
 
-    private fun startRun(text: String? = null) {
+    private fun startRun(text: String? = null, confirmedSkill: String? = null) {
         val panel = controls ?: return
         if (!panel.attached || readForegroundWindow(panel.windowId(), whileEditing = true)?.first != panel.target) return
         if (projectionControls && ProjectionCaptureService.current == null) {
@@ -115,7 +116,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         panel.render("正在定位游戏页面…", running = true)
         worker.execute {
             val result = try {
-                if (session.awaitTarget(5_000)) runSkillRequest(applicationContext, session, history) { message ->
+                if (session.awaitTarget(5_000)) runSkillRequest(applicationContext, session, history, confirmedSkill) { message ->
                     mainExecutor.execute {
                         if (controls === panel && active === session && !session.shouldStop()) {
                             panel.render(message, running = true)
@@ -133,7 +134,8 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
                 closeSession(session)
                 if (controls === panel) {
                     if (text != null) panel.record("assistant", reply.text, reply.options)
-                    panel.render("${reply.text} · 手势 $gestures 次", running = false, optionCount = reply.options.size)
+                    panel.render("${reply.text} · 手势 $gestures 次", running = false, optionCount = reply.options.size,
+                        confirmation = reply.confirmation)
                 }
             }
         }

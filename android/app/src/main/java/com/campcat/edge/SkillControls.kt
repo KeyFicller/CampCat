@@ -25,6 +25,7 @@ internal class SkillControls(
     val target: String,
     private val onRun: () -> Unit,
     private val onSend: (String) -> Unit,
+    private val onConfirm: (String) -> Unit,
     private val onStop: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -42,6 +43,7 @@ internal class SkillControls(
         setFitInsetsIgnoringVisibility(true)
     }
     private var busy = false
+    private var confirmation: String? = null
     private var positioned = false
     var editing = false
         private set
@@ -80,9 +82,14 @@ internal class SkillControls(
         setOnClickListener {
             if (busy) onStop() else {
                 endEdit()
-                onRun()
+                confirmation?.let(onConfirm) ?: onRun()
             }
         }
+    }
+    private val cancelConfirmation = Button(context).apply {
+        text = "取消"
+        visibility = View.GONE
+        setOnClickListener { render("已取消。", false) }
     }
     private val status = TextView(context).apply {
         setTextColor(0xffdde7ec.toInt())
@@ -120,25 +127,35 @@ internal class SkillControls(
             addView(entry, LinearLayout.LayoutParams(0, dp(48), 1f))
             addView(sendButton, LinearLayout.LayoutParams(dp(66), dp(48)))
         })
-        addView(action, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(48),
-        ))
+        addView(LinearLayout(context).apply {
+            addView(action, LinearLayout.LayoutParams(0, dp(48), 1f))
+            addView(cancelConfirmation, LinearLayout.LayoutParams(dp(66), dp(48)))
+        })
         addView(status)
     }
     var attached = false
         private set
 
     init {
-        render("请在游戏大地图运行。", false)
+        render("发送请求后，CampCat 会从当前游戏页面导航。", false)
     }
 
-    fun render(message: String, running: Boolean, stopping: Boolean = false, optionCount: Int = 0) {
+    fun render(
+        message: String, running: Boolean, stopping: Boolean = false, optionCount: Int = 0,
+        confirmation: String? = null,
+    ) {
         busy = running
-        action.text = if (running) "停止" else "运行个人战报"
+        this.confirmation = confirmation.takeUnless { running }
+        action.text = when {
+            running -> "停止"
+            this.confirmation != null -> "确认执行"
+            else -> "运行个人战报"
+        }
+        cancelConfirmation.visibility = if (this.confirmation != null) View.VISIBLE else View.GONE
         action.isEnabled = !stopping
         entry.isEnabled = !running
         sendButton.isEnabled = !running
-        val visibleLines = if (optionCount == 0) 2 else optionCount + 3
+        val visibleLines = if (confirmation != null) 4 else if (optionCount == 0) 2 else optionCount + 3
         if (status.maxLines != visibleLines) {
             status.maxLines = visibleLines
             panel.post { if (attached) adjustPosition() }
@@ -155,6 +172,7 @@ internal class SkillControls(
 
     fun hide() {
         if (!attached) return
+        if (confirmation != null) render("已取消待确认的动作。", false)
         endEdit()
         manager.removeViewImmediate(panel)
         attached = false

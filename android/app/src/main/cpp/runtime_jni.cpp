@@ -10,10 +10,12 @@
 #include <jni.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <exception>
 #include <stdexcept>
 #include <string>
+#include <unordered_set>
 
 namespace {
 
@@ -120,6 +122,36 @@ Java_com_campcat_edge_NativeRuntime_nativeCheckAnchor(
                     cfg.match.circle_threshold, cfg.match.multiscale, _scale), cfg.config_home);
             const auto hit = interpreter.check_anchor(anchor, frame, [&] { return device.should_stop(); });
             return nlohmann::json{{"here", hit.here && hit.error.empty()}};
+        });
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_campcat_edge_NativeRuntime_nativeNavigate(
+    JNIEnv *_env, jobject, jobject _session, jbyteArray _library,
+    jbyteArray _graph, jdouble _scale, jbyteArray _target, jbyteArray _edges) {
+    return with_runtime(_env, _session, _library, _graph, _scale,
+        [&](auto &device, const auto &cfg, const auto &graph) {
+            using namespace campcat::ccat_lang;
+            if (!_target || !_edges)
+                throw std::invalid_argument("missing route");
+            const auto target = read_utf8(_env, _target);
+            const auto prefix = graph + ".";
+            if (!target.starts_with(prefix) || !graph_part_name(target.substr(prefix.size())))
+                throw std::invalid_argument("invalid navigation target");
+            const auto names = nlohmann::json::parse(read_utf8(_env, _edges))
+                .get<std::unordered_set<std::string>>();
+            auto loaded = load_graph(cfg.config_home, graph);
+            if (!loaded.ok)
+                return nlohmann::json{{"ok", false}, {"message", loaded.error}};
+            std::erase_if(loaded.graph.edges, [&](const graph_edge &edge) {
+                return !names.contains(edge.script);
+            });
+            CcatInterpreter interpreter(&device, &cfg, campcat::template_matcher(
+                cfg.match.box_threshold, cfg.match.circle_threshold, cfg.match.multiscale, _scale),
+                cfg.config_home);
+            const auto result = interpreter.navigate_to(loaded.graph, target.substr(prefix.size()),
+                [&device] { return device.should_stop(); }, nav_limits{.max_interrupts = 0});
+            return nlohmann::json{{"ok", result.ok}, {"message", result.message}};
         });
 }
 

@@ -1,0 +1,9 @@
+{
+  "files": {
+    "terminal-cases.jsonl": "bc955b67e03b6bfa6130dbc86c15811a0b223fdb97bc81c92e9750147f786d20",
+    "graph-sanguo.json": "4a83d5fd2f8cb77109eeda3a47ce963b9211187cdd1949acc8183aadb96d3d97"
+  },
+  "cases": 56,
+  "task": "terminal_skill_id",
+  "scope": "recorded catalog of five skill IDs in one installed skill graph"
+}

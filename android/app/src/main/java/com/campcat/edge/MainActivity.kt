@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         }
         content.addView(targets)
         content.addView(TextView(this).apply {
-            text = "在游戏大地图上打开悬浮窗，发送「打开个人战报」。"
+            text = "打开悬浮窗后，直接发送「打开战报」等请求。CampCat 会从当前页面导航。"
         })
         start = Button(this).apply {
             text = "打开悬浮窗并授权屏幕采集"

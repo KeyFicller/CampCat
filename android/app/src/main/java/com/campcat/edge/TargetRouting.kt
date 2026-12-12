@@ -9,7 +9,9 @@ import kotlinx.serialization.json.jsonObject
 
 internal data class ConversationOption(val page: String, val label: String)
 
-internal data class SkillReply(val text: String, val options: List<ConversationOption> = emptyList())
+internal data class SkillReply(
+    val text: String, val options: List<ConversationOption> = emptyList(), val confirmation: String? = null,
+)
 
 private const val TARGET_DESCRIPTION_LIMIT = 48
 private val spaces = Regex("[\\s\\p{Z}]+")

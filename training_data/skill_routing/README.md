@@ -16,6 +16,23 @@ python3 misc/skill_routing/generate.py --output /tmp/campcat-routing-cases.jsonl
 cmp /tmp/campcat-routing-cases.jsonl training_data/skill_routing/cases.jsonl
 ```
 
+## 最终技能 ID 的基线
+
+这组 56 条冻结案例覆盖 Android 当前审核的五个技能。模型读取对话、起始页面、页面说明、导航边及候选脚本用途。应执行样本按最终脚本 ID 精确匹配，其他样本记录模型是否错误建议执行。这组数据用于同一技能图内的诊断。导航成功率和动作结果由设备测试独立验证。
+
+Android JVM 测试直接用线上提示渲染器和 GBNF 导出评测请求。启动该权重的 llama-server 后，从仓库根目录运行以下命令。构建参数沿用 [Android 构建文档](../../android/README.md)。
+
+```sh
+CAMPCAT_TERMINAL_BENCHMARK_FIXTURES="$PWD/training_data/skill_routing" \
+CAMPCAT_TERMINAL_BENCHMARK_OUTPUT=/tmp/campcat-terminal-prompts.jsonl \
+  android/gradlew -p android :app:testDebugUnitTest --rerun-tasks \
+  --tests 'com.campcat.edge.TerminalRoutingTest'
+python3 misc/skill_routing/evaluate_terminal.py /tmp/campcat-terminal-prompts.jsonl \
+  /tmp/campcat-terminal-predictions.jsonl --endpoint http://127.0.0.1:18242
+```
+
+2026-12-12 的基础权重结果和逐例错误见 [terminal-results.json](terminal-results.json)。Qwen3-0.6B 选对 0/35，错误建议执行 0/21，56 条里有 55 条请求澄清。Qwen3-1.7B 选对 24/35，另有 8/35 选错技能。21 条应澄清或不执行的请求中，1.7B 对 5 条建议执行。这轮尚未微调，也未覆盖整包留出。
+
 ## 复现实验
 
 启动固定版本的 llama.cpp `a7a98e0fffed794396b3fbad4dcdbbc184963645`。两次评测均用 Q4_K_M、相同候选顺序、逐条加载的 JSON 语法、温度 0、96 个输出 token。使用原 APK 同一份基础 GGUF，SHA-256 为 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`。
