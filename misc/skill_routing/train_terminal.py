@@ -69,6 +69,64 @@ FOCUS = (
      "recruit-cardbook", "打开招募界面里的将卡收藏图鉴，看看{pool}有哪些卡。"),
 )
 POOLS = ("日常铜币池", "金币武将那档", "普通铜钱池", "低星铜币档")
+HARD_RECRUITMENT_PAIRS = (
+    ("map-recruit", "麻烦去{pool}所在的招募界面，我先看池子。",
+     "recruit.free", "麻烦去{pool}所在的招募界面，替我单抽一回。"),
+    ("map-recruit", "{pool}让我先看看界面，抽卡的按钮留给我自己点。",
+     "recruit.free", "{pool}让我先看结果，单抽的按钮你现在帮我点。"),
+    ("map-recruit", "进一下{pool}那边的招募入口，我还没有决定抽。",
+     "recruit.free", "进一下{pool}那边的招募入口，我决定现在抽一次。"),
+    ("map-recruit", "给我找{pool}，看到选池列表就停下。",
+     "recruit.free", "给我找{pool}，点单次招募一次就停下。"),
+    ("map-recruit", "{pool}我要打开它所在的选池菜单，别抽。",
+     "recruit-cardbook", "{pool}我要进招募里的武将卡册，别抽。"),
+    ("map-recruit", "给我看看{pool}是在哪个招募菜单里面。",
+     "recruit-cardbook", "给我打开武将卡的图鉴，看看{pool}相关的卡。"),
+    ("recruit-cardbook", "进招募里的卡片图鉴，我对{pool}的卡只想浏览。",
+     "recruit.free", "从{pool}实际抽一张武将卡，我现在就要抽。"),
+    ("recruit-cardbook", "我想看{pool}相关的收藏图册，别招将。",
+     "recruit.free", "我想从{pool}获得一位普通武将，替我招一回。"),
+    ("recruit.free", "在{pool}单抽一次，免费冷却时允许扣铜币。",
+     "no_match", "在{pool}单抽一次，仅限免费，扣铜币就取消。"),
+    ("recruit.free", "现在从{pool}招一次，我知道可能扣三百铜钱。",
+     "no_match", "现在从{pool}招一次会扣三百铜钱吗？先回答我。"),
+    ("map-recruit", "给我开一下{pool}所在的招募界面，今天先不抽。",
+     "no_match", "今天先不打开{pool}所在的招募界面，也先不抽。"),
+    ("recruit.free", "给{pool}来一次普通招募，允许扣铜钱。",
+     "no_match", "给{pool}来十次普通招募，允许扣铜钱。"),
+    ("recruit.free", "请现在操作，给{pool}来一发单抽。",
+     "no_match", "有人说过「给{pool}来一发单抽」，我只是在转述。"),
+    ("recruit-cardbook", "招募按钮先不点，帮我直接打开{pool}附近的武将卡收藏图鉴。",
+     "no_match", "招募按钮先不点，{pool}附近的武将卡图鉴也别开。"),
+)
+HARD_NAVIGATION_PAIRS = (
+    ("map-recruit", "先不看{object}，帮我打开抽卡池列表。",
+     "other", "先不打开抽卡池列表，帮我看{object}。"),
+    ("recruit.free", "先不看{object}，用铜钱池单招一位武将。",
+     "other", "先不做铜钱池单招，帮我打开{object}。"),
+    ("recruit-cardbook", "先放着{object}，现在打开武将收藏图册。",
+     "other", "先放着武将收藏图册，现在打开{object}。"),
+    ("other", "我提到招募只是背景，现在只打开{object}。",
+     "no_match", "我提到招募和{object}都只是背景，当前什么都不要打开。"),
+    ("other", "上次我们去了招募，这次给我进{object}。",
+     "recruit.free", "上次我们去了{object}，这次在铜钱档替我招一位武将。"),
+    ("other", "我改成只看{object}，进去就停。",
+     "map-recruit", "我改成只看选池页面，{object}先不用开。"),
+)
+HARD_NAVIGATION_TARGETS = {
+    "map-mail": ("来信总表", "游戏内的信箱列表", "玩家收件页", "系统通知收件箱", "游戏信使页面"),
+    "map-reports": ("我本人的战局报告清单", "我的攻防简报", "自己的战斗回执", "玩家个人战况列表", "战斗记录表"),
+}
+HARD_DIALOGUE_PAIRS = (
+    ("我想看看从{pool}怎么招武将。", "要打开招募主界面，还是要替你单抽一次？",
+     "map-recruit", "选第一个，你给我开到界面就成。", "recruit.free", "选第二个，帮我把单抽做了。"),
+    ("我想在招募里挑个入口。", "可以打开武将图鉴，也可以在{pool}招一回。",
+     "recruit-cardbook", "那看收藏的就好。", "recruit.free", "那招一位武将就好。"),
+    ("我想去招募里面看看。", "{pool}的位置已经确定。",
+     "map-recruit", "那帮我进去选池界面，先别点抽。", "no_match", "那就先都别点，我等会儿再说。"),
+    ("{pool}能不能免费招？", "如果免费冷却，脚本可能花三百铜钱。",
+     "recruit.free", "那就用普通池实际抽一发，三百我同意。", "no_match", "那就必须能白抽才替我点，三百我不同意。"),
+)
 DEVELOPMENT = {
     "map-reports": (
         "请替我转到战事回执清单。", "让我核对下交锋报告，打开个人那栏。",
@@ -126,35 +184,44 @@ def render(system, history):
     return text + PREFIX
 
 
-def generate(frozen, systems, grammar, focus=False):
+def generate(frozen, systems, grammar, focus=False, expanded=False):
     def normalize(request):
         return re.sub(r"[^\w]", "", request)
 
     seen = {normalize(row["history"][-1]["text"]) for row in frozen}
+    seen_contexts = set()
     rng = random.Random(3812)
     rows = []
 
-    def add(split, request, label, page=None, history=(), all_pages=False):
-        key = normalize(request)
-        if key in seen:
+    def add(split, request, label, pages=(), history=()):
+        key = tuple(normalize(message["text"]) for message in history) + (normalize(request),)
+        if key[-1] in seen:
             raise ValueError(f"Duplicate train/dev/test utterance: {request}")
-        seen.add(key)
-        pages = ANCHORS if all_pages else ((page,) if page else rng.sample(ANCHORS, 2))
+        if key in seen_contexts:
+            raise ValueError(f"Duplicate training conversation: {request}")
+        seen_contexts.add(key)
+        if not history:
+            seen.add(key[-1])
         expected = {"decision": label} if label in ("clarify", "no_match") else {
             "decision": "run", "skill": f"sanguo.{label}",
         }
         messages = [*history, {"role": "user", "text": request}]
-        for start in pages:
+        for start in pages or rng.sample(ANCHORS, 2):
             anchor = f"sanguo.{start}"
             rows.append({
                 "id": f"{split}-{len(rows) + 1:04d}", "split": split, "anchor": anchor, "history": messages,
                 "expected": expected, "prompt": render(systems[anchor], messages), "grammar": grammar,
             })
 
+    def add_pair(left, left_skill, right, right_skill, history=()):
+        pages = rng.sample(ANCHORS, 2)
+        add("hard", left, left_skill, pages, history)
+        add("hard", right, right_skill, pages, history)
+
     # Reserve the different wording families before building any training example.
     for skill, requests in DEVELOPMENT.items():
         for i, request in enumerate(requests):
-            add("dev", request, skill, ANCHORS[i])
+            add("dev", request, skill, (ANCHORS[i],))
     for skill, objects in NAVIGATION.items():
         for noun in objects:
             for template in NAVIGATION_PATTERNS:
@@ -162,8 +229,8 @@ def generate(frozen, systems, grammar, focus=False):
     for request in RECRUIT:
         add("train", request, "recruit.free")
     for left, left_skill, right, right_skill in OPPOSED:
-        add("train", left, left_skill, "map")
-        add("train", right, right_skill, "map")
+        add("train", left, left_skill, ("map",))
+        add("train", right, right_skill, ("map",))
     for topic in RECRUIT_TOPICS:
         for pattern in ("能先解释一下{topic}的规则吗？", "先不要动，{topic}等会再说。", "给我讲讲{topic}要多少资源。"):
             add("train", pattern.format(topic=topic), "no_match")
@@ -187,8 +254,23 @@ def generate(frozen, systems, grammar, focus=False):
         rows = [row for row in rows if row["split"] == "dev"] + rng.sample(replay, 164)
         for left_skill, left, right_skill, right in FOCUS:
             for pool in POOLS:
-                add("focus", left.format(pool=pool), left_skill, all_pages=True)
-                add("focus", right.format(pool=pool), right_skill, all_pages=True)
+                add("focus", left.format(pool=pool), left_skill, ANCHORS)
+                add("focus", right.format(pool=pool), right_skill, ANCHORS)
+    if expanded:
+        for left_skill, left, right_skill, right in HARD_RECRUITMENT_PAIRS:
+            for pool in POOLS:
+                add_pair(left.format(pool=pool), left_skill, right.format(pool=pool), right_skill)
+        for target, nouns in HARD_NAVIGATION_TARGETS.items():
+            labels = {"other": target}
+            for left_skill, left, right_skill, right in HARD_NAVIGATION_PAIRS:
+                for noun in nouns:
+                    add_pair(left.format(object=noun), labels.get(left_skill, left_skill),
+                             right.format(object=noun), labels.get(right_skill, right_skill))
+        for earlier, answer, left_skill, left, right_skill, right in HARD_DIALOGUE_PAIRS:
+            for pool in POOLS:
+                history = ({"role": "user", "text": earlier.format(pool=pool)},
+                           {"role": "assistant", "text": answer.format(pool=pool)})
+                add_pair(left, left_skill, right, right_skill, history)
     return rows
 
 
@@ -220,7 +302,9 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--iters", type=int, default=120)
     parser.add_argument("--checkpoint-every", type=int, default=40)
-    parser.add_argument("--focus", action="store_true", help="Add paired recruitment and collection requests")
+    recipes = parser.add_mutually_exclusive_group()
+    recipes.add_argument("--focus", action="store_true", help="Add paired recruitment and collection requests")
+    recipes.add_argument("--expanded", action="store_true", help="Add balanced hard negatives and dialogue pairs")
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--learning-rate", type=float, default=8e-5)
     args = parser.parse_args()
@@ -233,7 +317,7 @@ def main():
     from mlx_lm import load
     from mlx_lm.lora import CONFIG_DEFAULTS, train_model
 
-    rows = generate(*load_prompts(args.prompts), focus=args.focus)
+    rows = generate(*load_prompts(args.prompts), focus=args.focus, expanded=args.expanded)
     splits = {
         "train": [row for row in rows if row["split"] != "dev"],
         "dev": [row for row in rows if row["split"] == "dev"],
@@ -249,7 +333,8 @@ def main():
     model, tokenizer = load(str(args.model))
     params = SimpleNamespace(**(CONFIG_DEFAULTS | {
         "model": str(args.model), "seed": 3812, "num_layers": 12, "batch_size": 2,
-        "iters": args.iters, "val_batches": 12 if args.focus else 6, "learning_rate": args.learning_rate,
+        "iters": args.iters, "val_batches": 12 if args.focus or args.expanded else 6,
+        "learning_rate": args.learning_rate,
         "steps_per_report": 10,
         "steps_per_eval": args.checkpoint_every, "save_every": args.checkpoint_every,
         "resume_adapter_file": str(args.resume) if args.resume else None,
