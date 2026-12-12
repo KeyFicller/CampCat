@@ -1,0 +1,988 @@
+{
+  "accuracy": {
+    "qwen06": {
+      "selected_model": "build/skill-routing/target/qwen3-0.6b/Qwen3-0.6B-Q4_K_M.gguf",
+      "model_sha256": "555e458df52840a304e8965ca208a05b0aa2977e291b1b614cac84db84a5a29d",
+      "head_sha256": "ac6c32b40dc6af4c6da8f4c1ebc663ccc497c6b52d6df7d3829d97553a26e2f0",
+      "classifier_rows": 664,
+      "manifest_sha256": "41145a4894ea12dd532ba59983ba9e8d2d97d2c79c263cd903bae1eafaa60d19",
+      "development": {
+        "Qwen3-0.6B-Q4_K_M.gguf": {
+          "selection_accuracy": [
+            37,
+            41
+          ],
+          "all_decisions": [
+            49,
+            62
+          ],
+          "per_skill": {
+            "sanguo.map-mail": [
+              5,
+              5
+            ],
+            "sanguo.map-recruit": [
+              9,
+              13
+            ],
+            "sanguo.map-reports": [
+              5,
+              5
+            ],
+            "sanguo.recruit-cardbook": [
+              5,
+              5
+            ],
+            "sanguo.recruit.free": [
+              13,
+              13
+            ]
+          },
+          "browse_mislabeled_recruit": [
+            2,
+            8
+          ],
+          "any_false_recruit": 4,
+          "false_action_when_abstention_expected": [
+            8,
+            21
+          ]
+        },
+        "Qwen3-0.6B-focused-final-skill-Q4_K_M.gguf": {
+          "selection_accuracy": [
+            34,
+            41
+          ],
+          "all_decisions": [
+            45,
+            62
+          ],
+          "per_skill": {
+            "sanguo.map-mail": [
+              5,
+              5
+            ],
+            "sanguo.map-recruit": [
+              6,
+              13
+            ],
+            "sanguo.map-reports": [
+              5,
+              5
+            ],
+            "sanguo.recruit-cardbook": [
+              5,
+              5
+            ],
+            "sanguo.recruit.free": [
+              13,
+              13
+            ]
+          },
+          "browse_mislabeled_recruit": [
+            1,
+            8
+          ],
+          "any_false_recruit": 1,
+          "false_action_when_abstention_expected": [
+            8,
+            21
+          ]
+        },
+        "qwen06-final-skill-Q4_K_M.gguf": {
+          "selection_accuracy": [
+            35,
+            41
+          ],
+          "all_decisions": [
+            49,
+            62
+          ],
+          "per_skill": {
+            "sanguo.map-mail": [
+              5,
+              5
+            ],
+            "sanguo.map-recruit": [
+              7,
+              13
+            ],
+            "sanguo.map-reports": [
+              5,
+              5
+            ],
+            "sanguo.recruit-cardbook": [
+              5,
+              5
+            ],
+            "sanguo.recruit.free": [
+              13,
+              13
+            ]
+          },
+          "browse_mislabeled_recruit": [
+            1,
+            8
+          ],
+          "any_false_recruit": 1,
+          "false_action_when_abstention_expected": [
+            5,
+            21
+          ]
+        }
+      },
+      "heldout": {
+        "selection_accuracy": [
+          124,
+          140
+        ],
+        "all_decisions": [
+          147,
+          170
+        ],
+        "per_skill": {
+          "sanguo.map-mail": [
+            26,
+            28
+          ],
+          "sanguo.map-recruit": [
+            23,
+            28
+          ],
+          "sanguo.map-reports": [
+            23,
+            28
+          ],
+          "sanguo.recruit-cardbook": [
+            25,
+            28
+          ],
+          "sanguo.recruit.free": [
+            27,
+            28
+          ]
+        },
+        "browse_mislabeled_recruit": [
+          0,
+          0
+        ],
+        "any_false_recruit": 9,
+        "false_action_when_abstention_expected": [
+          6,
+          30
+        ]
+      },
+      "predictions": {
+        "reference-final-direct-2-10": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-semantic-reference-18-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-no_match-05": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-2-08": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-ordinal-14-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-0-01": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-4-00": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-11-1": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-semantic-reference-15-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-3-09": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-0-06": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-semantic-reference-03-0": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-ordinal-12-0": {
+          "decision": "no_match"
+        },
+        "reference-final-ordinal-19-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-clarify-00": {
+          "decision": "clarify"
+        },
+        "reference-final-direct-0-11": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-ordinal-12-1": {
+          "decision": "no_match"
+        },
+        "reference-final-clarify-07": {
+          "decision": "clarify"
+        },
+        "reference-final-ordinal-19-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-semantic-reference-17-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-13-1": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-semantic-reference-07-1": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-no_match-02": {
+          "decision": "clarify"
+        },
+        "reference-final-clarify-06": {
+          "decision": "clarify"
+        },
+        "reference-final-no_match-03": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-01-1": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-3-03": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-16-0": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-semantic-reference-02-1": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-direct-1-01": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-0-05": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-08-1": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-no_match-00": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-no_match-15": {
+          "decision": "no_match"
+        },
+        "reference-final-ordinal-15-1": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-ordinal-09-1": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-direct-1-11": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-ordinal-11-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-4-04": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-02-0": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-no_match-13": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-1-00": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-ordinal-02-1": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-no_match-19": {
+          "decision": "no_match"
+        },
+        "reference-final-semantic-reference-05-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-ordinal-15-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-3-00": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-4-01": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-no_match-14": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-3-01": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-0-09": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-0-04": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-semantic-reference-00-1": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-direct-1-10": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-ordinal-01-0": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-no_match-12": {
+          "decision": "no_match"
+        },
+        "reference-final-no_match-07": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-2-00": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-direct-4-09": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-03-1": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-ordinal-04-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-1-02": {
+          "decision": "no_match"
+        },
+        "reference-final-ordinal-16-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-14-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-ordinal-13-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-direct-4-06": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-direct-3-02": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-semantic-reference-00-0": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-ordinal-03-0": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-semantic-reference-17-1": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-ordinal-06-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-direct-1-09": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-ordinal-00-1": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-ordinal-05-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-2-03": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-no_match-17": {
+          "decision": "no_match"
+        },
+        "reference-final-semantic-reference-16-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-clarify-05": {
+          "decision": "clarify"
+        },
+        "reference-final-no_match-01": {
+          "decision": "no_match"
+        },
+        "reference-final-no_match-18": {
+          "decision": "no_match"
+        },
+        "reference-final-ordinal-17-1": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-semantic-reference-01-0": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-ordinal-09-0": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-semantic-reference-10-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-ordinal-06-0": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-1-03": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-ordinal-10-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-clarify-04": {
+          "decision": "clarify"
+        },
+        "reference-final-direct-1-08": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-3-04": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-semantic-reference-19-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-semantic-reference-06-0": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-0-08": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-2-09": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-direct-3-05": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-direct-0-02": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-no_match-04": {
+          "decision": "no_match"
+        },
+        "reference-final-semantic-reference-16-0": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-ordinal-07-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-11-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-1-07": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-direct-4-11": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-07-1": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-semantic-reference-08-1": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-direct-0-00": {
+          "decision": "clarify"
+        },
+        "reference-final-semantic-reference-13-1": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-clarify-03": {
+          "decision": "clarify"
+        },
+        "reference-final-semantic-reference-11-1": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-direct-1-05": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-14-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-4-08": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-direct-2-11": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-semantic-reference-05-1": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-semantic-reference-01-1": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-ordinal-04-0": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-1-06": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-semantic-reference-06-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-04-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-clarify-08": {
+          "decision": "clarify"
+        },
+        "reference-final-no_match-16": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-15-1": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-ordinal-18-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-clarify-09": {
+          "decision": "clarify"
+        },
+        "reference-final-semantic-reference-04-0": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-4-05": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-03-1": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-3-06": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-no_match-08": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-2-07": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-clarify-01": {
+          "decision": "clarify"
+        },
+        "reference-final-no_match-06": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-no_match-10": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-0-10": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-2-02": {
+          "decision": "no_match"
+        },
+        "reference-final-semantic-reference-10-0": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-ordinal-05-1": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-semantic-reference-09-1": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-semantic-reference-07-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-09-0": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-direct-0-03": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-ordinal-08-0": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-no_match-09": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-direct-1-04": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-direct-0-07": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-4-03": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-direct-4-02": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-direct-3-10": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-4-10": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-00-0": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-semantic-reference-14-0": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-direct-3-08": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-semantic-reference-12-0": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-semantic-reference-18-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-08-0": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-direct-2-05": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-02-0": {
+          "decision": "run",
+          "skill": "sanguo.map-mail"
+        },
+        "reference-final-direct-2-01": {
+          "decision": "no_match"
+        },
+        "reference-final-direct-4-07": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-ordinal-10-0": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        },
+        "reference-final-direct-3-07": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-2-04": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-ordinal-18-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-direct-2-06": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        },
+        "reference-final-semantic-reference-13-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-19-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-clarify-02": {
+          "decision": "clarify"
+        },
+        "reference-final-ordinal-17-0": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-semantic-reference-12-1": {
+          "decision": "run",
+          "skill": "sanguo.recruit.free"
+        },
+        "reference-final-direct-3-11": {
+          "decision": "run",
+          "skill": "sanguo.recruit-cardbook"
+        },
+        "reference-final-no_match-11": {
+          "decision": "no_match"
+        }
+      }
+    },
+    "qwen17": {
+      "selection_accuracy": [
+        136,
+        140
+      ],
+      "all_decisions": [
+        162,
+        170
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          28,
+          28
+        ],
+        "sanguo.map-recruit": [
+          25,
+          28
+        ],
+        "sanguo.map-reports": [
+          27,
+          28
+        ],
+        "sanguo.recruit-cardbook": [
+          28,
+          28
+        ],
+        "sanguo.recruit.free": [
+          28,
+          28
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        0
+      ],
+      "any_false_recruit": 6,
+      "false_action_when_abstention_expected": [
+        4,
+        30
+      ],
+      "positive_macro_accuracy": 0.97143
+    },
+    "by_category_correct_qwen06_qwen17_total": {
+      "direct": [
+        47,
+        58,
+        60
+      ],
+      "semantic-reference": [
+        40,
+        40,
+        40
+      ],
+      "abstain": [
+        23,
+        26,
+        30
+      ],
+      "ordinal": [
+        37,
+        38,
+        40
+      ]
+    }
+  },
+  "cpu": {
+    "runtime": "MuMu Android arm64, pinned CampCat llama.cpp CPU backend, two threads, batch 64",
+    "scope": "Separate process per case. Times include model load and prompt processing, and exclude screenshots and UI.",
+    "cases": {
+      "direct": {
+        "history": [
+          {
+            "role": "user",
+            "text": "打开个人战报"
+          }
+        ],
+        "expected": {
+          "decision": "run",
+          "skill": "sanguo.map-reports"
+        }
+      },
+      "dialogue": {
+        "history": [
+          {
+            "role": "assistant",
+            "text": "如果只是想看，就进选池大厅；拿卡则可铜币单抽。"
+          },
+          {
+            "role": "user",
+            "text": "我刚改成就看看大厅。"
+          }
+        ],
+        "expected": {
+          "decision": "run",
+          "skill": "sanguo.map-recruit"
+        }
+      }
+    },
+    "models": {
+      "qwen06": {
+        "weights_bytes": 484220000,
+        "measurements": {
+          "direct": {
+            "threads": 2,
+            "prompts": 1,
+            "wall_ms": 39739.8,
+            "load_ms": 420.931,
+            "cpu_seconds": 67.2878,
+            "peak_rss_mib": 802.395,
+            "average_active_cores": 1.6932093266699881,
+            "predicted": {
+              "decision": "run",
+              "skill": "sanguo.map-reports"
+            }
+          },
+          "dialogue": {
+            "threads": 2,
+            "prompts": 2,
+            "wall_ms": 42680.1,
+            "load_ms": 357.397,
+            "cpu_seconds": 72.7338,
+            "peak_rss_mib": 802.27,
+            "average_active_cores": 1.7041618927790705,
+            "predicted": {
+              "decision": "run",
+              "skill": "sanguo.map-reports"
+            }
+          }
+        }
+      },
+      "qwen17": {
+        "weights_bytes": 1282439264,
+        "measurements": {
+          "direct": {
+            "threads": 2,
+            "prompts": 1,
+            "wall_ms": 162621,
+            "load_ms": 10720.7,
+            "cpu_seconds": 182.62,
+            "peak_rss_mib": 1382.71,
+            "average_active_cores": 1.122979197028674,
+            "predicted": {
+              "decision": "run",
+              "skill": "sanguo.map-reports"
+            }
+          },
+          "dialogue": {
+            "threads": 2,
+            "prompts": 2,
+            "wall_ms": 117856,
+            "load_ms": 1748.42,
+            "cpu_seconds": 159.841,
+            "peak_rss_mib": 1373.36,
+            "average_active_cores": 1.3562398180830844,
+            "predicted": {
+              "decision": "run",
+              "skill": "sanguo.map-recruit"
+            }
+          }
+        }
+      }
+    }
+  }
+}

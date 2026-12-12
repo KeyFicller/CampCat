@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <sys/resource.h>
+#include <thread>
 #include <vector>
 
 static std::vector<llama_token> tokenize(const llama_vocab * vocab, const std::string & text) {
@@ -20,20 +23,36 @@ static std::vector<llama_token> tokenize(const llama_vocab * vocab, const std::s
     return tokens;
 }
 
-static int execute(const char * model_path, const char * input_path, const char * output_path) {
+static double milliseconds(std::chrono::steady_clock::duration duration) {
+    return std::chrono::duration<double, std::milli>(duration).count();
+}
+
+static double cpu_seconds(const timeval & time) {
+    return static_cast<double>(time.tv_sec) + static_cast<double>(time.tv_usec) / 1e6;
+}
+
+static int execute(const char * model_path, const char * input_path, const char * output_path, bool cpu_only) {
+    using std::chrono::steady_clock;
+    const auto start = steady_clock::now();
+    if (cpu_only) {
+        llama_backend_init();
+    }
     auto model_params = llama_model_default_params();
-    model_params.n_gpu_layers = 99;
+    model_params.n_gpu_layers = cpu_only ? 0 : 99;
+    if (cpu_only) {
+        model_params.use_mmap = true;
+        model_params.use_extra_bufts = false;
+    }
     std::unique_ptr<llama_model, decltype(&llama_model_free)> model(
         llama_model_load_from_file(model_path, model_params), llama_model_free);
     if (!model) {
         throw std::runtime_error("Model load failed");
     }
+    const auto loaded = steady_clock::now();
     auto params = llama_context_default_params();
     params.n_ctx = 2048;
-    params.n_batch = 512;
-    params.n_ubatch = 512;
-    params.n_threads = 4;
-    params.n_threads_batch = 4;
+    params.n_batch = params.n_ubatch = cpu_only ? 64 : 512;
+    params.n_threads = params.n_threads_batch = cpu_only ? std::clamp(std::thread::hardware_concurrency(), 1u, 4u) : 4;
     params.embeddings = true;
     params.pooling_type = LLAMA_POOLING_TYPE_NONE;
     std::unique_ptr<llama_context, decltype(&llama_free)> ctx(
@@ -113,16 +132,34 @@ static int execute(const char * model_path, const char * input_path, const char 
     }
     llama_batch_free(batch);
     std::cerr << "Extracted " << rows << " total rows (" << dim << " dimensions each)\n";
+    if (cpu_only) {
+        rusage usage{};
+        if (getrusage(RUSAGE_SELF, &usage) != 0) {
+            throw std::runtime_error("Cannot read CPU usage");
+        }
+        const auto peak_rss = usage.ru_maxrss;
+#if defined(__APPLE__)
+        const double peak_rss_mib = peak_rss / (1024.0 * 1024.0);
+#else
+        const double peak_rss_mib = peak_rss / 1024.0;
+#endif
+        std::cout << "{\"threads\":" << params.n_threads
+                  << ",\"prompts\":" << rows
+                  << ",\"wall_ms\":" << milliseconds(steady_clock::now() - start)
+                  << ",\"load_ms\":" << milliseconds(loaded - start)
+                  << ",\"cpu_seconds\":" << cpu_seconds(usage.ru_utime) + cpu_seconds(usage.ru_stime)
+                  << ",\"peak_rss_mib\":" << peak_rss_mib << "}\n";
+    }
     return out ? 0 : 1;
 }
 
 int main(int argc, char ** argv) {
-    if (argc != 4) {
-        std::cerr << "Usage: hidden MODEL PROMPTS.bin FEATURES.bin\n";
+    if (argc != 4 && !(argc == 5 && std::string(argv[4]) == "--cpu")) {
+        std::cerr << "Usage: hidden MODEL PROMPTS.bin FEATURES.bin [--cpu]\n";
         return 2;
     }
     try {
-        return execute(argv[1], argv[2], argv[3]);
+        return execute(argv[1], argv[2], argv[3], argc == 5);
     } catch (const std::exception & e) {
         std::cerr << e.what() << '\n';
         return 1;
