@@ -76,6 +76,18 @@ python3 misc/skill_routing/evaluate_terminal.py /tmp/campcat-dialogue-data/heldo
 
 开发集选中第 24 步。在同一新留出集上，未微调的 1.7B 选对 99/200，上一版微调模型选对 167/200，加训版选对 172/200。相对未微调权重累计提升 36.50 个百分点，本轮加训额外提升 2.50 个百分点。招募对照中两句均选对的组数从上一版的 3/16 增至 7/16。只浏览请求被错选为实际招募的次数由 4/16 增至 5/16，旧错例「那只进去看，不要抽」在两版微调模型都错选为实际招募。完整对照见 [terminal-dialogue-results.json](terminal-dialogue-results.json)。
 
+### 思考模式对照
+
+同一加训后的 1.7B Q4_K_M 权重和 200 条冻结样本有三种评测配置。非思考配置预填空思考段。标准思考配置按 Qwen3 模板保留助手起始标记，让模型自行开始思考。带提示的配置在思考段开头加入一句判断提醒。两种思考配置先生成最多 128 个 token，再使用同一 JSON 语法生成最终技能决定。模型直接结束或输出决定时，重新使用非思考提示完成受约束解码。评测只保存最终决定、思考生成状态和计时。
+
+```sh
+python3 misc/skill_routing/evaluate_terminal_thinking.py /tmp/campcat-dialogue-data/heldout.jsonl \
+  /tmp/campcat-dialogue-thinking.json --endpoint http://127.0.0.1:18242 \
+  --manifest training_data/skill_routing/terminal-dialogue-frozen.json --workers 8 --thinking-tokens 128
+```
+
+非思考配置选对 172/200。标准思考配置在 200 条样本中均未自行生成思考，回退后逐条预测与非思考配置一致。带判断提示的配置在 200 条均生成思考，其中 65 条达到 128 token 上限，最终选对 165/200。「那只进去看，不要抽」改选为打开招募页。新留出集的 16 条只浏览对照中，三种配置都误选实际招募 5 次。逐条对照见 [terminal-dialogue-thinking-results.json](terminal-dialogue-thinking-results.json)。
+
 ## 复现实验
 
 启动固定版本的 llama.cpp `a7a98e0fffed794396b3fbad4dcdbbc184963645`。两次评测均用 Q4_K_M、相同候选顺序、逐条加载的 JSON 语法、温度 0、96 个输出 token。使用原 APK 同一份基础 GGUF，SHA-256 为 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`。

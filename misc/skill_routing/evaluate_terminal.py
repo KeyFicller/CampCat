@@ -13,7 +13,14 @@ from protocol import read_rows
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[2] / "training_data/skill_routing/terminal-frozen.json"
 
 
-def predict(row, endpoint):
+def complete(endpoint, payload):
+    request = Request(endpoint + "/completion", data=json.dumps(payload).encode(),
+                      headers={"Content-Type": "application/json"})
+    with urlopen(request, timeout=120) as response:
+        return json.load(response)
+
+
+def predict(row, endpoint, slot=None):
     payload = {
         "prompt": row["prompt"],
         "grammar": row["grammar"],
@@ -22,10 +29,9 @@ def predict(row, endpoint):
         "samplers": ["temperature"],
         "cache_prompt": True,
     }
-    request = Request(endpoint + "/completion", data=json.dumps(payload).encode(),
-                      headers={"Content-Type": "application/json"})
-    with urlopen(request, timeout=120) as response:
-        result = json.load(response)
+    if slot is not None:
+        payload["id_slot"] = slot
+    result = complete(endpoint, payload)
     output = result["content"]
     try:
         decision = json.loads(output)
