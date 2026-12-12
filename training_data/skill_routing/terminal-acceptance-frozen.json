@@ -1,0 +1,12 @@
+{
+  "cases_file": "terminal-acceptance-cases.jsonl",
+  "cases": 200,
+  "actionable": 160,
+  "no_action": 40,
+  "files": {
+    "terminal-acceptance-cases.jsonl": "4f7c8e5d24cd97c986204419aa02a720a3f09230b2fb3dc1c732b1c537f0d3bf",
+    "graph-sanguo.json": "4a83d5fd2f8cb77109eeda3a47ce963b9211187cdd1949acc8183aadb96d3d97"
+  },
+  "rendered_prompts_sha256": "35f5f55880a8b182bd5c548ef9a9dedfcd35615004f811ca837b19fa8c6d773f",
+  "source_prompt_sha256": "e31b34666eb5432eea1c3ae686b8662e131ec84b8a493e0e3bff73e26dc243f6"
+}
