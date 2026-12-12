@@ -139,9 +139,11 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
                 ProjectionCaptureService.current?.cancelCapture()
                 closeSession(session)
                 if (controls === panel) {
-                    if (text != null) panel.record("assistant", reply.text, reply.options)
-                    panel.render("${reply.text} · 手势 $gestures 次", running = false, optionCount = reply.options.size,
-                        confirmation = reply.confirmation)
+                    if (text != null) {
+                        panel.record("assistant", reply.text, reply.options, needsConfirmation = reply.confirmation != null)
+                    }
+                    panel.render(if (text == null) reply.text else "", running = false,
+                        confirmation = reply.confirmation, gestureCount = gestures)
                 }
             }
         }

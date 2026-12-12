@@ -11,6 +11,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -20,6 +21,7 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -234,9 +236,9 @@ class AndroidDeviceTest {
         }
         val session = checkNotNull(opened)
         try {
-            assertNotNull("Controls should appear on the fixture", awaitControl(automation, "运行个人战报"))
+            assertNotNull("Controls should appear on the fixture", awaitControl(automation, "打开战报"))
             automation.waitForIdle(500, 8_000)
-            val runButton = checkNotNull(awaitControl(automation, "运行个人战报"))
+            val runButton = checkNotNull(awaitControl(automation, "打开战报"))
             val ready = session.awaitTarget(8_000)
             assertTrue(session.failure.toString(), ready)
             val before = awaitColor(session, DeviceFixtureActivity.BEFORE)
@@ -276,14 +278,10 @@ class AndroidDeviceTest {
             instrumentation.runOnMainSync { service.closeSession(session) }
 
             testContext.startActivity(fixture)
-            val originalRun = checkNotNull(awaitControl(automation, "运行个人战报"))
+            val originalRun = checkNotNull(awaitControl(automation, "打开战报"))
             val title = checkNotNull(awaitControl(automation, "CampCat"))
             dragUp(automation, title)
-            val run = checkNotNull(awaitControl(automation, "运行个人战报", originalRun))
-            tap(automation, run)
-            val stop = checkNotNull(awaitControl(automation, "停止"))
-            tap(automation, stop)
-            assertNotNull(awaitControl(automation, "已停止 · 手势 0 次"))
+            assertNotNull(awaitControl(automation, "打开战报", originalRun))
 
             val close = checkNotNull(awaitControl(automation, "关闭"))
             tap(automation, close)
@@ -296,19 +294,99 @@ class AndroidDeviceTest {
         }
     }
 
+    @Test fun compactOverlayCanCollapseSendStopAndConfirm() {
+        val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        automation.serviceInfo = automation.serviceInfo.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        val required = InstrumentationRegistry.getArguments().getString("campcatRequireAccessibility") == "true"
+        val current = waitForService(if (required) 12_000 else 3_000)
+        if (!required) assumeNotNull(current)
+        val service = checkNotNull(current) { "Enable CampCat accessibility service on the test device" }
+        val testContext = instrumentation.context
+        val fixture = Intent().setComponent(ComponentName(testContext.packageName, DeviceFixtureActivity::class.java.name))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        testContext.startActivity(fixture)
+        lateinit var panel: SkillControls
+        val sent = java.util.concurrent.atomic.AtomicReference<String>()
+        val confirmed = java.util.concurrent.atomic.AtomicReference<String>()
+        instrumentation.runOnMainSync {
+            panel = SkillControls(service, testContext.packageName, {}, { text ->
+                sent.set(text)
+                panel.record("user", text)
+                panel.render("正在选择技能…", running = true)
+            }, { confirmed.set(it) }, {
+                panel.record("assistant", "已停止。")
+                panel.render("", running = false)
+            }, { panel.hide() })
+            panel.show()
+        }
+        try {
+            tapControl(automation, "收起悬浮窗")
+            assertNotNull(awaitControl(automation, "展开悬浮窗"))
+            assertNull(findControl(automation, "打开战报"))
+            tapControl(automation, "展开悬浮窗")
+            assertNotNull(awaitControl(automation, "收起悬浮窗"))
+            tapControl(automation, "输入请求")
+            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("input text open_reports")).use {
+                it.readBytes()
+            }
+            tapControl(automation, "发送")
+            assertNotNull(awaitControl(automation, "正在选择技能…"))
+            assertEquals("open_reports", sent.get())
+            assertNull(findControl(automation, "收起悬浮窗"))
+            tapControl(automation, "停止")
+            assertNotNull(awaitControl(automation, "已停止。"))
+            tapControl(automation, "收起悬浮窗")
+            tapControl(automation, "展开悬浮窗")
+            assertNotNull(awaitControl(automation, "已停止。"))
+            instrumentation.runOnMainSync {
+                assertEquals(listOf("open_reports", "已停止。"), panel.history().map { it.text })
+            }
+
+            instrumentation.runOnMainSync {
+                panel.render("若免费冷却，将消耗 300 铜钱。", running = false, confirmation = "sanguo.recruit.free")
+            }
+            assertNotNull(awaitControl(automation, "若免费冷却，将消耗 300 铜钱。"))
+            tapControl(automation, "取消")
+            assertNull(confirmed.get())
+            assertNotNull(awaitControl(automation, "已取消。"))
+            instrumentation.runOnMainSync {
+                panel.render("若免费冷却，将消耗 300 铜钱。", running = false, confirmation = "sanguo.recruit.free")
+            }
+            tapControl(automation, "确认执行")
+            assertEquals("sanguo.recruit.free", confirmed.get())
+        } finally {
+            instrumentation.runOnMainSync { panel.hide() }
+        }
+    }
+
+    private fun tapControl(automation: UiAutomation, label: String) {
+        assertNotNull(label, awaitControl(automation, label))
+        automation.waitForIdle(200, 5_000)
+        tap(automation, checkNotNull(awaitControl(automation, label)) { "Control $label is no longer visible" })
+    }
+
+    private fun findControl(automation: UiAutomation, label: String): Rect? {
+        fun find(node: AccessibilityNodeInfo): Rect? {
+            if (!node.isVisibleToUser) return null
+            val labels = listOf(node.text, node.contentDescription, node.hintText)
+            if (node.isEnabled && labels.any { it?.toString() == label }) {
+                return Rect().also(node::getBoundsInScreen)
+            }
+            for (i in 0 until node.childCount) node.getChild(i)?.let(::find)?.let { return it }
+            return null
+        }
+        return automation.windows.asSequence()
+            .filter { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+            .mapNotNull { it.root }.mapNotNull(::find).firstOrNull()
+    }
+
     private fun awaitControl(automation: UiAutomation, label: String, before: Rect? = null): Rect? {
         val deadline = SystemClock.uptimeMillis() + 8_000
         while (SystemClock.uptimeMillis() < deadline) {
-            val node = automation.windows.asSequence()
-                .filter { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
-                .mapNotNull { it.root }
-                .flatMap { it.findAccessibilityNodeInfosByText(label).asSequence() }
-                .firstOrNull { it.text?.toString() == label && it.isVisibleToUser && it.isEnabled }
-            if (node != null) {
-                val bounds = Rect()
-                node.getBoundsInScreen(bounds)
-                if (bounds != before) return bounds
-            }
+            val bounds = findControl(automation, label)
+            if (bounds != null && bounds != before) return bounds
             SystemClock.sleep(30)
         }
         return null
