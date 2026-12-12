@@ -74,7 +74,7 @@ python3 misc/skill_routing/evaluate_terminal.py /tmp/campcat-dialogue-data/heldo
   --manifest training_data/skill_routing/terminal-dialogue-frozen.json --selection-only
 ```
 
-开发集选中第 24 步。在同一新留出集上，上一版 1.7B 选对 167/200，加训版选对 172/200，提升 2.50 个百分点。招募对照中两句均选对的组数从 3/16 增至 7/16。只浏览请求被错选为实际招募的次数由 4/16 增至 5/16，旧错例「那只进去看，不要抽」在两版都错选为实际招募。完整对照见 [terminal-dialogue-results.json](terminal-dialogue-results.json)。
+开发集选中第 24 步。在同一新留出集上，未微调的 1.7B 选对 99/200，上一版微调模型选对 167/200，加训版选对 172/200。相对未微调权重累计提升 36.50 个百分点，本轮加训额外提升 2.50 个百分点。招募对照中两句均选对的组数从上一版的 3/16 增至 7/16。只浏览请求被错选为实际招募的次数由 4/16 增至 5/16，旧错例「那只进去看，不要抽」在两版微调模型都错选为实际招募。完整对照见 [terminal-dialogue-results.json](terminal-dialogue-results.json)。
 
 ## 复现实验
 
