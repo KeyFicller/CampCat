@@ -245,3 +245,28 @@ python3 misc/skill_routing/evaluate_terminal_reward.py reward-data/fresh-source.
 仅补充规则和七个短例子，旧留出选对增至 185/200（92.50%，+6.50 个百分点），新留出增至 89/100（89.00%，+11.00 个百分点）。新留出的误执行建议为 22/25。「只看」误选实际招募在旧留出由 5/16 降至 1/16，新留出由 5/10 降至 2/10。
 
 相同原 JSON 提示下，第 48 步的奖励版经开发集选中。在两套留出分别选对 151/200 和 71/100，较原候选下降 10.50 和 7.00 个百分点。新留出的误执行建议降至 14/25。旧留出的邮件和战报分别由 36/40、32/40 降至 14/40、24/40。开发集中奖励版加入短例子的选包由 36/41 降到 35/41，按开发集排序未将组合送入留出评测。
+
+## 95% 选包验收
+
+本轮只评估最终技能选择，图说明、当前页、候选技能和对话仍进入 Qwen3-1.7B Q4_K_M。关闭思考，冻结模型权重。用 664 条训练请求拟合七分类线性头，类别为五个技能 ID、澄清和无匹配。分类头读取当前用户末尾和空思考前缀末尾的两个隐藏状态，按类别反频率加权拟合。训练和评估都从同一量化文件提取特征。开发集选择了两个隐藏状态拼接的线性头与 0.4 正则系数。
+
+单独训练分类头在 62 条开发集的明确请求选对 41/41，应停下时推荐执行 3/21。新建的第一份 [200 条验收集](terminal-acceptance-frozen.json) 上，模型选对 136/160，其中直接请求 100/100，多轮请求 36/60。已验证场景说明了为什么需要单独衡量跨轮指代。
+
+参考方案从助手上轮选项中还原明确的序号指代或用户直接引用的目标。它再把技能选择交给同一个线性头。明确要求停在页面的请求只在页面类技能间选择。原有执行脚本和导航过程不参与评分。另冻结一份 [170 条跨轮回归集](terminal-reference-frozen.json) 检查这些输入变换，再冻结 [最终 170 条留出](terminal-reference-final-frozen.json) 评估锁定后的方案。最终留出包含 60 条直接请求、40 条序号指代、40 条明确引用目标以及 30 条应澄清或不选的请求。
+
+```sh
+clang++ -std=c++17 -O2 -I /path/to/llama.cpp/include -I /path/to/llama.cpp/ggml/include \
+  -L /path/to/llama-build/bin -Wl,-rpath,/path/to/llama-build/bin -lllama \
+  misc/skill_routing/extract_terminal_features.cpp -o extract-terminal-features
+python misc/skill_routing/terminal_acceptance_head.py --model /path/to/dialogue-Q4_K_M.gguf \
+  --extractor ./extract-terminal-features train --prompts /path/to/APK-prompts.jsonl \
+  --data /path/to/train-choice.jsonl --output skill-head.npz
+python misc/skill_routing/terminal_acceptance_head.py --model /path/to/dialogue-Q4_K_M.gguf \
+  --extractor ./extract-terminal-features score --head skill-head.npz --resolve-references \
+  --data /path/to/final-prompts.jsonl --manifest training_data/skill_routing/terminal-reference-final-frozen.json \
+  --output final-predictions.jsonl
+```
+
+分类头的开发和留出对照见 [terminal-acceptance-head-results.json](terminal-acceptance-head-results.json)。最终方案结果及逐条预测见 [terminal-reference-results.json](terminal-reference-results.json)。在锁定后首次运行的最终留出上，明确技能选对 136/140（97.14%），所有判断合计 162/170（95.29%）。直接请求为 58/60，序号指代为 38/40，明确引用目标为 40/40。30 条应澄清或不选的请求中 4 条给出了执行建议。
+
+四组已查看过的回归数据分别是 198/200（99.00%）、97/100（97.00%）、158/160（98.75%）、139/140（99.29%）。原 200 条上短例子基线为 185/200，最终流程额外选对 13 条。分类头可将岭回归系数等价折叠为约 129 KiB 的线性权重文件，已核对折叠前后在 525 条样本上的决策完全一致。

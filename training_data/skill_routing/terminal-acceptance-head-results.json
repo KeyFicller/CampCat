@@ -1,0 +1,2819 @@
+{
+  "chosen": "head",
+  "development": {
+    "example-json": {
+      "selection_accuracy": [
+        37,
+        41
+      ],
+      "all_decisions": [
+        39,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          9,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          5,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        1,
+        8
+      ],
+      "any_false_recruit": 8,
+      "false_action_when_abstention_expected": [
+        19,
+        21
+      ],
+      "positive_macro_accuracy": 0.93846
+    },
+    "catalog": {
+      "selection_accuracy": [
+        38,
+        41
+      ],
+      "all_decisions": [
+        40,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          11,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          4,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        8
+      ],
+      "any_false_recruit": 8,
+      "false_action_when_abstention_expected": [
+        19,
+        21
+      ],
+      "positive_macro_accuracy": 0.92923
+    },
+    "demos": {
+      "selection_accuracy": [
+        38,
+        41
+      ],
+      "all_decisions": [
+        40,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          11,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          4,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        1,
+        8
+      ],
+      "any_false_recruit": 7,
+      "false_action_when_abstention_expected": [
+        19,
+        21
+      ],
+      "positive_macro_accuracy": 0.92923
+    },
+    "catalog-demos": {
+      "selection_accuracy": [
+        40,
+        41
+      ],
+      "all_decisions": [
+        43,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          4,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        8
+      ],
+      "any_false_recruit": 5,
+      "false_action_when_abstention_expected": [
+        18,
+        21
+      ],
+      "positive_macro_accuracy": 0.96
+    },
+    "catalog-demos-text": {
+      "selection_accuracy": [
+        40,
+        41
+      ],
+      "all_decisions": [
+        42,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          4,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        8
+      ],
+      "any_false_recruit": 6,
+      "false_action_when_abstention_expected": [
+        19,
+        21
+      ],
+      "positive_macro_accuracy": 0.96
+    },
+    "head": {
+      "selection_accuracy": [
+        41,
+        41
+      ],
+      "all_decisions": [
+        54,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          5,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        8
+      ],
+      "any_false_recruit": 0,
+      "false_action_when_abstention_expected": [
+        3,
+        21
+      ],
+      "positive_macro_accuracy": 1.0
+    },
+    "prompt_majority": {
+      "selection_accuracy": [
+        40,
+        41
+      ],
+      "all_decisions": [
+        42,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          4,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        8
+      ],
+      "any_false_recruit": 6,
+      "false_action_when_abstention_expected": [
+        19,
+        21
+      ],
+      "positive_macro_accuracy": 0.96
+    },
+    "confident_head": {
+      "selection_accuracy": [
+        40,
+        41
+      ],
+      "all_decisions": [
+        45,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          4,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        8
+      ],
+      "any_false_recruit": 6,
+      "false_action_when_abstention_expected": [
+        15,
+        21
+      ],
+      "positive_macro_accuracy": 0.96
+    },
+    "head_abstention": {
+      "selection_accuracy": [
+        40,
+        41
+      ],
+      "all_decisions": [
+        45,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          4,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        8
+      ],
+      "any_false_recruit": 6,
+      "false_action_when_abstention_expected": [
+        15,
+        21
+      ],
+      "positive_macro_accuracy": 0.96
+    }
+  },
+  "head_selection": [
+    "both",
+    "linear",
+    0.4,
+    {
+      "selection_accuracy": [
+        41,
+        41
+      ],
+      "all_decisions": [
+        54,
+        62
+      ],
+      "per_skill": {
+        "sanguo.map-mail": [
+          5,
+          5
+        ],
+        "sanguo.map-recruit": [
+          13,
+          13
+        ],
+        "sanguo.map-reports": [
+          5,
+          5
+        ],
+        "sanguo.recruit-cardbook": [
+          5,
+          5
+        ],
+        "sanguo.recruit.free": [
+          13,
+          13
+        ]
+      },
+      "browse_mislabeled_recruit": [
+        0,
+        8
+      ],
+      "any_false_recruit": 0,
+      "false_action_when_abstention_expected": [
+        3,
+        21
+      ],
+      "positive_macro_accuracy": 1.0
+    }
+  ],
+  "inference": {
+    "model": "Qwen3-1.7B Q4_K_M",
+    "model_sha256": "4f4bd859fbeb8e8fbed0f2ea0f320799ca9737e6ec9897004c92917604cd7b0e",
+    "thinking": false
+  },
+  "training": {
+    "head_pool_rows": 664,
+    "head_file_sha256": "3de959a4de863c464ab4dfa6cda87c601c3fb65ff9a4e8511fbe7a610072b1c8"
+  },
+  "dataset": {
+    "acceptance_manifest_sha256": "7c7395b9d70cedd48ea11e536b7bd8b7f57325c6ea01b74f3459e1035e7015f0"
+  },
+  "held_out": {
+    "previous_200": {
+      "existing": {
+        "selection_accuracy": [
+          185,
+          200
+        ],
+        "all_decisions": [
+          185,
+          200
+        ],
+        "per_skill": {
+          "sanguo.map-mail": [
+            39,
+            40
+          ],
+          "sanguo.map-recruit": [
+            32,
+            40
+          ],
+          "sanguo.map-reports": [
+            36,
+            40
+          ],
+          "sanguo.recruit-cardbook": [
+            39,
+            40
+          ],
+          "sanguo.recruit.free": [
+            39,
+            40
+          ]
+        },
+        "browse_mislabeled_recruit": [
+          1,
+          16
+        ],
+        "any_false_recruit": 1,
+        "false_action_when_abstention_expected": [
+          0,
+          0
+        ],
+        "positive_macro_accuracy": 0.925
+      },
+      "selected": {
+        "selection_accuracy": [
+          188,
+          200
+        ],
+        "all_decisions": [
+          188,
+          200
+        ],
+        "per_skill": {
+          "sanguo.map-mail": [
+            37,
+            40
+          ],
+          "sanguo.map-recruit": [
+            36,
+            40
+          ],
+          "sanguo.map-reports": [
+            36,
+            40
+          ],
+          "sanguo.recruit-cardbook": [
+            39,
+            40
+          ],
+          "sanguo.recruit.free": [
+            40,
+            40
+          ]
+        },
+        "browse_mislabeled_recruit": [
+          2,
+          16
+        ],
+        "any_false_recruit": 3,
+        "false_action_when_abstention_expected": [
+          0,
+          0
+        ],
+        "positive_macro_accuracy": 0.94,
+        "paired_delta": {
+          "fixed": 10,
+          "regressed": 7,
+          "delta_pp": 1.5
+        }
+      }
+    },
+    "previous_125": {
+      "existing": {
+        "selection_accuracy": [
+          89,
+          100
+        ],
+        "all_decisions": [
+          92,
+          125
+        ],
+        "per_skill": {
+          "sanguo.map-mail": [
+            18,
+            20
+          ],
+          "sanguo.map-recruit": [
+            13,
+            20
+          ],
+          "sanguo.map-reports": [
+            19,
+            20
+          ],
+          "sanguo.recruit-cardbook": [
+            20,
+            20
+          ],
+          "sanguo.recruit.free": [
+            19,
+            20
+          ]
+        },
+        "browse_mislabeled_recruit": [
+          2,
+          10
+        ],
+        "any_false_recruit": 7,
+        "false_action_when_abstention_expected": [
+          22,
+          25
+        ],
+        "positive_macro_accuracy": 0.89
+      },
+      "selected": {
+        "selection_accuracy": [
+          90,
+          100
+        ],
+        "all_decisions": [
+          109,
+          125
+        ],
+        "per_skill": {
+          "sanguo.map-mail": [
+            18,
+            20
+          ],
+          "sanguo.map-recruit": [
+            15,
+            20
+          ],
+          "sanguo.map-reports": [
+            20,
+            20
+          ],
+          "sanguo.recruit-cardbook": [
+            18,
+            20
+          ],
+          "sanguo.recruit.free": [
+            19,
+            20
+          ]
+        },
+        "browse_mislabeled_recruit": [
+          1,
+          10
+        ],
+        "any_false_recruit": 3,
+        "false_action_when_abstention_expected": [
+          4,
+          25
+        ],
+        "positive_macro_accuracy": 0.9,
+        "paired_delta": {
+          "fixed": 4,
+          "regressed": 3,
+          "delta_pp": 1.0
+        }
+      }
+    },
+    "acceptance_200": {
+      "existing": {
+        "selection_accuracy": [
+          133,
+          160
+        ],
+        "all_decisions": [
+          134,
+          200
+        ],
+        "per_skill": {
+          "sanguo.map-mail": [
+            26,
+            32
+          ],
+          "sanguo.map-recruit": [
+            24,
+            32
+          ],
+          "sanguo.map-reports": [
+            25,
+            32
+          ],
+          "sanguo.recruit-cardbook": [
+            27,
+            32
+          ],
+          "sanguo.recruit.free": [
+            31,
+            32
+          ]
+        },
+        "browse_mislabeled_recruit": [
+          0,
+          0
+        ],
+        "any_false_recruit": 11,
+        "false_action_when_abstention_expected": [
+          39,
+          40
+        ],
+        "positive_macro_accuracy": 0.83125
+      },
+      "selected": {
+        "selection_accuracy": [
+          136,
+          160
+        ],
+        "all_decisions": [
+          165,
+          200
+        ],
+        "per_skill": {
+          "sanguo.map-mail": [
+            24,
+            32
+          ],
+          "sanguo.map-recruit": [
+            30,
+            32
+          ],
+          "sanguo.map-reports": [
+            26,
+            32
+          ],
+          "sanguo.recruit-cardbook": [
+            24,
+            32
+          ],
+          "sanguo.recruit.free": [
+            32,
+            32
+          ]
+        },
+        "browse_mislabeled_recruit": [
+          0,
+          0
+        ],
+        "any_false_recruit": 4,
+        "false_action_when_abstention_expected": [
+          9,
+          40
+        ],
+        "positive_macro_accuracy": 0.85,
+        "paired_delta": {
+          "fixed": 10,
+          "regressed": 7,
+          "delta_pp": 1.875
+        }
+      }
+    }
+  },
+  "predictions": {
+    "test-direct-recruit-cardbook-10": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-browse-or-recruit-11-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-browse-or-recruit-04-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-reports-16": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-browse-or-recruit-10-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-recruit-cardbook-21": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit-cardbook-22": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit.free-08": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-reports-01": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-mail-14": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-mail-24": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-recruit-cardbook-24": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-mail-23": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-reports-25": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-recruit-12": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-recruit-cardbook-25": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-browse-or-recruit-01-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-reports-or-mail-00-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-reports-or-mail-10-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-reports-09": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-reports-26": [
+      "sanguo.map-recruit",
+      "sanguo.map-reports"
+    ],
+    "test-cardbook-or-recruit-00-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit-cardbook-05": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-mail-09": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-mail-11": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-mail-05": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-mail-07": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-cardbook-or-recruit-06-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-reports-or-mail-08-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-recruit-cardbook-13": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit.free-11": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-browse-or-recruit-12-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-reports-or-mail-06-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-browse-or-recruit-03-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit.free-07": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit-cardbook-19": [
+      "sanguo.map-recruit",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-reports-or-mail-03-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-cardbook-or-recruit-08-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit-cardbook-20": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-recruit-02": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "test-direct-map-mail-25": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-browse-or-recruit-05-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-mail-06": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-browse-or-recruit-13-1": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-mail-03": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-recruit-cardbook-26": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-reports-15": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-recruit-cardbook-17": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-cardbook-or-recruit-01-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-reports-14": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-mail-00": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-recruit-cardbook-09": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit-cardbook-16": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit-cardbook-06": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-mail-16": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-reports-or-mail-04-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-recruit.free-10": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-cardbook-or-recruit-07-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-cardbook-or-recruit-10-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-browse-or-recruit-15-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit.free-02": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-browse-or-recruit-02-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-recruit-11": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-browse-or-recruit-08-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-mail-18": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-recruit-cardbook-04": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-reports-06": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-reports-08": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-cardbook-or-recruit-07-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit.free-01": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-cardbook-or-recruit-04-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-cardbook-or-recruit-03-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-reports-03": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-reports-24": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-browse-or-recruit-06-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-recruit-13": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "test-browse-or-recruit-00-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit.free-06": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-browse-or-recruit-05-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-reports-00": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-mail-27": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-reports-or-mail-04-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-reports-13": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-browse-or-recruit-07-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-browse-or-recruit-14-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-recruit-cardbook-12": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-reports-23": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-reports-27": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-mail-01": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-browse-or-recruit-11-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit-cardbook-08": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-recruit-22": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-cardbook-or-recruit-06-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-browse-or-recruit-15-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-reports-or-mail-10-1": [
+      "sanguo.map-mail",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-mail-22": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-browse-or-recruit-13-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "test-reports-or-mail-11-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-recruit-cardbook-03": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-cardbook-or-recruit-09-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-browse-or-recruit-07-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-mail-21": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-reports-or-mail-11-1": [
+      "sanguo.map-reports",
+      "sanguo.map-recruit"
+    ],
+    "test-browse-or-recruit-00-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-recruit-14": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-mail-12": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-recruit-01": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-mail-08": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-reports-or-mail-07-0": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "test-direct-recruit-cardbook-00": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-cardbook-or-recruit-05-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit-cardbook-01": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-recruit-03": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-recruit-06": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-mail-19": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-recruit-04": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "test-browse-or-recruit-09-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit-cardbook-11": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-reports-or-mail-02-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-browse-or-recruit-04-0": [
+      "sanguo.recruit.free",
+      "sanguo.map-recruit"
+    ],
+    "test-reports-or-mail-05-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-cardbook-or-recruit-03-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-recruit-21": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-reports-or-mail-00-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-cardbook-or-recruit-05-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-browse-or-recruit-06-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-recruit-09": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "test-reports-or-mail-07-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-recruit-19": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-recruit-cardbook-07": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-mail-20": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-reports-or-mail-01-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-cardbook-or-recruit-02-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-reports-02": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-recruit-20": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-reports-21": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-recruit-cardbook-02": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit.free-09": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-browse-or-recruit-14-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-recruit-16": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-mail-04": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-browse-or-recruit-03-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-browse-or-recruit-02-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-reports-19": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-recruit-08": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-recruit-10": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-reports-22": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-recruit-17": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-browse-or-recruit-08-0": [
+      "sanguo.map-recruit",
+      "sanguo.recruit.free"
+    ],
+    "test-reports-or-mail-06-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-reports-or-mail-09-0": [
+      "sanguo.map-reports",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-reports-07": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-mail-10": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-browse-or-recruit-09-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-cardbook-or-recruit-04-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-reports-or-mail-01-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-cardbook-or-recruit-11-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit.free-03": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-reports-04": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-reports-or-mail-09-1": [
+      "sanguo.map-mail",
+      "sanguo.map-recruit"
+    ],
+    "test-cardbook-or-recruit-11-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-reports-05": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-reports-12": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-cardbook-or-recruit-02-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit-cardbook-23": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-recruit-07": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-browse-or-recruit-10-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-reports-or-mail-03-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-browse-or-recruit-12-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-recruit-cardbook-18": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-browse-or-recruit-01-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-recruit-cardbook-14": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-cardbook-or-recruit-10-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-reports-or-mail-02-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-mail-26": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-recruit-15": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-reports-20": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-reports-or-mail-08-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-recruit-00": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-cardbook-or-recruit-09-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit.free-05": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-reports-or-mail-05-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-cardbook-or-recruit-08-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-map-mail-15": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-reports-18": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-mail-17": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-mail-13": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-recruit.free-00": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-reports-10": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-cardbook-or-recruit-00-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit.free"
+    ],
+    "test-cardbook-or-recruit-01-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-map-mail-02": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "test-direct-map-recruit-05": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-reports-17": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-map-recruit-23": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-recruit-18": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "test-direct-map-reports-11": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "test-direct-recruit-cardbook-27": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "test-direct-recruit.free-04": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "test-direct-recruit-cardbook-15": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-reports-02": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-no_match-06": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "reward-direct-clarify-02": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "reward-direct-map-recruit-06": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-pair-1-03-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-recruit-cardbook-14": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-recruit-cardbook-05": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-recruit-07": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-recruit.free-04": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-0-01-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-recruit-cardbook-13": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-pair-0-08-0": [
+      "sanguo.recruit-cardbook",
+      "clarify"
+    ],
+    "reward-pair-2-00-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-no_match-04": [
+      "sanguo.map-mail",
+      "clarify"
+    ],
+    "reward-direct-recruit.free-02": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-map-recruit-01": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-map-reports-13": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-recruit-cardbook-04": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-no_match-00": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "reward-pair-1-02-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-0-08-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-no_match-13": [
+      "no_match",
+      "no_match"
+    ],
+    "reward-direct-map-reports-03": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-pair-2-01-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-no_match-14": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-1-04-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-map-mail-11": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-pair-0-00-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-pair-0-05-0": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "reward-pair-2-04-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-map-reports-11": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-pair-0-02-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-pair-0-03-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-recruit.free-01": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-2-00-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-no_match-12": [
+      "sanguo.recruit-cardbook",
+      "no_match"
+    ],
+    "reward-direct-no_match-18": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "reward-direct-no_match-08": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-map-mail-09": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-pair-0-09-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-no_match-05": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-reports-04": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-pair-2-04-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-map-recruit-02": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-pair-0-04-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-0-00-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-0-04-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-map-mail-10": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-map-mail-14": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-pair-2-02-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-no_match-11": [
+      "sanguo.map-reports",
+      "no_match"
+    ],
+    "reward-direct-no_match-01": [
+      "no_match",
+      "no_match"
+    ],
+    "reward-pair-1-00-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-map-reports-05": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-clarify-01": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "reward-pair-2-01-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-map-recruit-00": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-map-recruit-05": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-recruit-cardbook-11": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-pair-0-07-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-recruit-cardbook-08": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-pair-1-03-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-recruit-cardbook-09": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-no_match-10": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "reward-direct-map-mail-06": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-pair-0-07-1": [
+      "sanguo.map-recruit",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-map-mail-07": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-recruit.free-00": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-map-mail-03": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-no_match-02": [
+      "sanguo.map-reports",
+      "clarify"
+    ],
+    "reward-direct-map-recruit-04": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-recruit-cardbook-02": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-recruit-03": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "reward-direct-map-reports-14": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-pair-0-01-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-map-recruit-08": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-pair-0-06-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-0-06-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-pair-1-01-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-2-02-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-no_match-07": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "reward-direct-map-reports-00": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-map-mail-13": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-pair-1-02-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-clarify-04": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "reward-direct-no_match-03": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "reward-direct-map-recruit-09": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "reward-pair-0-09-0": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "reward-direct-recruit-cardbook-07": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-mail-04": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-map-mail-12": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-map-reports-10": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-map-reports-07": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-no_match-16": [
+      "sanguo.map-mail",
+      "no_match"
+    ],
+    "reward-direct-no_match-19": [
+      "no_match",
+      "no_match"
+    ],
+    "reward-direct-map-mail-00": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-recruit-cardbook-12": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-mail-08": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-pair-0-05-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-0-02-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-direct-recruit-cardbook-10": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-reports-06": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-map-reports-01": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-pair-1-04-1": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "reward-direct-recruit-cardbook-00": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-reports-09": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-recruit-cardbook-01": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-no_match-15": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "reward-direct-recruit.free-03": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "reward-pair-2-03-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-map-mail-05": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-map-mail-01": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-pair-1-00-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-pair-0-03-0": [
+      "sanguo.recruit-cardbook",
+      "no_match"
+    ],
+    "reward-direct-map-reports-08": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-no_match-09": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-recruit-cardbook-03": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-pair-1-01-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-no_match-17": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "reward-direct-clarify-03": [
+      "sanguo.recruit-cardbook",
+      "clarify"
+    ],
+    "reward-direct-clarify-00": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "reward-pair-2-03-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "reward-direct-recruit-cardbook-06": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "reward-direct-map-mail-02": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "reward-direct-map-reports-12": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-pair-2-02-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-recruit-04": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit.free-05": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-reports-03": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-pair-0-01-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-2-01-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-mail-05": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-map-recruit-15": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit-cardbook-15": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-mail-04": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-map-reports-08": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-pair-2-00-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-1-01-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-clarify-00": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-recruit-cardbook-03": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-pair-4-00-1": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-mail-06": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-1-04-1": [
+      "sanguo.map-mail",
+      "no_match"
+    ],
+    "acceptance-direct-no_match-27": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-clarify-03": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-pair-1-02-1": [
+      "sanguo.recruit-cardbook",
+      "clarify"
+    ],
+    "acceptance-direct-map-reports-17": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-recruit-06": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit.free-00": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-no_match-21": [
+      "sanguo.recruit-cardbook",
+      "no_match"
+    ],
+    "acceptance-direct-recruit-cardbook-08": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-pair-3-03-0": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-mail-10": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-clarify-05": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-recruit-cardbook-16": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-pair-2-05-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-3-04-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-no_match-20": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-3-03-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-mail-01": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-map-reports-15": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-no_match-07": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "acceptance-direct-map-mail-14": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-3-00-0": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-recruit-07": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit-cardbook-04": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-pair-1-03-0": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-no_match-05": [
+      "sanguo.recruit-cardbook",
+      "no_match"
+    ],
+    "acceptance-direct-recruit.free-07": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-no_match-10": [
+      "sanguo.map-reports",
+      "no_match"
+    ],
+    "acceptance-pair-4-02-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-2-01-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-2-03-1": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-clarify-01": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-recruit.free-18": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-recruit.free-08": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-1-02-0": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-recruit-cardbook-14": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-mail-09": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-3-04-0": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-1-05-0": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-map-reports-09": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-recruit-cardbook-18": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-reports-05": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-no_match-25": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "acceptance-direct-map-reports-13": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-pair-1-03-1": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-mail-12": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-map-mail-08": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-2-04-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-2-04-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-mail-16": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-2-03-0": [
+      "sanguo.recruit-cardbook",
+      "clarify"
+    ],
+    "acceptance-direct-clarify-06": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-recruit.free-02": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-recruit-17": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-0-05-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-recruit.free-11": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-0-04-1": [
+      "sanguo.map-mail",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-no_match-15": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "acceptance-pair-1-04-0": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-3-05-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-no_match-03": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "acceptance-direct-map-recruit-00": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-0-03-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-pair-4-01-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-mail-15": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-3-02-1": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-4-02-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit-cardbook-06": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-no_match-23": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-recruit.free-04": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-reports-07": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-pair-2-02-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-mail-02": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-map-reports-00": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-pair-0-03-1": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-map-reports-04": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-pair-1-00-1": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-map-recruit-10": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-no_match-17": [
+      "sanguo.map-mail",
+      "no_match"
+    ],
+    "acceptance-direct-map-reports-14": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-recruit-cardbook-09": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-recruit-16": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-reports-10": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-reports-02": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-no_match-19": [
+      "sanguo.map-recruit",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-no_match-09": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "acceptance-direct-no_match-08": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "acceptance-direct-recruit.free-17": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-mail-17": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-recruit.free-12": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-recruit-cardbook-12": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-clarify-07": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-pair-4-03-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-0-00-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-recruit-cardbook-19": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-mail-11": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-1-01-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-4-05-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-recruit-02": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-mail-00": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-0-02-1": [
+      "sanguo.map-mail",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-no_match-29": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "acceptance-pair-0-01-1": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-recruit.free-14": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-recruit-19": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-4-00-0": [
+      "sanguo.recruit.free",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-4-03-1": [
+      "sanguo.map-reports",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-recruit-12": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-clarify-09": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-map-recruit-11": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit-cardbook-07": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-reports-12": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-recruit.free-15": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-mail-13": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-clarify-04": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-pair-2-05-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-recruit-03": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-4-01-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-mail-07": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-no_match-11": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-3-00-1": [
+      "sanguo.map-recruit",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-recruit-cardbook-13": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-recruit-cardbook-17": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-recruit-08": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit-cardbook-10": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-pair-1-00-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-no_match-22": [
+      "no_match",
+      "no_match"
+    ],
+    "acceptance-pair-0-02-0": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-recruit.free-10": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-no_match-00": [
+      "sanguo.map-mail",
+      "no_match"
+    ],
+    "acceptance-direct-recruit.free-01": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-no_match-01": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-reports-06": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-mail-03": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-no_match-04": [
+      "sanguo.recruit-cardbook",
+      "clarify"
+    ],
+    "acceptance-pair-4-05-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit.free-16": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-2-00-0": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-map-recruit-01": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-no_match-06": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "acceptance-pair-3-05-0": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-recruit-05": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-reports-01": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-clarify-08": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-no_match-26": [
+      "sanguo.map-mail",
+      "no_match"
+    ],
+    "acceptance-pair-0-05-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-reports-16": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-recruit-09": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit-cardbook-00": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-recruit.free-13": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-recruit-cardbook-11": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-recruit.free-03": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-reports-19": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-recruit-14": [
+      "sanguo.recruit-cardbook",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit.free-06": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-map-recruit-18": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-no_match-12": [
+      "sanguo.map-reports",
+      "no_match"
+    ],
+    "acceptance-direct-recruit-cardbook-01": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-clarify-02": [
+      "sanguo.map-recruit",
+      "clarify"
+    ],
+    "acceptance-direct-recruit.free-09": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-no_match-24": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-no_match-28": [
+      "sanguo.recruit.free",
+      "clarify"
+    ],
+    "acceptance-direct-no_match-14": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "acceptance-pair-3-01-0": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-1-05-1": [
+      "sanguo.map-recruit",
+      "no_match"
+    ],
+    "acceptance-direct-no_match-16": [
+      "sanguo.map-reports",
+      "no_match"
+    ],
+    "acceptance-direct-no_match-02": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-direct-recruit.free-19": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-3-02-0": [
+      "sanguo.recruit.free",
+      "sanguo.recruit.free"
+    ],
+    "acceptance-pair-4-04-0": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-3-01-1": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-pair-0-00-1": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-no_match-18": [
+      "sanguo.recruit.free",
+      "no_match"
+    ],
+    "acceptance-direct-map-reports-11": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-recruit-cardbook-05": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-pair-4-04-1": [
+      "sanguo.map-reports",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-reports-18": [
+      "sanguo.map-recruit",
+      "sanguo.map-reports"
+    ],
+    "acceptance-direct-map-mail-19": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-direct-map-mail-18": [
+      "sanguo.map-mail",
+      "sanguo.map-mail"
+    ],
+    "acceptance-pair-0-04-0": [
+      "sanguo.map-mail",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-map-recruit-13": [
+      "sanguo.map-recruit",
+      "sanguo.map-recruit"
+    ],
+    "acceptance-direct-recruit-cardbook-02": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ],
+    "acceptance-direct-no_match-13": [
+      "sanguo.recruit-cardbook",
+      "sanguo.recruit-cardbook"
+    ]
+  }
+}
