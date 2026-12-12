@@ -35,6 +35,74 @@ class AndroidDeviceTest {
 
     @Test fun nativeRuntimeScalesAnchorsAndActionsToTheTargetWindow() = verifyRuntime(2)
 
+    @Test fun pageCacheReusesTheSameFrameSignatureAcrossRequestsAndRelocatesOnChange() {
+        val folder = Files.createTempDirectory(instrumentation.targetContext.cacheDir.toPath(), "page-cache").toFile()
+        try {
+            val entry = pattern(17)
+            val reports = pattern(82)
+            writeAnchor(folder, "entry", entry)
+            writeAnchor(folder, "reports", reports)
+            var pixels = frame(entry, 7, 6)
+            var captures = 0
+            var window = DeviceState(true, true, "test.fixture", 1, DisplayGeometry(0, 0, 32, 24),
+                WindowBounds(0, 0, 32, 24), WindowBounds(27, 0, 32, 6))
+            val backend = object : DeviceBackend {
+                override fun snapshot() = window
+                override fun screenshot(displayId: Int, reply: (CaptureResult) -> Unit) {
+                    captures++
+                    reply(CaptureResult.Image(CapturedFrame(32, 24, pixels.copyOf())))
+                }
+                override fun gesture(gesture: Gesture, reply: (Boolean) -> Unit) = error("Locate must not tap")
+            }
+            val cache = PageCache()
+            fun locate(): Located {
+                val session = DeviceSession("test.fixture", backend) { it.run() }
+                assertTrue(session.awaitTarget(500))
+                return NativeRuntime(folder, "demo", session, pageCache = cache).locate()
+            }
+            assertEquals(Located(LocateKind.PAGE, "demo.entry"), locate())
+            val remembered = checkNotNull(cache.lookup(window).page)
+            window = window.copy(floatingControls = WindowBounds(27, 0, 32, 12))
+            assertEquals(Located(LocateKind.PAGE, "demo.entry"), locate())
+            assertSame(remembered, cache.lookup(window).page)
+            pixels = frame(reports, 13, 4)
+            assertEquals(Located(LocateKind.PAGE, "demo.reports"), locate())
+            assertEquals("demo.reports", cache.lookup(window).page?.anchor)
+            assertEquals(3, captures)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test fun packagedReferenceModelSelectsSkillsThroughLlamaOnAndroid() {
+        assumeTrue("Reference model APK required", BuildConfig.LOCAL_REFERENCE_ROUTING)
+        val context = instrumentation.targetContext
+        val backend = object : DeviceBackend {
+            override fun snapshot(): DeviceState = error("Selection does not need a screenshot")
+            override fun screenshot(displayId: Int, reply: (CaptureResult) -> Unit) = error("Selection does not capture")
+            override fun gesture(gesture: Gesture, reply: (Boolean) -> Unit) = error("Selection does not tap")
+        }
+        val session = DeviceSession("test.fixture", backend) { it.run() }
+        val runtime = NativeRuntime(SkillLibrary.install(context), SkillLibrary.GRAPH, session)
+        val graph = kotlinx.serialization.json.Json.parseToJsonElement(runtime.describe()) as kotlinx.serialization.json.JsonObject
+        val skills = candidates(graph, graph, reviewedSkills)
+        val router = context.assets.open(ReferenceSkillRouter.ASSET_PATH).use {
+            ReferenceSkillRouter(it.readBytes(), BuildConfig.LOCAL_MODEL_SHA256)
+        }
+        assertTrue(router.supports(skills))
+        val model = LocalSkillModel(context, session)
+        fun selected(vararg history: ChatMessage): String {
+            val request = router.request(history.toList(), "sanguo.map", skills, graph, reviewedNavigation)
+            val decision = router.choose(request, model.features(request.prompts), skills) as SkillDecision.Run
+            return skills[decision.candidate - 1].name
+        }
+        assertEquals("sanguo.map-reports", selected(ChatMessage("user", "打开个人战报")))
+        assertEquals("sanguo.map-recruit", selected(ChatMessage("user", "先打开招募页面，只看不要抽。")))
+        assertEquals("sanguo.map-mail", selected(ChatMessage("assistant", "可以打开个人战报，也可以打开信件收件箱。"),
+            ChatMessage("user", "打开第二项。")))
+        assertEquals(0, session.completedGestures)
+    }
+
     private fun verifyRuntime(referenceMagnification: Int) {
         val folder = Files.createTempDirectory(instrumentation.targetContext.cacheDir.toPath(), "ccat").toFile()
         try {

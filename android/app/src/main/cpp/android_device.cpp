@@ -35,6 +35,9 @@ device::device(JNIEnv *_env, jobject _session)
     m_argb = m_env->GetFieldID(frame, "argb", "[I");
     if (m_argb == nullptr)
         throw std::runtime_error("missing frame pixels");
+    m_excluded_controls = m_env->GetFieldID(frame, "excludedControls", "[I");
+    if (m_excluded_controls == nullptr)
+        throw std::runtime_error("missing frame exclusion field");
 }
 
 bool device::should_stop() const {
@@ -45,7 +48,12 @@ bool device::should_stop() const {
 
 bool device::screencap_bgr(cv::Mat *_out, int _timeout_ms,
                            std::string *_diagnostic) {
-    if (should_stop() || m_env->PushLocalFrame(4) < 0)
+    return capture_with_exclusion(_out, _timeout_ms, _diagnostic, nullptr);
+}
+
+bool device::capture_with_exclusion(cv::Mat *_out, int _timeout_ms,
+                                    std::string *_diagnostic, cv::Rect *_excluded) {
+    if (should_stop() || m_env->PushLocalFrame(5) < 0)
         return false;
     struct local_frame {
         JNIEnv *env;
@@ -68,6 +76,16 @@ bool device::screencap_bgr(cv::Mat *_out, int _timeout_ms,
         if (_diagnostic)
             *_diagnostic = "Android screenshot has invalid dimensions";
         return false;
+    }
+    if (_excluded) {
+        *_excluded = {};
+        const auto bounds = static_cast<jintArray>(m_env->GetObjectField(frame, m_excluded_controls));
+        if (bounds && m_env->GetArrayLength(bounds) == 4) {
+            jint edges[4];
+            m_env->GetIntArrayRegion(bounds, 0, 4, edges);
+            if (m_env->ExceptionCheck()) return false;
+            *_excluded = cv::Rect(cv::Point(edges[0], edges[1]), cv::Point(edges[2], edges[3]));
+        }
     }
 
     cv::Mat image(height, width, CV_8UC3);

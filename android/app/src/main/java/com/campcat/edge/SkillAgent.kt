@@ -1,6 +1,7 @@
 package com.campcat.edge
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -10,6 +11,7 @@ internal fun runSkillRequest(
     session: DeviceSession,
     history: List<ChatMessage>,
     confirmedSkill: String? = null,
+    pageCache: PageCache? = null,
     showStatus: (String) -> Unit,
 ): SkillReply {
     val useLocal = history.isNotEmpty() && SkillModelSettings.useLocal(context)
@@ -19,7 +21,7 @@ internal fun runSkillRequest(
     }
     val library = SkillLibrary.install(context)
     val scale = session.templateScale(SkillLibrary.REFERENCE_WIDTH, SkillLibrary.REFERENCE_HEIGHT)
-    val runtime = NativeRuntime(library, SkillLibrary.GRAPH, session, scale)
+    val runtime = NativeRuntime(library, SkillLibrary.GRAPH, session, scale, pageCache)
     val catalog = if (useLegacyTarget) listOf(reportsSkill) else reviewedSkills
     return runBlocking {
         SkillMcp(runtime, catalog, reviewedNavigation, confirmedSkill).connect { client ->
@@ -44,7 +46,24 @@ internal fun runSkillRequest(
             } else {
                 val decision = try {
                     showStatus(if (useLocal) "端侧模型正在选择最终技能…" else "正在请云端模型选择最终技能…")
-                    if (useLegacyTarget) {
+                    val reference = if (useLocal && BuildConfig.LOCAL_REFERENCE_ROUTING) {
+                        context.assets.open(ReferenceSkillRouter.ASSET_PATH).use { input ->
+                            ReferenceSkillRouter(input.readBytes(), BuildConfig.LOCAL_MODEL_SHA256)
+                        }.takeIf { it.supports(skills) }
+                    } else null
+                    if (reference != null) {
+                        val request = reference.request(history, anchor, skills, graph, reviewedNavigation)
+                        val hidden = LocalSkillModel(context, session).features(request.prompts)
+                        reference.choose(request, hidden, skills).also { choice ->
+                            val label = when (choice) {
+                                is SkillDecision.Run -> skills[choice.candidate - 1].name
+                                is SkillDecision.Clarify -> "clarify"
+                                SkillDecision.NoMatch -> "no_match"
+                                null -> "invalid"
+                            }
+                            Log.i("CampCatModel", "Local reference decision $label")
+                        }
+                    } else if (useLegacyTarget) {
                         val messages = targetMessages(history, anchor, skills, graph)
                         val options = conversationOptions(history)
                         val output = LocalSkillModel(context, session)
@@ -60,7 +79,7 @@ internal fun runSkillRequest(
                         parseTerminalDecision(output, skills)
                     }
                 } catch (_: java.io.IOException) {
-                    return@connect SkillReply("连接云端模型失败，请检查网络和模型设置。")
+                    return@connect SkillReply(if (useLocal) "无法读取内置端侧分类头。" else "连接云端模型失败，请检查网络和模型设置。")
                 }
                 when (decision) {
                     is SkillDecision.Run -> skills[decision.candidate - 1]

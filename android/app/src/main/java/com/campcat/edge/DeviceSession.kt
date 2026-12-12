@@ -47,7 +47,9 @@ internal data class CapturedFrame(
     @JvmField val width: Int,
     @JvmField val height: Int,
     @JvmField val argb: IntArray,
-)
+) {
+    @JvmField var excludedControls: IntArray? = null
+}
 
 internal data class Gesture(
     val displayId: Int, val x1: Int, val y1: Int, val x2: Int, val y2: Int, val durationMs: Int,
@@ -142,6 +144,8 @@ internal class DeviceSession(
         return minOf(width.toDouble() / referenceWidth, height.toDouble() / referenceHeight)
     }
 
+    fun pageCacheScope(): DeviceState? = initialWindow.takeUnless { shouldStop() }
+
     /** The worker consumes the pixels before requesting the next capture. */
     fun capture(timeoutMs: Int): CapturedFrame? {
         val deadline = deadline(timeoutMs)
@@ -168,6 +172,9 @@ internal class DeviceSession(
                                 }
                                 maskOutsideWindow(frame, bounds)
                                 before.floatingControls?.let { maskControls(frame, it) }
+                                frame.excludedControls = before.floatingControls?.let {
+                                    intArrayOf(it.left, it.top, it.right, it.bottom)
+                                }
                                 lastFrame = before
                             } else {
                                 stop(DeviceFailure.FRAME_CHANGED)

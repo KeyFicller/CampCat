@@ -9,6 +9,7 @@
 
 #include <jni.h>
 #include <nlohmann/json.hpp>
+#include <opencv2/imgproc.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -90,6 +91,62 @@ const char *kind_name(campcat::ccat_lang::locate_kind _kind) {
         return "error";
     }
     return "error";
+}
+
+constexpr int signature_width = 40;
+constexpr int signature_height = 24;
+
+std::string encode_signature(const cv::Mat &_frame, const cv::Rect &_excluded) {
+    constexpr char digits[] = "0123456789abcdef";
+    cv::Mat thumbnail;
+    cv::resize(_frame, thumbnail, cv::Size(signature_width, signature_height), 0, 0, cv::INTER_AREA);
+    std::string hex;
+    hex.reserve(thumbnail.total() * 6);
+    for (int y = 0; y < signature_height; ++y) {
+        for (int x = 0; x < signature_width; ++x) {
+            const cv::Point top_left(x * _frame.cols / signature_width, y * _frame.rows / signature_height);
+            const cv::Point bottom_right(((x + 1) * _frame.cols + signature_width - 1) / signature_width,
+                                         ((y + 1) * _frame.rows + signature_height - 1) / signature_height);
+            if (!(cv::Rect(top_left, bottom_right) & _excluded).empty()) {
+                hex.append(6, '-');
+                continue;
+            }
+            const auto pixel = thumbnail.at<cv::Vec3b>(y, x);
+            for (int channel = 0; channel < 3; ++channel) {
+                const auto value = pixel[channel];
+                hex.push_back(digits[value >> 4]);
+                hex.push_back(digits[value & 15]);
+            }
+        }
+    }
+    return hex;
+}
+
+bool matches_signature(const std::string &_current, const std::string &_cached) {
+    if (_current.size() != _cached.size())
+        return false;
+    const auto nibble = [](char _value) {
+        if (_value >= '0' && _value <= '9') return _value - '0';
+        if (_value >= 'a' && _value <= 'f') return _value - 'a' + 10;
+        return -1;
+    };
+    int sum = 0;
+    int compared = 0;
+    for (std::size_t i = 0; i < _current.size(); i += 2) {
+        if (_current[i] == '-' || _cached[i] == '-')
+            continue;
+        const int hi = nibble(_cached[i]);
+        const int lo = nibble(_cached[i + 1]);
+        if (hi < 0 || lo < 0)
+            return false;
+        const int difference = std::abs(nibble(_current[i]) * 16 + nibble(_current[i + 1]) - (hi * 16 + lo));
+        // Refuse the cache for a strong local change, such as a new popup or dialog.
+        if (difference > 22)
+            return false;
+        sum += difference;
+        ++compared;
+    }
+    return compared >= signature_width * signature_height * 2 && sum <= compared * 3;
 }
 
 } // namespace
@@ -182,19 +239,29 @@ Java_com_campcat_edge_NativeRuntime_nativeLocate(JNIEnv *_env, jobject,
                                                  jobject _session,
                                                  jbyteArray _library_path,
                                                  jbyteArray _graph,
-                                                 jdouble _template_scale) {
+                                                 jdouble _template_scale,
+                                                 jbyteArray _cached_anchor,
+                                                 jbyteArray _cached_signature) {
     return with_runtime(
         _env, _session, _library_path, _graph, _template_scale,
-        [](auto &device, const auto &cfg, const auto &graph) {
+        [&](auto &device, const auto &cfg, const auto &graph) {
             if (cfg.config_home.empty() ||
                 !campcat::ccat_lang::graph_part_name(graph)) {
                 return nlohmann::json{{"kind", "error"},
                                       {"message", "invalid graph or library"}};
             }
             cv::Mat frame;
+            cv::Rect excluded;
             std::string error;
-            if (!device.screencap_bgr(&frame, 5000, &error)) {
+            if (!device.capture_with_exclusion(&frame, 5000, &error, &excluded)) {
                 return nlohmann::json{{"kind", "error"}, {"message", error}};
+            }
+            const auto signature = encode_signature(frame, excluded);
+            const auto cached = read_utf8(_env, _cached_anchor);
+            const auto prefix = graph + ".";
+            if (cached.starts_with(prefix) && campcat::ccat_lang::graph_part_name(cached.substr(prefix.size())) &&
+                matches_signature(signature, read_utf8(_env, _cached_signature))) {
+                return nlohmann::json{{"kind", "page"}, {"anchor", cached}, {"cached", true}};
             }
             const auto hit =
                 campcat::locate_on_frame(&device, &cfg, graph, frame, &error);
@@ -203,6 +270,8 @@ Java_com_campcat_edge_NativeRuntime_nativeLocate(JNIEnv *_env, jobject,
                                {"message", error.empty() ? hit.detail : error}};
             if (!hit.id.empty())
                 reply["anchor"] = graph + "." + hit.id;
+            if (hit.kind == campcat::ccat_lang::locate_kind::page)
+                reply["signature"] = signature;
             return reply;
         });
 }

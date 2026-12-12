@@ -10,19 +10,45 @@ val openCvSdk = providers.gradleProperty("openCvAndroidSdk")
 val jsonSource = providers.gradleProperty("campcatJsonSource")
 val packSource = providers.gradleProperty("campcatPackLibrary").orNull
 val modelSource = providers.gradleProperty("campcatLocalModel").orNull?.let { file(it) }
+val referenceHead = providers.gradleProperty("campcatReferenceHead").orNull?.let { file(it) }
 val targetModelSha256 = providers.gradleProperty("campcatTargetModelSha256").orNull
 require(targetModelSha256 == null || modelSource != null && targetModelSha256.matches(Regex("[a-f0-9]{64}"))) {
     "campcatTargetModelSha256 requires a local model and its lowercase SHA-256"
 }
+require(referenceHead == null || modelSource != null && targetModelSha256 == null) {
+    "campcatReferenceHead requires the evaluated local GGUF and cannot use the target-page protocol"
+}
+val referenceModelSha = "4f4bd859fbeb8e8fbed0f2ea0f320799ca9737e6ec9897004c92917604cd7b0e"
+val referenceHeadSha = "118997a5f87dd55920571eacb40079020475533b4596298766608b84ad4b9ae4"
 // AGP's incremental ZIP may retain the previous uncompressed GGUF when weights change.
 if (modelSource != null) {
-    val modelBuild = targetModelSha256?.let { "local-model-${it.take(12)}" } ?: "local-model"
+    val modelBuild = when {
+        referenceHead != null -> "local-reference-${referenceHeadSha.take(12)}"
+        targetModelSha256 != null -> "local-model-${targetModelSha256.take(12)}"
+        else -> "local-model"
+    }
     layout.buildDirectory.set(layout.projectDirectory.dir("build/$modelBuild"))
 }
 val stagedAssets = layout.buildDirectory.dir("generated/campcatAssets")
 val llamaSource = providers.gradleProperty("campcatLlamaSource")
-val modelSha256 = targetModelSha256 ?: "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+val modelSha256 = if (referenceHead != null) referenceModelSha else
+    targetModelSha256 ?: "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
 val stagedModel = layout.buildDirectory.dir("generated/campcatModel")
+
+fun verifyAsset(source: File, expected: String) {
+    require(source.isFile) { "CampCat model asset does not exist: $source" }
+    val digest = MessageDigest.getInstance("SHA-256")
+    source.inputStream().use { input ->
+        val buffer = ByteArray(1024 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    val actual = digest.digest().joinToString("") { "%02x".format(it) }
+    check(actual == expected) { "CampCat model asset SHA-256 mismatch for ${source.name}: $actual" }
+}
 
 val stageLocalModel by tasks.registering(Sync::class) {
     into(stagedModel)
@@ -33,20 +59,15 @@ val stageLocalModel by tasks.registering(Sync::class) {
         }
         from("licenses") { into("models/licenses") }
         inputs.property("modelSha256", modelSha256)
-        doFirst {
-            require(modelSource.isFile) { "CampCat GGUF does not exist: $modelSource" }
-            val digest = MessageDigest.getInstance("SHA-256")
-            modelSource.inputStream().use { input ->
-                val buffer = ByteArray(1024 * 1024)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
-                }
-            }
-            val actual = digest.digest().joinToString("") { "%02x".format(it) }
-            check(actual == modelSha256) { "CampCat GGUF SHA-256 mismatch: $actual" }
+        doFirst { verifyAsset(modelSource, modelSha256) }
+    }
+    if (referenceHead != null) {
+        from(referenceHead) {
+            into("models")
+            rename { "reference-head.bin" }
         }
+        inputs.property("referenceHeadSha", referenceHeadSha)
+        doFirst { verifyAsset(referenceHead, referenceHeadSha) }
     }
 }
 
@@ -94,6 +115,7 @@ android {
         buildConfigField("String", "LOCAL_MODEL_SHA256", "\"$modelSha256\"")
         buildConfigField("boolean", "HAS_LOCAL_MODEL", (modelSource != null).toString())
         buildConfigField("boolean", "LOCAL_TARGET_ROUTING", (targetModelSha256 != null).toString())
+        buildConfigField("boolean", "LOCAL_REFERENCE_ROUTING", (referenceHead != null).toString())
 
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild {

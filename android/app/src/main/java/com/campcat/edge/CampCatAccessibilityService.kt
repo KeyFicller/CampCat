@@ -23,6 +23,7 @@ import java.util.concurrent.Executors
 internal class CampCatAccessibilityService : AccessibilityService(), DeviceBackend {
     private var active: DeviceSession? = null
     private var controls: SkillControls? = null
+    private val pageCache = PageCache()
     private val worker = Executors.newSingleThreadExecutor()
     private var screenshotPixels = IntArray(0)
     private var screenshotRequest = 0L
@@ -30,6 +31,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     private val screenState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                pageCache.invalidate()
                 active?.stop(DeviceFailure.LOCKED)
                 if (projectionControls) closeControls()
                 controls?.hide()
@@ -67,6 +69,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
 
     fun showControls(target: String, useProjection: Boolean = false): Boolean {
         if (current !== this || active != null) return false
+        pageCache.invalidate()
         controls?.hide()
         projectionControls = useProjection
         controls = SkillControls(this, target, { startRun() }, { startRun(it) },
@@ -76,6 +79,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     }
 
     fun closeControls() {
+        pageCache.invalidate()
         active?.stop()
         controls?.hide()
         controls = null
@@ -86,6 +90,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     private fun syncControls() {
         val panel = controls ?: return
         if (!isUnlocked()) {
+            pageCache.invalidate()
             panel.hide()
             return
         }
@@ -99,6 +104,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
                 closeControls()
             }
         } else {
+            pageCache.invalidate()
             panel.hide()
         }
     }
@@ -116,7 +122,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         panel.render("正在定位游戏页面…", running = true)
         worker.execute {
             val result = try {
-                if (session.awaitTarget(5_000)) runSkillRequest(applicationContext, session, history, confirmedSkill) { message ->
+                if (session.awaitTarget(5_000)) runSkillRequest(applicationContext, session, history, confirmedSkill, pageCache) { message ->
                     mainExecutor.execute {
                         if (controls === panel && active === session && !session.shouldStop()) {
                             panel.render(message, running = true)
@@ -142,6 +148,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
     }
 
     private fun stopRun() {
+        pageCache.invalidate()
         active?.stop()
         controls?.render("正在停止…", running = true, stopping = true)
     }
@@ -153,12 +160,14 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        pageCache.invalidate()
         active?.observe()
         controls?.adjustPosition()
         syncControls()
     }
 
     override fun onInterrupt() {
+        pageCache.invalidate()
         active?.stop(DeviceFailure.UNAVAILABLE)
     }
 

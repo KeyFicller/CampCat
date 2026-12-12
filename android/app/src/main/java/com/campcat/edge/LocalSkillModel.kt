@@ -8,11 +8,7 @@ import java.io.File
 
 internal class LocalSkillModel(private val context: Context, private val session: DeviceSession) {
     fun complete(prompt: String, grammar: String): String {
-        val model = try {
-            installModel()
-        } catch (_: java.io.IOException) {
-            error("无法读取内置模型，请检查设备剩余空间。")
-        }
+        val model = modelFile()
         System.loadLibrary("campcat_llama")
         val start = SystemClock.elapsedRealtime()
         val response = nativeSelect(
@@ -23,6 +19,23 @@ internal class LocalSkillModel(private val context: Context, private val session
         ) ?: error("端侧模型未完成推理。")
         Log.i("CampCatModel", "Local inference ${SystemClock.elapsedRealtime() - start} ms")
         return response.decodeToString()
+    }
+
+    fun features(prompts: List<String>): FloatArray {
+        val model = modelFile()
+        System.loadLibrary("campcat_llama")
+        val start = SystemClock.elapsedRealtime()
+        val response = nativeFeatures(model.absolutePath.encodeToByteArray(),
+            prompts.map { it.encodeToByteArray() }.toTypedArray(), session)
+            ?: error("端侧模型未完成分类推理。")
+        Log.i("CampCatModel", "Local reference inference ${SystemClock.elapsedRealtime() - start} ms")
+        return response
+    }
+
+    private fun modelFile() = try {
+        installModel()
+    } catch (_: java.io.IOException) {
+        error("无法读取内置模型，请检查设备剩余空间。")
     }
 
     private fun installModel(): File {
@@ -54,6 +67,8 @@ internal class LocalSkillModel(private val context: Context, private val session
     private external fun nativeSelect(
         path: ByteArray, prompt: ByteArray, grammar: ByteArray, session: DeviceSession,
     ): ByteArray?
+
+    private external fun nativeFeatures(path: ByteArray, prompts: Array<ByteArray>, session: DeviceSession): FloatArray?
 }
 
 internal fun localPrompt(

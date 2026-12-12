@@ -50,6 +50,23 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图�
 
 当前使用未微调的基础权重、Qwen3 非思考模板和 GBNF。模型可返回最终技能 ID、请求澄清或报告无匹配。
 
+### 带分类头的端侧内测版
+
+已验收的选包方案包含对话版 Qwen3-1.7B Q4_K_M 和与之配套的线性分类头。当前页、技能图和最近对话仍交给 llama.cpp，分类头读取两个隐藏状态完成选包。先从已验收的 NPZ 导出 Android 资源，再将两个文件一起打包。
+
+```sh
+python misc/skill_routing/export_android_reference.py /path/to/qwen3-1.7b-linear-skill-head.npz /tmp/reference-head.bin
+cd android
+./gradlew :app:testDebugUnitTest :app:assembleDebug \
+  -PcampcatPackLibrary="$CAMP_CAT_PACKS" \
+  -PcampcatLocalModel=/path/to/qwen17-dialogue-Q4_K_M.gguf \
+  -PcampcatReferenceHead=/tmp/reference-head.bin
+```
+
+APK 输出到 `app/build/local-reference-118997a5f87d/outputs/apk/debug/app-debug.apk`。构建核对配套文件的 SHA-256。完整的五项已审核技能可用时，端侧模式使用该分类头。招募的费用确认仍由 MCP 在执行前处理。
+
+悬浮窗记住最后一次确认的页面和它的缩略图指纹。下一条请求用一张新截图校验，命中就跳过全图定位，画面变化时用同一张截图重新定位。比较指纹时排除悬浮窗覆盖区域，聊天记录撑高面板时仍可命中。切换应用、锁屏、移动悬浮窗或改变屏幕方向时，缓存失效或不再匹配。执行后的页面进行完整验证。设备日志的 `CampCatLocate` 区分 `Cached locate` 和 `Full locate`。
+
 ## 手机操作
 
 1. 在 Android 手机上安装内测 APK，打开 CampCat，按「打开无障碍设置」后启用 CampCat。悬浮窗复用此授权。 [Android 无障碍悬浮窗](https://developer.android.com/reference/android/view/accessibility/AccessibilityWindowInfo#TYPE_ACCESSIBILITY_OVERLAY)

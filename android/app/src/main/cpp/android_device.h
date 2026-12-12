@@ -14,6 +14,8 @@ public:
     bool should_stop() const;
     bool screencap_bgr(cv::Mat *_out, int _timeout_ms,
                        std::string *_diagnostic) override;
+    bool capture_with_exclusion(cv::Mat *_out, int _timeout_ms,
+                                std::string *_diagnostic, cv::Rect *_excluded);
     bool tap(int _x, int _y) override;
     bool swipe(int _x1, int _y1, int _x2, int _y2, int _duration_ms) override;
     bool delay_after_action(std::chrono::milliseconds _delay) const override;
@@ -40,6 +42,7 @@ private:
     jfieldID m_width = nullptr;
     jfieldID m_height = nullptr;
     jfieldID m_argb = nullptr;
+    jfieldID m_excluded_controls = nullptr;
 };
 
 } // namespace campcat::android
