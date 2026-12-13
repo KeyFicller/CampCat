@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         }
         content.addView(targets)
         content.addView(TextView(this).apply {
-            text = "打开悬浮窗后，直接发送「打开战报」等请求。CampCat 会从当前页面导航。"
+            text = "在悬浮窗输入你想做的事。CampCat 会从当前页面导航。"
         })
         start = Button(this).apply {
             text = "打开悬浮窗并授权屏幕采集"

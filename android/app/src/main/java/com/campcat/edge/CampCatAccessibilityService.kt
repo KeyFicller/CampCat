@@ -72,8 +72,8 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         pageCache.invalidate()
         controls?.hide()
         projectionControls = useProjection
-        controls = SkillControls(this, target, { startRun() }, { startRun(it) },
-            { startRun(confirmedSkill = it) }, ::stopRun, ::closeControls)
+        controls = SkillControls(this, target, { startRun(it) },
+            { startRun(text = null, confirmedSkill = it) }, ::stopRun, ::closeControls)
         syncControls()
         return true
     }
@@ -109,7 +109,7 @@ internal class CampCatAccessibilityService : AccessibilityService(), DeviceBacke
         }
     }
 
-    private fun startRun(text: String? = null, confirmedSkill: String? = null) {
+    private fun startRun(text: String?, confirmedSkill: String? = null) {
         val panel = controls ?: return
         if (!panel.attached || readForegroundWindow(panel.windowId(), whileEditing = true)?.first != panel.target) return
         if (projectionControls && ProjectionCaptureService.current == null) {

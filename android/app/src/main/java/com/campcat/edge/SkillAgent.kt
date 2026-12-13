@@ -14,9 +14,10 @@ internal fun runSkillRequest(
     pageCache: PageCache? = null,
     showStatus: (String) -> Unit,
 ): SkillReply {
-    val useLocal = history.isNotEmpty() && SkillModelSettings.useLocal(context)
+    if (history.isEmpty() && confirmedSkill == null) return SkillReply("请输入请求。")
+    val useLocal = confirmedSkill == null && SkillModelSettings.useLocal(context)
     val useLegacyTarget = useLocal && BuildConfig.LOCAL_TARGET_ROUTING
-    val config = if (history.isEmpty() || useLocal) null else {
+    val config = if (confirmedSkill != null || useLocal) null else {
         CloudConfig.load(context) ?: return SkillReply("请先在 CampCat 的「云端模型设置」中填写连接信息。")
     }
     val library = SkillLibrary.install(context)
@@ -39,9 +40,8 @@ internal fun runSkillRequest(
             if (skills.isEmpty()) return@connect SkillReply("当前游戏未安装可执行的技能。")
             if (session.shouldStop()) return@connect SkillReply("已停止")
 
-            val selected = if (history.isEmpty()) {
-                val name = confirmedSkill ?: SkillLibrary.BUNDLE
-                skills.singleOrNull { it.name == name }
+            val selected = if (confirmedSkill != null) {
+                skills.singleOrNull { it.name == confirmedSkill }
                     ?: return@connect SkillReply("技能未安装或不在已审核的目录中。")
             } else {
                 val decision = try {

@@ -33,7 +33,6 @@ import kotlin.math.roundToInt
 internal class SkillControls(
     context: Context,
     val target: String,
-    private val onRun: () -> Unit,
     private val onSend: (String) -> Unit,
     private val onConfirm: (String) -> Unit,
     private val onStop: () -> Unit,
@@ -108,11 +107,11 @@ internal class SkillControls(
         contentDescription = "关闭"
         setOnClickListener { onClose() }
     }
-    private val action = control(context, "打开战报", CHIP, INK).apply {
+    private val action = control(context, "", CHIP, INK).apply {
         setOnClickListener {
-            if (busy) onStop() else {
+            if (busy) onStop() else confirmation?.let { skill ->
                 endEdit()
-                confirmation?.let(onConfirm) ?: onRun()
+                onConfirm(skill)
             }
         }
     }
@@ -194,13 +193,15 @@ internal class SkillControls(
         busy = running
         this.confirmation = confirmation.takeUnless { running }
         val asksConfirmation = this.confirmation != null
+        val showGestures = gestureCount > 0 && !running
+        actions.visibility = if (running || asksConfirmation || showGestures) View.VISIBLE else View.GONE
+        action.visibility = if (running || asksConfirmation) View.VISIBLE else View.GONE
         fold.isEnabled = !running && !asksConfirmation
         fold.alpha = if (fold.isEnabled) 1f else 0.4f
         action.text = when {
             stopping -> "停止中"
             running -> "停止"
-            asksConfirmation -> "确认执行"
-            else -> "打开战报"
+            else -> "确认执行"
         }
         val actionFill = when {
             running -> STOP_FILL
@@ -219,8 +220,8 @@ internal class SkillControls(
         notice.visibility = progressRow.visibility
         status.text = message
         status.setTextColor(if (asksConfirmation) WARNING else MUTED)
-        gestures.text = if (gestureCount > 0) "手势 $gestureCount 次" else ""
-        gestures.visibility = if (gestureCount > 0 && !running) View.VISIBLE else View.INVISIBLE
+        gestures.text = if (showGestures) "手势 $gestureCount 次" else ""
+        gestures.visibility = if (showGestures) View.VISIBLE else View.GONE
     }
 
     fun show() {

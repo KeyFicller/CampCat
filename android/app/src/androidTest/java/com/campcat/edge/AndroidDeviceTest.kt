@@ -236,16 +236,16 @@ class AndroidDeviceTest {
         }
         val session = checkNotNull(opened)
         try {
-            assertNotNull("Controls should appear on the fixture", awaitControl(automation, "打开战报"))
+            assertNotNull("Controls should appear on the fixture", awaitControl(automation, "输入请求"))
             automation.waitForIdle(500, 8_000)
-            val runButton = checkNotNull(awaitControl(automation, "打开战报"))
+            val input = checkNotNull(awaitControl(automation, "输入请求"))
             val ready = session.awaitTarget(8_000)
             assertTrue(session.failure.toString(), ready)
             val before = awaitColor(session, DeviceFixtureActivity.BEFORE)
             assertNotNull(session.failure.toString(), before)
             requireNotNull(before)
             assertEquals(
-                0xff000000.toInt(), before.argb[runButton.centerY() * before.width + runButton.centerX()],
+                0xff000000.toInt(), before.argb[input.centerY() * before.width + input.centerX()],
             )
             val firstButtonPixel = before.argb.indexOf(DeviceFixtureActivity.BUTTON)
             assertTrue("Fixture button is visible in the captured window", firstButtonPixel >= 0)
@@ -278,10 +278,10 @@ class AndroidDeviceTest {
             instrumentation.runOnMainSync { service.closeSession(session) }
 
             testContext.startActivity(fixture)
-            val originalRun = checkNotNull(awaitControl(automation, "打开战报"))
+            val originalInput = checkNotNull(awaitControl(automation, "输入请求"))
             val title = checkNotNull(awaitControl(automation, "CampCat"))
             dragUp(automation, title)
-            assertNotNull(awaitControl(automation, "打开战报", originalRun))
+            assertNotNull(awaitControl(automation, "输入请求", originalInput))
 
             val close = checkNotNull(awaitControl(automation, "关闭"))
             tap(automation, close)
@@ -311,7 +311,7 @@ class AndroidDeviceTest {
         val sent = java.util.concurrent.atomic.AtomicReference<String>()
         val confirmed = java.util.concurrent.atomic.AtomicReference<String>()
         instrumentation.runOnMainSync {
-            panel = SkillControls(service, testContext.packageName, {}, { text ->
+            panel = SkillControls(service, testContext.packageName, { text ->
                 sent.set(text)
                 panel.record("user", text)
                 panel.render("正在选择技能…", running = true)
@@ -324,9 +324,10 @@ class AndroidDeviceTest {
         try {
             tapControl(automation, "收起悬浮窗")
             assertNotNull(awaitControl(automation, "展开悬浮窗"))
-            assertNull(findControl(automation, "打开战报"))
+            assertNull(findControl(automation, "输入请求"))
             tapControl(automation, "展开悬浮窗")
             assertNotNull(awaitControl(automation, "收起悬浮窗"))
+            assertNull(findControl(automation, "打开战报"))
             tapControl(automation, "输入请求")
             ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("input text open_reports")).use {
                 it.readBytes()
@@ -355,6 +356,7 @@ class AndroidDeviceTest {
                 panel.render("若免费冷却，将消耗 300 铜钱。", running = false, confirmation = "sanguo.recruit.free")
             }
             tapControl(automation, "确认执行")
+            instrumentation.waitForIdleSync()
             assertEquals("sanguo.recruit.free", confirmed.get())
         } finally {
             instrumentation.runOnMainSync { panel.hide() }
