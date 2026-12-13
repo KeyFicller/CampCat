@@ -5,12 +5,12 @@ from functools import partial
 import json
 from pathlib import Path
 
-import mlx.core as mx
-import mlx.nn as nn
-import mlx.optimizers as optim
-from mlx.utils import tree_flatten
+import torch
+from torch.nn import functional as F
+from torch.nn.utils.rnn import pad_sequence
 import numpy as np
 
+from .trainer import train_policy
 from ..model.loader import load_policy
 from ..data.io import read_rows
 from ..data.choices import RECRUIT, render_source, selection_key
@@ -31,7 +31,7 @@ class ActionTrie:
         self.fork_positions = [self.nodes.index(node) + 1 for node in forks]
         self.fork_tokens = [sorted(children[node]) for node in forks]
         self.head_tokens = sorted({token for tokens in self.fork_tokens for token in tokens})
-        self.head_indices = [mx.array([self.head_tokens.index(token) for token in tokens])
+        self.head_indices = [[self.head_tokens.index(token) for token in tokens]
                              for tokens in self.fork_tokens]
         self.paths = [[(i, self.fork_tokens[i].index(route[len(node)])) for i, node in enumerate(forks)
                        if tuple(route[:len(node)]) == node] for route in actions]
@@ -39,7 +39,7 @@ class ActionTrie:
         self.depth = [len(node) for node in self.nodes]
         self.ancestors = np.array([[node[:len(parent)] == parent for parent in self.nodes] for node in self.nodes])
 
-    def batch(self, rows):
+    def batch(self, rows, device):
         length = max(len(tokens) for tokens, _ in rows)
         width = ((length + 31) // 32) * 32
         packed = width + len(self.nodes)
@@ -56,53 +56,48 @@ class ActionTrie:
             mask[i, 0, width:, width:] = self.ancestors
             input_ids[i, width:] = self.tokens
         position = np.r_[np.arange(width), width - 1 + np.array(self.depth)].astype(np.int32)
-        offsets = np.tile(position, batch)
-        forks = width - 1 + np.asarray(self.fork_positions, dtype=np.int32)
+        positions = np.tile(position, (batch, 1))
+        forks = width - 1 + np.asarray(self.fork_positions, dtype=np.int64)
         rewards = np.array([reward for _, reward in rows], dtype=np.float32)
-        return mx.array(input_ids), mx.array(mask), mx.array(offsets), mx.array(forks), mx.array(rewards)
+        return tuple(torch.as_tensor(x, device=device) for x in (input_ids, mask, positions, forks, rewards))
 
     def log_probs(self, logits):
-        # Forced tokens carry no probability mass. Normalize over the children of each fork.
-        per_fork = [nn.log_softmax(logits[:, i, indices], axis=-1) for i, indices in enumerate(self.head_indices)]
-        return mx.stack([sum(per_fork[node][:, token] for node, token in path) for path in self.paths], axis=-1)
+        # Deterministic edges have probability one. Normalize only at forks.
+        per_fork = [logits[:, i, indices].log_softmax(dim=-1) for i, indices in enumerate(self.head_indices)]
+        return torch.stack([sum(per_fork[node][:, token] for node, token in path)
+                            for path in self.paths], dim=-1)
 
 
-def packed_attention(attention, x, mask, offsets):
-    batch, length, _ = x.shape
-
-    def position(projected):
-        heads = projected.shape[2]
-        flattened = projected.reshape(batch * length, heads, 1, -1)
-        return attention.rope(flattened, offset=mx.stop_gradient(offsets)).reshape(batch, length, heads, -1).transpose(0, 2, 1, 3)
-
-    queries = attention.q_proj(x).reshape(batch, length, attention.n_heads, -1)
-    keys = attention.k_proj(x).reshape(batch, length, attention.n_kv_heads, -1)
-    values = attention.v_proj(x).reshape(batch, length, attention.n_kv_heads, -1).transpose(0, 2, 1, 3)
-    queries = position(attention.q_norm(queries))
-    keys = position(attention.k_norm(keys))
-    out = mx.fast.scaled_dot_product_attention(queries, keys, values, scale=attention.scale, mask=mask)
-    return attention.o_proj(out.transpose(0, 2, 1, 3).reshape(batch, length, -1))
+def packed_features(model, ids, mask, positions, forks):
+    # A custom 4D mask isolates siblings. RoPE uses tree depth, not the packed column.
+    hidden = model.model(input_ids=ids, attention_mask=mask, position_ids=positions.long(),
+                         use_cache=False).last_hidden_state
+    return hidden[:, forks]
 
 
-def packed_layer(layer, features, mask, offsets):
-    after_attention = features + packed_attention(layer.self_attn, layer.input_layernorm(features), mask, offsets)
-    return after_attention + layer.mlp(layer.post_attention_layernorm(after_attention))
+def json_policy(model, trie, head, batch):
+    ids, mask, positions, forks, rewards = trie.batch(batch, model.device)
+    features = packed_features(model, ids, mask, positions, forks)
+    return trie.log_probs((features @ head.T).float()), rewards
 
 
-def rematerialized_layer(layer, features, mask, offsets):
-    def evaluate(params, features, mask, offsets):
-        layer.update(params)
-        return packed_layer(layer, features, mask, offsets)
-
-    return mx.checkpoint(evaluate)(layer.trainable_parameters(), features, mask, offsets)
-
-
-def packed_hidden(model, ids, mask, offsets):
-    features = model.embed_tokens(ids)
-    for layer in model.layers:
-        forward = rematerialized_layer if layer.trainable_parameters() else packed_layer
-        features = forward(layer, features, mask, offsets)
-    return model.norm(features)
+@torch.no_grad()
+def check_packing(model, trie, head, batch):
+    ids, mask, positions, forks, _ = trie.batch(batch, model.device)
+    packed = packed_features(model, ids, mask, positions, forks)
+    expected = []
+    for prompt, _ in batch:
+        examples = [torch.tensor(prompt + (list(trie.nodes[i - 1]) if i else [])) for i in trie.fork_positions]
+        inputs = pad_sequence(examples, batch_first=True).to(model.device)
+        last = torch.tensor([len(row) - 1 for row in examples], device=model.device)
+        hidden = model.model(input_ids=inputs, use_cache=False).last_hidden_state
+        expected.append(hidden[torch.arange(len(examples), device=model.device), last])
+    cosine = F.cosine_similarity(torch.stack(expected).float(), packed.float(), dim=-1)
+    if not (cosine > 0.999).all():
+        raise ValueError(f"Packed and independent forwards disagree: {cosine}")
+    leaf = trie.log_probs((packed @ head.T).float())
+    torch.testing.assert_close(leaf.exp().sum(-1), torch.ones_like(leaf[:, 0]), atol=1e-5, rtol=0)
+    print(f"Packed branching minimum cosine {cosine.min().item():.6f}", flush=True)
 
 
 def main():
@@ -128,68 +123,16 @@ def main():
     if len(names) != 7 or 2 * args.steps > len(rows):
         raise ValueError("Training requires all seven actions and two distinct cases per step")
 
-    rng = np.random.default_rng(SEED)
     model, tokenizer, config = load_policy(args.model, args.resume, SEED)
     encode = partial(tokenizer.encode, add_special_tokens=False)
     completions = [encode(json.dumps(all_actions[name], separators=(",", ":"))) for name in names]
     trie = ActionTrie(completions)
-    head = model.lm_head.weight[mx.array(trie.head_tokens)]
+    head = model.lm_head.weight.detach()[trie.head_tokens]
     samples = [(encode(row["prompt"]), [1.0 if action == selection_key(row) else -1.0 if action == RECRUIT else 0.0
                                        for action in names]) for row in rows]
-    optimizer = optim.Adam(learning_rate=args.learning_rate)
-    args.output.mkdir(parents=True, exist_ok=False)
-    config.update({"method": "exact KL-regularized JSON action policy improvement", "max_steps": args.steps,
-                   "batch_size": 2, "learning_rate": args.learning_rate,
-                   "reward_temperature": args.reward_temperature, "seed": SEED})
-    (args.output / "adapter_config.json").write_text(json.dumps(config, indent=2) + "\n")
-
-    def log_policy(model, ids, mask, offsets, forks):
-        features = packed_hidden(model.model, ids, mask, offsets)[:, forks]
-        return trie.log_probs((features @ head.T).astype(mx.float32))
-
-    # Compare to the original forward pass at all branches before optimizing.
-    check = samples[:2]
-    ids, mask, offsets, forks, rewards = trie.batch(check)
-    packed = packed_hidden(model.model, ids, mask, offsets)[:, forks]
-    expected = []
-    for prompt, _ in check:
-        examples = [prompt + list(trie.nodes[i - 1]) for i in trie.fork_positions]
-        length = max(len(row) for row in examples)
-        tensor = mx.array([row + (length - len(row)) * [0] for row in examples])
-        expected.append(model.model(tensor)[mx.arange(len(examples)), mx.array([len(row) - 1 for row in examples])])
-    plain = mx.stack(expected).astype(mx.float32)
-    approx = packed.astype(mx.float32)
-    cosine = (plain * approx).sum(axis=-1) / (mx.linalg.norm(plain, axis=-1) * mx.linalg.norm(approx, axis=-1))
-    leaf = log_policy(model, ids, mask, offsets, forks)
-    assert mx.min(cosine).item() > 0.999, cosine
-    assert mx.max(mx.abs(mx.exp(leaf).sum(axis=-1) - 1.0)).item() < 1e-5, leaf
-    print(f"Packed branching agrees with standard forward. Minimum cosine {mx.min(cosine).item():.6f}.", flush=True)
-
-    def objective(model, ids, mask, offsets, forks, rewards):
-        policy = log_policy(model, ids, mask, offsets, forks)
-        target = mx.stop_gradient(mx.softmax(policy + rewards / args.reward_temperature, axis=-1))
-        loss = -(target * policy).sum(axis=-1).mean()
-        return loss, (mx.exp(policy) * rewards).sum(axis=-1).mean()
-
-    loss_and_grad = nn.value_and_grad(model, objective)
-    state = [model.state, optimizer.state]
-
-    @partial(mx.compile, inputs=state, outputs=state)
-    def update(*batch):
-        (loss, reward), grad = loss_and_grad(model, *batch)
-        optimizer.update(model, grad)
-        return loss, reward
-
-    for step, index in enumerate(rng.permutation(len(samples))[:args.steps * 2].reshape(-1, 2), 1):
-        loss, reward = update(*trie.batch([samples[int(i)] for i in index]))
-        mx.eval(state, loss, reward)
-        if step in (1, args.steps) or step % 8 == 0:
-            print(f"Update {step}: loss {loss.item():.4f}, expected reward {reward.item():.4f}", flush=True)
-        if step % args.checkpoint_every == 0 or step == args.steps:
-            target = args.output / f"{step:07d}_adapters.safetensors"
-            mx.save_safetensors(str(target), dict(tree_flatten(model.trainable_parameters())))
-            print(f"Saved {target.name}", flush=True)
-    print("JSON reward training complete", flush=True)
+    check_packing(model, trie, head, samples[:2])
+    train_policy(model, samples, lambda batch: json_policy(model, trie, head, batch), args, config,
+                 SEED, 2, "exact KL-regularized JSON action policy improvement")
 
 
 if __name__ == "__main__":

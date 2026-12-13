@@ -2,7 +2,6 @@
 import argparse
 import json
 from pathlib import Path
-from types import SimpleNamespace
 
 from .check_data import ROOT, sha, validate
 from .protocol import END, completion, graph_context_source, prompt, read_rows
@@ -32,14 +31,10 @@ class RoutingDataset:
     def __len__(self):
         return len(self.samples)
 
-    def process(self, datum):
-        return datum
-
 
 def main():
-    import numpy as np
-    from mlx_lm import load
-    from mlx_lm.lora import CONFIG_DEFAULTS, train_model
+    from ..model.loader import load_model
+    from ..sft.trainer import train_model
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, required=True)
@@ -102,33 +97,16 @@ def main():
             raise ValueError("No verified teacher/student disagreements available for training")
         print(f"Mining {len(hard)} verified training disagreements, with three extra draws per example.",
               flush=True)
-    seed = 3812
-    np.random.seed(seed)
-    model, tokenizer = load(str(opts.model))
+    model, tokenizer = load_model(opts.model)
     max_context = 1024 if target_mode else 1280 if graph else 512
     def dataset(split):
         return RoutingDataset(
             [row for row in rows if row["split"] == split] + (hard * 3 if split == "train" else []),
             catalog, frozen["protocol"], tokenizer, max_context, graph,
         )
-    args = SimpleNamespace(**(CONFIG_DEFAULTS | {
-        "model": str(opts.model),
-        "seed": seed,
-        "num_layers": 12,
-        "batch_size": opts.batch_size,
-        "iters": opts.iters,
-        "val_batches": 12 if target_mode else 20,
-        "learning_rate": opts.learning_rate,
-        "steps_per_report": 10,
-        "steps_per_eval": opts.checkpoint_every,
-        "save_every": opts.checkpoint_every,
-        "adapter_path": str(opts.adapter),
-        "resume_adapter_file": str(opts.resume) if opts.resume else None,
-        "max_seq_length": max_context,
-        "grad_checkpoint": True,
-        "lora_parameters": {"rank": 8, "dropout": 0.0, "scale": 16.0},
-    }))
-    train_model(args, model, dataset("train"), dataset("dev"))
+    train_model(model, dataset("train"), dataset("dev"), output=opts.adapter, resume=opts.resume,
+                iters=opts.iters, batch_size=opts.batch_size, learning_rate=opts.learning_rate,
+                checkpoint_every=opts.checkpoint_every, val_batches=12 if target_mode else 20)
 
 
 def training_predictions(path, cases):

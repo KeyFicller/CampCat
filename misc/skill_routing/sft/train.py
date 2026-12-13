@@ -4,11 +4,11 @@ from collections import Counter
 import json
 import math
 from pathlib import Path
-from types import SimpleNamespace
 
 from ..data.io import END, read_rows
 from ..data.samples import generate, load_prompts, render
 from ..model.loader import load_model
+from .trainer import train_model
 
 
 class TerminalDataset:
@@ -27,9 +27,6 @@ class TerminalDataset:
 
     def __getitem__(self, index):
         return self.samples[index]
-
-    def process(self, datum):
-        return datum
 
 
 def main():
@@ -51,9 +48,6 @@ def main():
     if not math.isfinite(args.learning_rate) or args.learning_rate <= 0:
         parser.error("Learning rate must be finite and positive")
 
-    import numpy as np
-    from mlx_lm.lora import CONFIG_DEFAULTS, train_model
-
     frozen, systems, grammar = load_prompts(args.prompts)
     if args.prepared_data:
         splits = {split: read_rows(args.prepared_data / f"{split}.jsonl") for split in ("train", "dev")}
@@ -74,20 +68,12 @@ def main():
                 output.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"{split}: {len(items)} examples {Counter(row['expected']['decision'] for row in items)}", flush=True)
 
-    np.random.seed(3812)
     model, tokenizer = load_model(args.model)
-    params = SimpleNamespace(**(CONFIG_DEFAULTS | {
-        "model": str(args.model), "seed": 3812, "num_layers": 12, "batch_size": 2,
-        "iters": args.iters, "val_batches": 12 if args.focus or args.expanded or args.prepared_data else 6,
-        "learning_rate": args.learning_rate,
-        "steps_per_report": 10,
-        "steps_per_eval": args.checkpoint_every, "save_every": args.checkpoint_every,
-        "resume_adapter_file": str(args.resume) if args.resume else None,
-        "adapter_path": str(args.output / "adapter"), "max_seq_length": 1024,
-        "grad_checkpoint": True, "lora_parameters": {"rank": 8, "dropout": 0.0, "scale": 16.0},
-    }))
-    train_model(params, model, *(TerminalDataset(splits[split], tokenizer, params.max_seq_length)
-                                 for split in ("train", "dev")))
+    train_model(model, TerminalDataset(splits["train"], tokenizer, 1024),
+                TerminalDataset(splits["dev"], tokenizer, 1024),
+                output=args.output / "adapter", resume=args.resume, iters=args.iters, batch_size=2,
+                learning_rate=args.learning_rate, checkpoint_every=args.checkpoint_every,
+                val_batches=12 if args.focus or args.expanded or args.prepared_data else 6)
 
 
 if __name__ == "__main__":

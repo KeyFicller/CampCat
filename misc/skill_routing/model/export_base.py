@@ -1,9 +1,8 @@
-"""Export the same MLX parameter layout without applying a LoRA adapter."""
+"""Export a Hugging Face base checkpoint without applying a LoRA adapter."""
 import argparse
 from pathlib import Path
 
 from .loader import load_model
-from mlx_lm.utils import save
 
 
 def main():
@@ -11,9 +10,9 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    source = str(args.model)
-    model, tokenizer, config = load_model(source, return_config=True)
-    save(args.output, source, model, tokenizer, config, donate_model=False)
+    model, tokenizer = load_model(args.model)
+    model.save_pretrained(args.output)
+    tokenizer.save_pretrained(args.output)
 
 
 if __name__ == "__main__":
