@@ -8,12 +8,11 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from evaluate_terminal import frozen_prompts
-from evaluate_terminal_reward import metrics, with_json_prompt
-from protocol import END, read_rows
-from terminal_reference import focus_request, navigation_only, resolve
-from terminal_reward import render_source, selection_key
-from train_terminal import load_prompts, render
+from ..evaluation.policy import metrics, with_json_prompt
+from ..data.io import END, frozen_prompts, read_rows
+from .reference import focus_request, navigation_only, resolve
+from ..data.choices import render_source, selection_key
+from ..data.samples import load_prompts, render
 
 
 DEFINITIONS = {

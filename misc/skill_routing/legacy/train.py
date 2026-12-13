@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from check_data import ROOT, sha, validate
-from protocol import END, completion, graph_context_source, prompt, read_rows
-from generate_target_benchmark import validate_targets
-import target_protocol as target
+from .check_data import ROOT, sha, validate
+from .protocol import END, completion, graph_context_source, prompt, read_rows
+from .generate_target_benchmark import validate_targets
+from . import target_protocol as target
 
 
 class RoutingDataset:

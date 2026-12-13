@@ -8,13 +8,12 @@ import mlx.core as mx
 import mlx.nn as nn
 import mlx.optimizers as optim
 from mlx.utils import tree_flatten
-from mlx_lm import load
 from mlx_lm.tuner.trainer import grad_checkpoint
-from mlx_lm.tuner.utils import linear_to_lora_layers
 import numpy as np
 
-from protocol import read_rows
-from terminal_reward import LETTERS, RECRUIT, selection_key
+from ..model.loader import load_policy
+from ..data.io import read_rows
+from ..data.choices import LETTERS, RECRUIT, selection_key
 
 
 def reward_vector(row):
@@ -49,21 +48,12 @@ def main():
 
     seed = 129832
     rng = np.random.default_rng(seed)
-    mx.random.seed(seed)
-    if mx.metal.is_available():
-        mx.set_wired_limit(mx.device_info()["max_recommended_working_set_size"])
-        mx.set_cache_limit(1024 * 1024 * 1024)
-    model, tokenizer = load(str(args.model))
+    model, tokenizer, config = load_policy(args.model, args.resume, seed)
     letters = [tokenizer.encode(letter, add_special_tokens=False) for letter in LETTERS]
     if any(len(ids) != 1 for ids in letters):
         raise ValueError("Every action must be a single vocabulary token")
     output_tokens = mx.array([ids[0] for ids in letters])
 
-    config = json.loads((args.resume.parent / "adapter_config.json").read_text())
-    model.freeze()
-    linear_to_lora_layers(model, config["num_layers"], config["lora_parameters"])
-    model.load_weights(str(args.resume), strict=False)
-    model.train()
     grad_checkpoint(model.layers[0])
     classifier_weight = model.lm_head.weight[output_tokens]
     mx.eval(classifier_weight)

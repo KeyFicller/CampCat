@@ -7,6 +7,8 @@
 - `terminal-acceptance-cases.jsonl` 和 `terminal-reference-cases.jsonl` 用于生成最终留出集时排查重复请求。
 - [最终留出集](terminal-reference-final-cases.jsonl) 共 170 条，仅用于验收。交付版本选对 136/140 条明确请求，30 条应澄清或不选的请求中有 4 条给出了执行建议。
 
+代码分工和 SFT、RL 命令见[训练脚本说明](../../misc/skill_routing/README.md)。
+
 ## 生成训练输入
 
 在仓库根目录运行。生成文件放入新建的临时目录。Android 构建环境见 [Android 文档](../../android/README.md)。
@@ -17,14 +19,14 @@ CAMPCAT_TERMINAL_BENCHMARK_FIXTURES="$PWD/training_data/skill_routing" \
 CAMPCAT_TERMINAL_BENCHMARK_OUTPUT="$work/prompts.jsonl" \
   android/gradlew -p android :app:testDebugUnitTest --rerun-tasks \
   --tests 'com.campcat.edge.TerminalRoutingTest'
-python3 misc/skill_routing/terminal_dialogue_data.py --prompts "$work/prompts.jsonl" --output "$work/dialogue"
-python3 misc/skill_routing/terminal_reward.py --prompts "$work/prompts.jsonl" \
+python3 -m misc.skill_routing.data.dialogue --prompts "$work/prompts.jsonl" --output "$work/dialogue"
+python3 -m misc.skill_routing.data.choices --prompts "$work/prompts.jsonl" \
   --old-dialogue-data "$work/dialogue" --output "$work/reward"
-python3 misc/skill_routing/terminal_reference_final.py --prompts "$work/prompts.jsonl" \
+python3 -m misc.skill_routing.data.holdout --prompts "$work/prompts.jsonl" \
   --development "$work/reward/train-choice.jsonl" "$work/reward/dev-choice.jsonl" --output "$work/final.jsonl"
 ```
 
-1.7B 对话模型使用秩为 8 的 LoRA。用 `train_terminal.py` 先训练 40 步，再用 `--expanded` 和学习率 0.00006 继续训练，取第 50 步。随后用 `--prepared-data "$work/dialogue"` 和学习率 0.00002 继续训练，取第 24 步。将适配器合入模型并量化为 Q4_K_M 后，固定权重训练分类头。
+1.7B 对话模型使用秩为 8 的 LoRA。用 `python3 -m misc.skill_routing.sft.train` 先训练 40 步，再用 `--expanded` 和学习率 0.00006 继续训练，取第 50 步。随后用 `--prepared-data "$work/dialogue"` 和学习率 0.00002 继续训练，取第 24 步。将适配器合入模型并量化为 Q4_K_M 后，固定权重训练分类头。
 
 ## 分类头训练和验收
 
@@ -33,11 +35,11 @@ python3 misc/skill_routing/terminal_reference_final.py --prompts "$work/prompts.
 ```sh
 clang++ -std=c++17 -O2 -I /path/to/llama.cpp/include -I /path/to/llama.cpp/ggml/include \
   -L /path/to/llama-build/bin -Wl,-rpath,/path/to/llama-build/bin -lllama \
-  misc/skill_routing/extract_terminal_features.cpp -o "$work/extract-terminal-features"
-python3 misc/skill_routing/terminal_acceptance_head.py --model /path/to/dialogue-Q4_K_M.gguf \
+  misc/skill_routing/model/extract_features.cpp -o "$work/extract-terminal-features"
+python3 -m misc.skill_routing.head.classifier --model /path/to/dialogue-Q4_K_M.gguf \
   --extractor "$work/extract-terminal-features" train --prompts "$work/prompts.jsonl" \
   --data "$work/reward/train-choice.jsonl" --output "$work/skill-head.npz"
-python3 misc/skill_routing/terminal_acceptance_head.py --model /path/to/dialogue-Q4_K_M.gguf \
+python3 -m misc.skill_routing.head.classifier --model /path/to/dialogue-Q4_K_M.gguf \
   --extractor "$work/extract-terminal-features" score --head "$work/skill-head.npz" --resolve-references \
   --data "$work/final.jsonl" --manifest training_data/skill_routing/terminal-reference-final-frozen.json \
   --output "$work/final-predictions.jsonl"

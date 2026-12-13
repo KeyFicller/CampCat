@@ -9,13 +9,12 @@ import mlx.core as mx
 import mlx.nn as nn
 import mlx.optimizers as optim
 from mlx.utils import tree_flatten
-from mlx_lm import load
-from mlx_lm.tuner.utils import linear_to_lora_layers
 import numpy as np
 
-from protocol import read_rows
-from terminal_reward import RECRUIT, render_source, selection_key
-from train_terminal import load_prompts
+from ..model.loader import load_policy
+from ..data.io import read_rows
+from ..data.choices import RECRUIT, render_source, selection_key
+from ..data.samples import load_prompts
 
 SEED = 34052
 
@@ -130,16 +129,7 @@ def main():
         raise ValueError("Training requires all seven actions and two distinct cases per step")
 
     rng = np.random.default_rng(SEED)
-    mx.random.seed(SEED)
-    if mx.metal.is_available():
-        mx.set_wired_limit(mx.device_info()["max_recommended_working_set_size"])
-        mx.set_cache_limit(1024 * 1024 * 1024)
-    model, tokenizer = load(str(args.model))
-    config = json.loads((args.resume.parent / "adapter_config.json").read_text())
-    model.freeze()
-    linear_to_lora_layers(model, config["num_layers"], config["lora_parameters"])
-    model.load_weights(str(args.resume), strict=False)
-    model.train()
+    model, tokenizer, config = load_policy(args.model, args.resume, SEED)
     encode = partial(tokenizer.encode, add_special_tokens=False)
     completions = [encode(json.dumps(all_actions[name], separators=(",", ":"))) for name in names]
     trie = ActionTrie(completions)

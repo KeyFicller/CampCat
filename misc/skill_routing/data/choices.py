@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import random
 
-from evaluate_terminal import frozen_prompts
-from protocol import END, PREFIX, read_rows
-from terminal_dialogue_data import ANCHORS, ROOT, key, make_row, serialize, write_rows
+from .io import END, PREFIX, ROOT, frozen_prompts, read_rows
+from .samples import ANCHORS, generate, load_prompts, render
+from .dialogue import key, make_row, serialize, write_rows
 
 
 LETTERS = "ABCDEFG"
@@ -145,7 +145,6 @@ def render_choice(row, seed=None):
 
 
 def render_source(row, systems, grammar):
-    from train_terminal import render
     return row | {"prompt": render(systems[row["anchor"]], row["history"]), "grammar": grammar}
 
 
@@ -175,7 +174,6 @@ def sha(path):
 
 
 def main():
-    from train_terminal import generate, load_prompts
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prompts", required=True, type=Path)
     parser.add_argument("--old-dialogue-data", required=True, type=Path)

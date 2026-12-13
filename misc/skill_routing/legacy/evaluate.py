@@ -1,6 +1,6 @@
 """Score frozen cases against a local llama.cpp completion endpoint."""
 import argparse
-from collections import Counter, defaultdict
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -10,10 +10,11 @@ import time
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
-from check_data import ROOT, sha, validate
-from generate_target_benchmark import validate_targets
-from protocol import graph_context_source, grammar, parse, prompt, read_rows, selection_messages
-import target_protocol as target
+from ..evaluation.metrics import score
+from .check_data import ROOT, sha, validate
+from .generate_target_benchmark import validate_targets
+from .protocol import graph_context_source, grammar, parse, prompt, read_rows, selection_messages
+from . import target_protocol as target
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -50,29 +51,6 @@ def deepseek_predict(row, catalog, frozen, graph, key, target_page=False):
     choice = answer["choices"][0]
     content = choice["message"].get("content") or ""
     return interpret(row, catalog, content, choice["finish_reason"] != "stop", target_page) | {"model": answer.get("model")}
-
-def score(rows):
-    counts = Counter()
-    for row in rows:
-        want, got = row["expected"], row["predicted"]
-        label, result = want["decision"], got["decision"]
-        counts[label] += 1
-        counts["invalid"] += result == "invalid"
-        if label == "run":
-            counts["correct_selection"] += want == got
-            counts["wrong_skill"] += result == "run" and want != got
-        else:
-            counts["false_execution"] += result == "run"
-            counts[f"correct_{label}"] += result == label
-    return {
-        "selection_accuracy": [counts["correct_selection"], counts["run"]],
-        "false_execution_rate": [counts["false_execution"], counts["clarify"] + counts["no_match"]],
-        "wrong_skill_rate": [counts["wrong_skill"], counts["run"]],
-        "any_wrong_execution_rate": [counts["wrong_skill"] + counts["false_execution"], len(rows)],
-        "clarification_accuracy": [counts["correct_clarify"], counts["clarify"]],
-        "no_match_recall": [counts["correct_no_match"], counts["no_match"]],
-        "invalid": counts["invalid"],
-    }
 
 def predict(row, catalog, frozen, endpoint, graph=None, target_page=False, cache_prompt=False):
     settings = frozen["protocol"]

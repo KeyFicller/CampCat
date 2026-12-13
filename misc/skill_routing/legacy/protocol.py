@@ -4,9 +4,10 @@ import re
 import textwrap
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parents[2] / "android/app/src/main/java/com/campcat/edge"
-PREFIX = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
-END = "<|im_end|>"
+from ..data.io import END, PREFIX, read_rows
+
+SOURCE = Path(__file__).resolve().parents[3] / "android/app/src/main/java/com/campcat/edge"
+
 
 def instruction_source():
     kotlin = (SOURCE / "CloudSkillModel.kt").read_text()
@@ -93,6 +94,3 @@ def parse(output, candidates):
     if decision == "no_match" and result.keys() == {"decision"}:
         return result
     return {"decision": "invalid"}
-
-def read_rows(path):
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]

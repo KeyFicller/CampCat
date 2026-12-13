@@ -7,10 +7,10 @@ import struct
 
 import numpy as np
 
-from evaluate_terminal_reward import JSON_EXAMPLES, JSON_RULES
-from terminal_acceptance_head import ACTIONS, DEFINITIONS, NAVIGATION
-import terminal_reference as reference
-from terminal_reward import ROOT
+from ..evaluation.policy import JSON_EXAMPLES, JSON_RULES
+from ..head.classifier import ACTIONS, DEFINITIONS, NAVIGATION
+from ..head import reference
+from ..data.io import ROOT
 
 
 def main():

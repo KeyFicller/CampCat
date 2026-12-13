@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from mlx_lm import load
+from .loader import load_model
 from mlx_lm.utils import save
 
 
@@ -12,7 +12,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     source = str(args.model)
-    model, tokenizer, config = load(source, return_config=True)
+    model, tokenizer, config = load_model(source, return_config=True)
     save(args.output, source, model, tokenizer, config, donate_model=False)
 
 

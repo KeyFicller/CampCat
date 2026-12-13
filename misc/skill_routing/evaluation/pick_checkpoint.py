@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from evaluate import score
-from protocol import read_rows
+from .metrics import score
+from ..data.io import read_rows
 
 
 def dev_score(path, cases):

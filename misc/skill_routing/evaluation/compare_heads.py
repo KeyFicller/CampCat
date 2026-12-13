@@ -6,13 +6,12 @@ from pathlib import Path
 
 import numpy as np
 
-from evaluate_terminal import frozen_prompts
-from evaluate_terminal_reward import metrics
-from protocol import read_rows
-from terminal_acceptance_head import ACTIONS, extract, fit, predict, represent, resolve_scores, variants
-from terminal_dialogue_data import key
-from terminal_reward import render_source, selection_key
-from train_terminal import load_prompts
+from .policy import metrics
+from ..data.io import frozen_prompts, read_rows
+from ..head.classifier import ACTIONS, extract, fit, predict, represent, resolve_scores, variants
+from ..data.dialogue import key
+from ..data.choices import render_source, selection_key
+from ..data.samples import load_prompts
 
 
 def digest(path):

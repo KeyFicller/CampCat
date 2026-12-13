@@ -7,8 +7,9 @@ from pathlib import Path
 from statistics import median
 from time import monotonic
 
-from evaluate_terminal import complete, frozen_prompts, predict
-from protocol import PREFIX
+from ..data.io import frozen_prompts
+from .skills import complete, predict
+from ..data.io import PREFIX
 
 
 ASSISTANT_PREFIX = "<|im_start|>assistant\n"

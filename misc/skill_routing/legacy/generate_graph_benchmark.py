@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 import random
 
-from check_data import ROOT, fingerprint, sha, validate
-from protocol import graph_context_source, instruction_source, read_rows
+from .check_data import ROOT, fingerprint, sha, validate
+from .protocol import graph_context_source, instruction_source, read_rows
 
 TURNS = {
     "train": (

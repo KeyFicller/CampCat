@@ -3,7 +3,7 @@ import json
 import re
 import textwrap
 
-from protocol import END, PREFIX, SOURCE
+from .protocol import END, PREFIX, SOURCE
 
 
 def settings_source():

@@ -7,11 +7,10 @@ from itertools import combinations
 from pathlib import Path
 import random
 
-from evaluate_terminal import frozen_prompts
-from protocol import read_rows
-from terminal_dialogue_data import ANCHORS, ROOT, key, make_row, serialize, write_rows
-from terminal_reward import render_source, selection_key
-from train_terminal import load_prompts
+from ..data.io import ROOT, frozen_prompts, read_rows
+from ..data.dialogue import key, make_row, serialize, write_rows
+from ..data.choices import render_source, selection_key
+from ..data.samples import ANCHORS, load_prompts
 
 
 OBJECTS = {

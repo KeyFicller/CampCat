@@ -55,7 +55,7 @@ APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。构建把 `sanguo` 图�
 已验收的选包方案包含对话版 Qwen3-1.7B Q4_K_M 和与之配套的线性分类头。当前页、技能图和最近对话仍交给 llama.cpp，分类头读取两个隐藏状态完成选包。先从已验收的 NPZ 导出 Android 资源，再将两个文件一起打包。
 
 ```sh
-python misc/skill_routing/export_android_reference.py /path/to/qwen3-1.7b-linear-skill-head.npz /tmp/reference-head.bin
+python -m misc.skill_routing.export.android /path/to/qwen3-1.7b-linear-skill-head.npz /tmp/reference-head.bin
 cd android
 ./gradlew :app:testDebugUnitTest :app:assembleDebug \
   -PcampcatPackLibrary="$CAMP_CAT_PACKS" \

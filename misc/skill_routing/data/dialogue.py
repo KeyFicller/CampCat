@@ -7,8 +7,8 @@ from pathlib import Path
 import random
 import re
 
-from protocol import read_rows
-from train_terminal import ANCHORS, ROOT, generate, load_prompts, render
+from .io import ROOT, read_rows
+from .samples import ANCHORS, generate, load_prompts, render
 
 
 DIRECT = {

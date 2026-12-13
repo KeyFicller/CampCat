@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 import random
 
-from check_data import ROOT, fingerprint, sha, validate
-from protocol import graph_context_source, instruction_source, read_rows
-import target_protocol as target
+from .check_data import ROOT, fingerprint, sha, validate
+from .protocol import graph_context_source, instruction_source, read_rows
+from . import target_protocol as target
 
 # Each pair keeps the options and graph fixed while the final instruction changes.
 PAIRS = {

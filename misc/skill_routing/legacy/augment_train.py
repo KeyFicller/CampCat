@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 import random
 
-from check_data import ROOT, fingerprint, sha, validate
-from protocol import read_rows
+from .check_data import ROOT, fingerprint, sha, validate
+from .protocol import read_rows
 
 SINGLE_TURN = {
     "run": (

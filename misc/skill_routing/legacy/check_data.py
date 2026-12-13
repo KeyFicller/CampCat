@@ -6,7 +6,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-from protocol import SOURCE, instruction_source, read_rows
+from .protocol import SOURCE, instruction_source, read_rows
 
 ROOT = Path("training_data/skill_routing")
 SPLITS = {"train", "dev", "test", "test_new_skill"}

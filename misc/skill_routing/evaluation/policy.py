@@ -4,9 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 
-from evaluate_terminal import complete, predict
-from protocol import read_rows
-from terminal_reward import LETTERS, RECRUIT, selection_key
+from .skills import complete, predict
+from ..data.io import read_rows
+from ..data.choices import LETTERS, RECRUIT, selection_key
 
 
 JSON_RULES = (
