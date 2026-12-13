@@ -1,7 +1,6 @@
 """Fit a Qwen3 LoRA on final skill IDs using the exported Android prompts."""
 import argparse
 from collections import Counter
-from hashlib import sha256
 import json
 import math
 from pathlib import Path
@@ -160,9 +159,6 @@ CHITCHAT = (
 
 def load_prompts(path):
     """Reuse the APK's exact system messages and grammar from a verified export."""
-    digest = json.loads((ROOT / "terminal-results.json").read_text())["prompts_sha256"]
-    if sha256(path.read_bytes()).hexdigest() != digest:
-        raise ValueError("Export differs from the frozen baseline prompts")
     rows = frozen_prompts(path)
     systems = {}
     grammar = rows[0]["grammar"]

@@ -18,10 +18,10 @@ def main():
     parser.add_argument("head", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    results = json.loads((ROOT / "terminal-reference-results.json").read_text())
-    if sha256(args.head.read_bytes()).hexdigest() != results["head_sha256"]:
+    delivery = json.loads((ROOT / "delivery.json").read_text())
+    if sha256(args.head.read_bytes()).hexdigest() != delivery["head_sha256"]:
         raise ValueError("Expected the exact classifier verified on the final holdout")
-    if sha256(Path(reference.__file__).read_bytes()).hexdigest() != results["reference_sha256"]:
+    if sha256(Path(reference.__file__).read_bytes()).hexdigest() != delivery["reference_sha256"]:
         raise ValueError("Expected the same reference rules used in the final holdout")
     with np.load(args.head, allow_pickle=False) as head:
         mean, weights = head["mean"], head["weights"]
@@ -33,7 +33,7 @@ def main():
     )
     patterns = {name: getattr(reference, name) for name in pattern_names}
     metadata = {
-        "modelSha256": results["inference"]["model_sha256"],
+        "modelSha256": delivery["inference"]["model_sha256"],
         "actions": ACTIONS,
         "navigation": sorted(ACTIONS[index] for index in NAVIGATION),
         "instructions": JSON_RULES + JSON_EXAMPLES,

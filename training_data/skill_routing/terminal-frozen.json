@@ -5,5 +5,6 @@
   },
   "cases": 56,
   "task": "terminal_skill_id",
-  "scope": "recorded catalog of five skill IDs in one installed skill graph"
+  "scope": "recorded catalog of five skill IDs in one installed skill graph",
+  "rendered_prompts_sha256": "e31b34666eb5432eea1c3ae686b8662e131ec84b8a493e0e3bff73e26dc243f6"
 }
