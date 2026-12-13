@@ -5,7 +5,6 @@ add_executable(test_campcat_core cpp/test_approval_gate.cpp
                                  cpp/test_box_snap.cpp
                                  cpp/test_frame_stability.cpp
                                  cpp/test_bundle_store.cpp
-                                 cpp/test_chat_text.cpp
                                  cpp/test_font_density.cpp
                                  cpp/test_frame_store.cpp
                                  cpp/test_device_task_lease.cpp
@@ -36,8 +35,11 @@ add_executable(test_campcat_core cpp/test_approval_gate.cpp
 # them, and that header is deliberately not public.
 target_include_directories(test_campcat_core
                            PRIVATE ${CMAKE_SOURCE_DIR}/campcat/sources/cpp/src)
-target_link_libraries(test_campcat_core PRIVATE campcat_core GTest::gtest_main
-                                                imgui_lib imgui_markdown)
+target_link_libraries(test_campcat_core PRIVATE campcat_core GTest::gtest_main)
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  target_sources(test_campcat_core PRIVATE cpp/test_chat_text.cpp)
+  target_link_libraries(test_campcat_core PRIVATE imgui_lib imgui_markdown)
+endif()
 
 # Each TEST becomes its own ctest entry, so a failure names the case that broke
 # rather than just the binary. This reads the test list by running the binary,

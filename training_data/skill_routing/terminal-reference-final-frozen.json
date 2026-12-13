@@ -1,0 +1,11 @@
+{
+  "cases_file": "terminal-reference-final-cases.jsonl",
+  "cases": 170,
+  "actionable": 140,
+  "no_action": 30,
+  "files": {
+    "terminal-reference-final-cases.jsonl": "ea5744d4f21a05b90476ec1a8531f03f15c5042509442552bf1a95d81d1dee0e",
+    "graph-sanguo.json": "4a83d5fd2f8cb77109eeda3a47ce963b9211187cdd1949acc8183aadb96d3d97"
+  },
+  "rendered_prompts_sha256": "2366091ba996b2ad220a1db333c84db88a88284ec9659bfef0aa2a11bf27bf59"
+}

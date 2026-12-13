@@ -12,9 +12,9 @@ namespace campcat {
 /**
  * @brief The device operations the automation layers depend on.
  *
- * `adb_client` is the only implementation that ships; the seam exists so tests
- * can drive the layers above it with no device attached. It stops where the
- * module boundary already is: every `adb` invocation stays in `adb_client`.
+ * `adb_client` drives desktop devices, and the Android adapter uses the system
+ * accessibility service. Tests can provide frames and capture input without a
+ * device. Every `adb` invocation stays in `adb_client`.
  */
 class adb_api {
 public:

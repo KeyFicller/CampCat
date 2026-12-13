@@ -261,7 +261,7 @@ std::string script_server::locate() {
 }
 
 std::string script_server::run_bundle(std::string name) {
-    return bridge().run(std::move(name), mcp::request_params());
+    return bridge().run(std::move(name), request_params());
 }
 
 mcp::content script_server::screenshot() {

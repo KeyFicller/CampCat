@@ -24,3 +24,4 @@ imgui.ini
 .backup
 /.agents/
 /reversed_ui_resources/
+/build-gcc/

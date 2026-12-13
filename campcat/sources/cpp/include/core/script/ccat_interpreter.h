@@ -103,6 +103,10 @@ public:
                             const std::function<bool()> &_should_stop,
                             std::string *_err);
 
+    /// Walk a caller-supplied graph, which may contain only approved edges.
+    nav_result navigate_to(const screen_graph &_graph, const std::string &_target,
+                           const std::function<bool()> &_should_stop, nav_limits _limits = {});
+
 private:
     /**
      * @brief Dispatch polymorphic Stmt variants recursively honoring

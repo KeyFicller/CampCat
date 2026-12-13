@@ -481,7 +481,7 @@ TEST_F(ScriptBridge, ListScriptsHidesAnotherGraph) {
     campcat::llm::set_context(m_ctx);
 
     campcat::script_server server("g");
-    const std::string out = server.call_tool("list_scripts", {});
+    const std::string out = server.call_tool("list_scripts", nlohmann::json::object());
     EXPECT_NE(out.find("g.map"), std::string::npos) << out;
     EXPECT_EQ(out.find("other.map"), std::string::npos) << out;
     EXPECT_EQ(out.find("loose"), std::string::npos) << out;
@@ -528,7 +528,7 @@ TEST_F(ScriptBridge, LocateAnswersInOneLine) {
     campcat::llm::set_context(m_ctx);
 
     campcat::script_server server("g");
-    EXPECT_EQ(server.call_tool("locate", {}), "g.map (page)");
+    EXPECT_EQ(server.call_tool("locate", nlohmann::json::object()), "g.map (page)");
 }
 
 TEST_F(ScriptBridge, LocateReportsAnAmbiguousGraph) {
@@ -546,7 +546,7 @@ TEST_F(ScriptBridge, LocateReportsAnAmbiguousGraph) {
     campcat::llm::set_context(m_ctx);
 
     campcat::script_server server("g");
-    const std::string out = server.call_tool("locate", {});
+    const std::string out = server.call_tool("locate", nlohmann::json::object());
     EXPECT_EQ(out.rfind("ambiguous:", 0), 0u) << out;
     EXPECT_NE(out.find("a"), std::string::npos) << out;
     EXPECT_NE(out.find("b"), std::string::npos) << out;

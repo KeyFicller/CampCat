@@ -1,0 +1,11 @@
+{
+  "cases_file": "terminal-dialogue-cases.jsonl",
+  "cases": 200,
+  "files": {
+    "terminal-dialogue-cases.jsonl": "62177fc6c0e21b06fee2b6e250db7ea2e1266ed5aefcc5d089bfbd97e80ca83f",
+    "graph-sanguo.json": "4a83d5fd2f8cb77109eeda3a47ce963b9211187cdd1949acc8183aadb96d3d97"
+  },
+  "protocol_source_sha256": "e31b34666eb5432eea1c3ae686b8662e131ec84b8a493e0e3bff73e26dc243f6",
+  "task": "exact final skill ID from one installed catalog",
+  "rendered_prompts_sha256": "f809e7caba48189e127d1248a1583bf46fde0103e3afbcfb520d6f81f15bf043"
+}

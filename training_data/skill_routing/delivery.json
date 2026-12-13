@@ -1,0 +1,10 @@
+{
+  "head_sha256": "9dbbdea0c5bbd38ae630947d1bd1938f64823f7177f39709b1cad0c3c97073eb",
+  "reference_sha256": "270ce74ca1abd99349faee4be88005f7cb2f412cb74e58532a5533ab0c9cdf2d",
+  "inference": {
+    "model": "Qwen3-1.7B Q4_K_M",
+    "model_sha256": "4f4bd859fbeb8e8fbed0f2ea0f320799ca9737e6ec9897004c92917604cd7b0e",
+    "thinking": false
+  },
+  "final_manifest_sha256": "41145a4894ea12dd532ba59983ba9e8d2d97d2c79c263cd903bae1eafaa60d19"
+}

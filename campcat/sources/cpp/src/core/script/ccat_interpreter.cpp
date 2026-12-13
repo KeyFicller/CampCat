@@ -1184,6 +1184,11 @@ nav_io CcatInterpreter::graph_io(const std::string &_graph,
     return io;
 }
 
+nav_result CcatInterpreter::navigate_to(const screen_graph &_graph, const std::string &_target,
+                                       const std::function<bool()> &_should_stop, nav_limits _limits) {
+    return navigate(_graph, _target, graph_io(_graph.name, _should_stop), _limits);
+}
+
 locate_hit
 CcatInterpreter::locate_frame(const std::string &_graph, const cv::Mat &_frame,
                               const std::function<bool()> &_should_stop,
@@ -1221,8 +1226,7 @@ GotoStmt::exec(CcatInterpreter &_interp,
     if (!loaded.ok) {
         return stmt_exec_outcome::make_error(loaded.error);
     }
-    const nav_result got = navigate(
-        loaded.graph, anchor, _interp.graph_io(graph_name, _should_stop));
+    const nav_result got = _interp.navigate_to(loaded.graph, anchor, _should_stop);
     if (got.stopped) {
         return stmt_exec_outcome::make_stopped();
     }

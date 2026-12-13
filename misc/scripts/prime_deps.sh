@@ -57,14 +57,27 @@ tag_clone() { # name repo tag
 sha_clone() { # name repo sha
     local name="$1" repo="$2" sha="$3" t0 t1
     local d="$TMP/$1"
-    if have "$name"; then echo "[skip] $name (already in cache)"; return; fi
+    local stamp="$CACHE/$name-src/.campcat-fetch"
+    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "sha=$sha" ]; then
+        echo "[skip] $name (already in cache)"
+        return
+    fi
+    if [ -d "$CACHE/$name-src/.git" ] &&
+       [ "$(git -C "$CACHE/$name-src" rev-parse HEAD 2>/dev/null)" = "$sha" ]; then
+        printf 'sha=%s\n' "$sha" > "$stamp"
+        echo "[skip] $name (already in cache)"
+        return
+    fi
     t0=$(date +%s)
+    rm -rf "$d"
     if git init -q "$d" &&
        git -C "$d" remote add origin "$M/$repo" &&
        git -C "$d" fetch -q --depth 1 origin "$sha" &&
        git -C "$d" checkout -q FETCH_HEAD; then
         t1=$(date +%s)
-        finish "$name" "$d"
+        rm -rf "$CACHE/$name-src"
+        mv "$d" "$CACHE/$name-src"
+        printf 'sha=%s\n' "$sha" > "$CACHE/$name-src/.campcat-fetch"
         echo "[ ok ] $name sha=${sha:0:8}  $((t1-t0))s  $(du -sh "$CACHE/$name-src" | cut -f1)"
     else
         rm -rf "$d"
@@ -77,7 +90,8 @@ tag_clone glfw       glfw/glfw.git         3.4
 tag_clone imgui      ocornut/imgui.git     v1.91.8-docking
 tag_clone json       nlohmann/json.git     v3.11.3
 tag_clone googletest google/googletest.git v1.15.2
-sha_clone cppreflect26 KeyFicller/CppReflectKit.git        d9ef3c3038d42c77d17ff2d2d7618c223693d853
+sha_clone cppreflect26 KeyFicller/CppReflectKit.git        82c251cb67af76da6a2119ac1dfa303763ee3b28
+tag_clone cppreflect_asio chriskohlhoff/asio.git asio-1-38-2
 tag_clone cpp_httplib  yhirose/cpp-httplib.git v0.60.1
 tag_clone cppcodec     tplgy/cppcodec.git      v0.2
 sha_clone portable_file_dialogs samhocevar/portable-file-dialogs.git c12ea8c9a727f5320a2b4570aee863bbede2a204

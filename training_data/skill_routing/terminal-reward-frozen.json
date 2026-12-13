@@ -1,0 +1,12 @@
+{
+  "cases_file": "terminal-reward-cases.jsonl",
+  "cases": 125,
+  "files": {
+    "terminal-reward-cases.jsonl": "ec557c235109e596bd786ed70ec34c047ab3a98d0dc6566538fd369d60177b94",
+    "graph-sanguo.json": "4a83d5fd2f8cb77109eeda3a47ce963b9211187cdd1949acc8183aadb96d3d97"
+  },
+  "source_prompt_sha256": "e31b34666eb5432eea1c3ae686b8662e131ec84b8a493e0e3bff73e26dc243f6",
+  "task": "exact final skill and abstention",
+  "rendered_prompts_sha256": "7daa22890b059844fe7658ef49c6acccfe9c04fdb2b50d0148568bd35e75b71b",
+  "choice_prompts_sha256": "694014d1e89a223792b965afcb46bd935049b458cabab846171c870051bc4dd2"
+}
