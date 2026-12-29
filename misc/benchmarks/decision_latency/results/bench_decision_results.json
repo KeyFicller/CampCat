@@ -2,227 +2,401 @@
   "jev": [
     {
       "ok": true,
-      "total_ms": 1200.2373749855906,
-      "decision": "否",
-      "score": 0.06
-    },
-    {
-      "ok": true,
-      "total_ms": 468.6581249698065,
-      "decision": "否",
-      "score": 0.05
-    },
-    {
-      "ok": true,
-      "total_ms": 762.7812499995343,
-      "decision": "否",
-      "score": 0.06
-    },
-    {
-      "ok": true,
-      "total_ms": 656.6979580093175,
-      "decision": "否",
-      "score": 0.06
-    },
-    {
-      "ok": true,
-      "total_ms": 669.8829590459354,
-      "decision": "否",
-      "score": 0.06
-    },
-    {
-      "ok": true,
-      "total_ms": 678.4689579508267,
-      "decision": "否",
-      "score": 0.05
-    },
-    {
-      "ok": true,
-      "total_ms": 2971.2073749979027,
-      "decision": "否",
-      "score": 0.05
-    },
-    {
-      "ok": true,
-      "total_ms": 1053.4624999854714,
-      "decision": "否",
-      "score": 0.06
-    },
-    {
-      "ok": true,
-      "total_ms": 568.0068749934435,
+      "decision_ms": 556.029082974419,
+      "total_ms": 556.029082974419,
       "decision": "否",
       "score": 0.04
     },
     {
       "ok": true,
-      "total_ms": 598.4317089896649,
+      "decision_ms": 494.91787498118356,
+      "total_ms": 494.91787498118356,
+      "decision": "否",
+      "score": 0.04
+    },
+    {
+      "ok": true,
+      "decision_ms": 885.3611249942333,
+      "total_ms": 885.3611249942333,
+      "decision": "否",
+      "score": 0.04
+    },
+    {
+      "ok": true,
+      "decision_ms": 934.3668749788776,
+      "total_ms": 934.3668749788776,
+      "decision": "否",
+      "score": 0.04
+    },
+    {
+      "ok": true,
+      "decision_ms": 840.0661670020781,
+      "total_ms": 840.0661670020781,
+      "decision": "否",
+      "score": 0.04
+    },
+    {
+      "ok": true,
+      "decision_ms": 1590.5829170369543,
+      "total_ms": 1590.5829170369543,
+      "decision": "否",
+      "score": 0.04
+    },
+    {
+      "ok": true,
+      "decision_ms": 690.1557079982013,
+      "total_ms": 690.1557079982013,
+      "decision": "否",
+      "score": 0.04
+    },
+    {
+      "ok": true,
+      "decision_ms": 669.3084159633145,
+      "total_ms": 669.3084159633145,
+      "decision": "否",
+      "score": 0.03
+    },
+    {
+      "ok": true,
+      "decision_ms": 2165.9515000064857,
+      "total_ms": 2165.9515000064857,
+      "decision": "否",
+      "score": 0.04
+    },
+    {
+      "ok": true,
+      "decision_ms": 1227.751458005514,
+      "total_ms": 1227.751458005514,
       "decision": "否",
       "score": 0.04
     }
   ],
-  "deepseek": [
+  "deepseek-thinking": [
     {
       "ok": true,
-      "ttft_ms": 484.72433298593387,
-      "first_content_ms": 670.9802920231596,
-      "total_ms": 673.3459579991177,
-      "decision": "是",
-      "reasoning_chars": 122
+      "decision_ms": 1194.8103749891743,
+      "first_token_ms": 476.78158298367634,
+      "total_ms": 1198.2478749705479,
+      "decision": "否",
+      "reasoning_chars": 303
     },
     {
       "ok": true,
-      "ttft_ms": 390.7164160045795,
-      "first_content_ms": 553.4634999930859,
-      "total_ms": 556.4390000072308,
-      "decision": "是",
-      "reasoning_chars": 114
+      "decision_ms": 1341.9677080237307,
+      "first_token_ms": 403.6212500068359,
+      "total_ms": 1342.2200410277583,
+      "decision": "否",
+      "reasoning_chars": 211
     },
     {
       "ok": true,
-      "ttft_ms": 356.82116699172184,
-      "first_content_ms": 485.16824998660013,
-      "total_ms": 488.5701249586418,
-      "decision": "是",
-      "reasoning_chars": 101
+      "decision_ms": 1348.6242080107331,
+      "first_token_ms": 448.8993749837391,
+      "total_ms": 1348.8766659866087,
+      "decision": "否",
+      "reasoning_chars": 172
     },
     {
       "ok": true,
-      "ttft_ms": 363.786333007738,
-      "first_content_ms": 746.8212080420926,
-      "total_ms": 747.8524580365047,
-      "decision": "是",
-      "reasoning_chars": 114
+      "decision_ms": 1338.2574589923024,
+      "first_token_ms": 419.65862503275275,
+      "total_ms": 1352.9928339994512,
+      "decision": "否",
+      "reasoning_chars": 241
     },
     {
       "ok": true,
-      "ttft_ms": 305.2847500075586,
-      "first_content_ms": 478.03862497676164,
-      "total_ms": 480.8542089886032,
-      "decision": "是",
-      "reasoning_chars": 124
+      "decision_ms": 2676.7246660310775,
+      "first_token_ms": 344.05862499261275,
+      "total_ms": 2691.6232500225306,
+      "decision": "否",
+      "reasoning_chars": 617
     },
     {
       "ok": true,
-      "ttft_ms": 372.1796669997275,
-      "first_content_ms": 695.7957920385525,
-      "total_ms": 695.842957997229,
-      "decision": "是",
-      "reasoning_chars": 131
+      "decision_ms": 1132.789374969434,
+      "first_token_ms": 345.5781669472344,
+      "total_ms": 1144.6863749879412,
+      "decision": "否",
+      "reasoning_chars": 163
     },
     {
       "ok": true,
-      "ttft_ms": 224.62016699137166,
-      "first_content_ms": 530.937458970584,
-      "total_ms": 534.5672499970533,
-      "decision": "是",
-      "reasoning_chars": 141
+      "decision_ms": 1604.4544170144945,
+      "first_token_ms": 370.8390420069918,
+      "total_ms": 1606.989916996099,
+      "decision": "否",
+      "reasoning_chars": 308
     },
     {
       "ok": true,
-      "ttft_ms": 233.2352089579217,
-      "first_content_ms": 423.05949999717996,
-      "total_ms": 423.15416695782915,
-      "decision": "是",
-      "reasoning_chars": 68
+      "decision_ms": 2473.8527499721386,
+      "first_token_ms": 701.4242499717511,
+      "total_ms": 2476.5514999744482,
+      "decision": "否",
+      "reasoning_chars": 536
     },
     {
       "ok": true,
-      "ttft_ms": 263.4367090067826,
-      "first_content_ms": 464.15445901220664,
-      "total_ms": 464.19758402043954,
-      "decision": "是",
-      "reasoning_chars": 143
+      "decision_ms": 1362.159000011161,
+      "first_token_ms": 351.5044589876197,
+      "total_ms": 1362.4581670155749,
+      "decision": "否",
+      "reasoning_chars": 215
     },
     {
       "ok": true,
-      "ttft_ms": 355.05100002046674,
-      "first_content_ms": 355.05100002046674,
-      "total_ms": 365.49145804019645,
-      "decision": "是",
+      "decision_ms": 1405.0539170275442,
+      "first_token_ms": 390.3549999813549,
+      "total_ms": 1418.8454580144025,
+      "decision": "否",
+      "reasoning_chars": 192
+    }
+  ],
+  "deepseek-nothinking": [
+    {
+      "ok": true,
+      "decision_ms": 394.20866704313084,
+      "first_token_ms": 394.20866704313084,
+      "total_ms": 524.63333401829,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 420.18916696542874,
+      "first_token_ms": 420.18916696542874,
+      "total_ms": 544.3019169615582,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 346.3853750145063,
+      "first_token_ms": 346.3853750145063,
+      "total_ms": 430.9910830343142,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 337.04641700023785,
+      "first_token_ms": 337.04641700023785,
+      "total_ms": 442.26429203990847,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 442.9283329518512,
+      "first_token_ms": 442.9283329518512,
+      "total_ms": 496.9893329543993,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 410.1034590275958,
+      "first_token_ms": 410.1034590275958,
+      "total_ms": 460.61533398460597,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 346.285333042033,
+      "first_token_ms": 346.285333042033,
+      "total_ms": 421.92925000563264,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 300.8130829548463,
+      "first_token_ms": 300.8130829548463,
+      "total_ms": 346.05624998221174,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 302.7356250095181,
+      "first_token_ms": 302.7356250095181,
+      "total_ms": 435.86675002006814,
+      "decision": "否",
+      "reasoning_chars": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 403.76937499968335,
+      "first_token_ms": 403.76937499968335,
+      "total_ms": 483.04995795479044,
+      "decision": "否",
       "reasoning_chars": 0
     }
   ],
-  "openai": [
+  "openai-thinking": [
     {
       "ok": true,
-      "ttft_ms": 2597.8674579999997,
-      "total_ms": 2615.6799579999997,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 1710.043291,
+      "first_event_ms": 1156.6915000000008,
+      "total_ms": 2038.071,
+      "decision": "否",
+      "reasoning_tokens": 31
     },
     {
       "ok": true,
-      "ttft_ms": 2446.599,
-      "total_ms": 2488.3941670000004,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 1720.1334169999973,
+      "first_event_ms": 1294.628417,
+      "total_ms": 1867.091666999997,
+      "decision": "否",
+      "reasoning_tokens": 20
     },
     {
       "ok": true,
-      "ttft_ms": 2895.9249579999996,
-      "total_ms": 2940.2473329999993,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 1871.1902499999997,
+      "first_event_ms": 1529.2302920000002,
+      "total_ms": 2011.5666250000031,
+      "decision": "否",
+      "reasoning_tokens": 35
     },
     {
       "ok": true,
-      "ttft_ms": 3271.148000000001,
-      "total_ms": 3361.8676250000026,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 3450.721666999998,
+      "first_event_ms": 3449.610084,
+      "total_ms": 3451.420916999996,
+      "decision": "否",
+      "reasoning_tokens": 23
     },
     {
       "ok": true,
-      "ttft_ms": 2573.6100000000006,
-      "total_ms": 2737.0028329999986,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 2741.605125000002,
+      "first_event_ms": 2236.5059170000022,
+      "total_ms": 2905.6777920000022,
+      "decision": "否",
+      "reasoning_tokens": 28
     },
     {
       "ok": true,
-      "ttft_ms": 3567.9559169999993,
-      "total_ms": 3707.977666999999,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 2386.941083999998,
+      "first_event_ms": 1910.6781249999985,
+      "total_ms": 2517.342875000002,
+      "decision": "否",
+      "reasoning_tokens": 23
     },
     {
       "ok": true,
-      "ttft_ms": 2568.965167000002,
-      "total_ms": 2646.399166999996,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 2039.6580419999955,
+      "first_event_ms": 1851.9421250000014,
+      "total_ms": 2181.5907080000034,
+      "decision": "否",
+      "reasoning_tokens": 35
     },
     {
       "ok": true,
-      "ttft_ms": 4447.373916999997,
-      "total_ms": 4529.738250000002,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 2294.4404579999973,
+      "first_event_ms": 1681.513082999998,
+      "total_ms": 2383.219167000003,
+      "decision": "否",
+      "reasoning_tokens": 27
     },
     {
       "ok": true,
-      "ttft_ms": 3336.635666999995,
-      "total_ms": 4095.8144579999935,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 3164.5885419999977,
+      "first_event_ms": 2722.9197920000006,
+      "total_ms": 3271.9155420000025,
+      "decision": "否",
+      "reasoning_tokens": 30
     },
     {
       "ok": true,
-      "ttft_ms": 5056.196458999999,
-      "total_ms": 5139.699124999999,
-      "deltas": 1,
-      "text": "是",
-      "decision": "是"
+      "decision_ms": 3261.4789159999928,
+      "first_event_ms": 2921.6306659999973,
+      "total_ms": 3415.3731249999983,
+      "decision": "否",
+      "reasoning_tokens": 31
+    }
+  ],
+  "openai-nothinking": [
+    {
+      "ok": true,
+      "decision_ms": 3563.4003749999993,
+      "first_event_ms": 3563.3888339999994,
+      "total_ms": 3653.044083999999,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 1286.831000000002,
+      "first_event_ms": 1284.0435830000024,
+      "total_ms": 1379.5187920000026,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 3105.5594170000004,
+      "first_event_ms": 3080.2289170000004,
+      "total_ms": 3313.659416999999,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 2483.3291670000035,
+      "first_event_ms": 2483.2923750000045,
+      "total_ms": 2562.8800830000037,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 4387.759207999996,
+      "first_event_ms": 4387.7437079999945,
+      "total_ms": 4672.341915999998,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 3215.7284579999978,
+      "first_event_ms": 3215.714500000002,
+      "total_ms": 3361.80137500001,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 2773.673290999999,
+      "first_event_ms": 2773.662458000006,
+      "total_ms": 2894.4347500000003,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 2735.3872919999994,
+      "first_event_ms": 2735.3750419999997,
+      "total_ms": 2736.019709,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 1643.7722080000094,
+      "first_event_ms": 1643.7636250000069,
+      "total_ms": 1726.2074580000044,
+      "decision": "否",
+      "reasoning_tokens": 0
+    },
+    {
+      "ok": true,
+      "decision_ms": 3044.7090000000026,
+      "first_event_ms": 3044.6902090000076,
+      "total_ms": 3075.6632090000057,
+      "decision": "否",
+      "reasoning_tokens": 0
     }
   ]
 }
