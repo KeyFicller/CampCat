@@ -1,0 +1,66 @@
+{
+  "jev": [
+    {
+      "ms": 1743.167833017651,
+      "score": 0.05
+    },
+    {
+      "ms": 576.9712919718586,
+      "score": 0.04
+    },
+    {
+      "ms": 1297.717334004119,
+      "score": 0.05
+    },
+    {
+      "ms": 998.1009170296602,
+      "score": 0.05
+    },
+    {
+      "ms": 577.8074580011889,
+      "score": 0.06
+    }
+  ],
+  "deepseek": [
+    {
+      "ttft_ms": 610.2281659841537,
+      "first_content_ms": 700.4180409712717,
+      "total_ms": 701.8392080208287,
+      "status": 200,
+      "content": "pong",
+      "reasoning_chars": 81
+    },
+    {
+      "ttft_ms": 397.6631249533966,
+      "first_content_ms": 397.6631249533966,
+      "total_ms": 408.7514159618877,
+      "status": 200,
+      "content": "pong",
+      "reasoning_chars": 0
+    },
+    {
+      "ttft_ms": 301.261417043861,
+      "first_content_ms": 566.6929589933716,
+      "total_ms": 569.0518750343472,
+      "status": 200,
+      "content": "pong",
+      "reasoning_chars": 81
+    },
+    {
+      "ttft_ms": 242.89875000249594,
+      "first_content_ms": 373.2452499680221,
+      "total_ms": 373.28025000169873,
+      "status": 200,
+      "content": "pong",
+      "reasoning_chars": 86
+    },
+    {
+      "ttft_ms": 325.4342500003986,
+      "first_content_ms": 452.8928750078194,
+      "total_ms": 454.9373750342056,
+      "status": 200,
+      "content": "pong",
+      "reasoning_chars": 38
+    }
+  ]
+}
