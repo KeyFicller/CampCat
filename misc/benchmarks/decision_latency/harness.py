@@ -3,10 +3,15 @@
 All providers receive the same 280x280 padded PNG and the same yes/no question.
 Thinking variants are explicit:
   jev                     single-pass System One decision model (no thinking switch)
+  jev-text                control: same Jev prompt without the image (isolates image/vision cost)
   deepseek-thinking       deepseek-flash, thinking enabled
   deepseek-nothinking     deepseek-flash, thinking disabled
   openai-thinking         gpt-6-luna, reasoning.effort=high
   openai-nothinking       gpt-6-luna, reasoning.effort=none
+
+Each call records timing phases. `conn` selects a fresh connection ("cold") or a
+reused keep-alive connection ("warm") so connection setup is separable from server
+and generation time.
 """
 import http.client
 import json
@@ -17,6 +22,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 REPO = Path(__file__).resolve().parents[3]
 BENCH_DIR = Path(__file__).resolve().parent
@@ -26,14 +32,22 @@ import jev_ui_probe as jp
 
 SYSTEM = "你是严格的二元决策器。只输出「是」或「否」一个字，不要解释，不要标点。"
 QUESTION = "这张图是游戏界面的前景 UI 元素吗？只回答「是」或「否」一个字。"
+INSTRUCTIONS = f"{SYSTEM}\n\n{QUESTION}"
 IMAGE = Path(os.environ.get("BENCH_IMAGE", REPO / "reversed_ui_resources/ui--08998-e989217b--jpg.png"))
 MODE_NAMES = [
     "jev",
+    "jev-text",
     "deepseek-thinking",
     "deepseek-nothinking",
     "openai-thinking",
     "openai-nothinking",
 ]
+CONTROL_MODES = {"jev-text"}
+PHASE_KEYS = (
+    "connect_ms", "upload_ms", "server_ttfb_ms", "generation_ms",
+    "tail_ms", "body_read_ms", "first_token_ms", "first_event_ms",
+    "decision_ms", "total_ms",
+)
 
 
 def load_env():
@@ -52,11 +66,19 @@ ENV = load_env()
 _JEV_BASE = jp.request_payload(IMAGE, ENV.get("JEV_MODEL", jp.DEFAULT_MODEL), "")
 _JEV_REF = _JEV_BASE["state"]["asset"]
 IMAGE_B64 = _JEV_BASE["assets"][_JEV_REF]["data_base64"]
-JEV_PAYLOAD = {
-    "model": _JEV_BASE["model"],
-    "state": {"asset": _JEV_REF},
-    "assets": _JEV_BASE["assets"],
-    "questions": {"answer": {"type": "noul", "instructions": f"{SYSTEM}\n\n{QUESTION}"}},
+JEV_PAYLOADS = {
+    "jev": {
+        "model": _JEV_BASE["model"],
+        "state": {"asset": _JEV_REF},
+        "assets": _JEV_BASE["assets"],
+        "questions": {"answer": {"type": "noul", "instructions": INSTRUCTIONS}},
+    },
+    "jev-text": {
+        "model": _JEV_BASE["model"],
+        "state": {},
+        "assets": {},
+        "questions": {"answer": {"type": "noul", "instructions": INSTRUCTIONS}},
+    },
 }
 
 DEEPSEEK_BODIES = {}
@@ -76,43 +98,144 @@ for _thinking in ("enabled", "disabled"):
     }).encode("utf-8")
 
 
-def call_jev():
-    t0 = time.perf_counter()
-    try:
-        result = jp.classify(jp.DEFAULT_ENDPOINT, ENV["OPENROUTER_API_KEY"], JEV_PAYLOAD)
-        total = (time.perf_counter() - t0) * 1000
-        score = result["answers"]["answer"]["noul"]
-        return {"ok": True, "decision_ms": total, "total_ms": total,
-                "decision": "是" if score >= 0.5 else "否", "score": score}
-    except Exception as error:
-        return {"ok": False, "error": f"{type(error).__name__}: {error}"[:240],
-                "total_ms": (time.perf_counter() - t0) * 1000}
+class TimedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPSConnection that records how long connection setup took."""
+
+    connect_ms = 0.0
+
+    def connect(self):
+        start = time.perf_counter()
+        super().connect()
+        self.connect_ms = (time.perf_counter() - start) * 1000
 
 
-def call_deepseek(thinking):
-    body = DEEPSEEK_BODIES[thinking]
-    t0 = time.perf_counter()
-    first_any = None
-    first_content = None
-    content = ""
-    reasoning = 0
-    status = None
-    try:
-        conn = http.client.HTTPSConnection("api.deepseek.com", timeout=120)
+_PERSISTENT = {}
+_PERSIST_LOCK = threading.Lock()
+
+
+def _new_connection(host, timeout):
+    return TimedHTTPSConnection(host, timeout=timeout)
+
+
+def _drop_persistent(key):
+    with _PERSIST_LOCK:
+        conn = _PERSISTENT.pop(key, None)
+    if conn is not None:
         try:
-            conn.request("POST", "/chat/completions", body, headers={
-                "Authorization": "Bearer " + ENV["OPENAI_API_KEY"],
-                "Content-Type": "application/json",
-                "Accept": "text/event-stream",
-            })
-            resp = conn.getresponse()
-            status = resp.status
-            if status != 200:
-                raw = resp.read()[:300].decode("utf-8", "replace")
-                return {"ok": False, "status": status, "error": f"HTTP {status}: {raw}",
-                        "total_ms": (time.perf_counter() - t0) * 1000}
+            conn.close()
+        except OSError:
+            pass
+
+
+def _open(key, host, timeout, conn_kind, fresh):
+    if conn_kind == "cold":
+        return _new_connection(host, timeout)
+    with _PERSIST_LOCK:
+        conn = None if fresh else _PERSISTENT.get(key)
+    if conn is None or conn.sock is None:
+        conn = _new_connection(host, timeout)
+        with _PERSIST_LOCK:
+            _PERSISTENT[key] = conn
+    else:
+        conn.connect_ms = 0.0
+    return conn
+
+
+def call_jev(kind="jev", conn_kind="cold"):
+    payload = JEV_PAYLOADS[kind]
+    key = f"jev-{kind}"
+    url = jp.https_url(jp.DEFAULT_ENDPOINT)
+    body = json.dumps(payload).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {ENV['OPENROUTER_API_KEY']}",
+        "Content-Type": "application/json",
+        "TypeSafe-Danger-Zone-Images": "true",
+    }
+    for attempt in range(2):
+        connection = _open(key, url.hostname, 45, conn_kind, attempt > 0)
+        t0 = time.perf_counter()
+        try:
+            connection.request("POST", url.path or "/", body, headers=headers)
+            sent = time.perf_counter()
+            response = connection.getresponse()
+            first_byte = time.perf_counter()
+            raw = response.read()
+            ended = time.perf_counter()
+        except (OSError, http.client.HTTPException) as error:
+            _drop_persistent(key)
+            if conn_kind == "warm" and attempt == 0:
+                continue
+            return {"ok": False, "error": f"{type(error).__name__}: {error}"[:240],
+                    "total_ms": (time.perf_counter() - t0) * 1000}
+        if conn_kind == "cold":
+            connection.close()
+        total = (ended - t0) * 1000
+        if response.status != 200:
+            _drop_persistent(key)
+            detail = raw[:300].decode("utf-8", "replace")
+            return {"ok": False, "status": response.status,
+                    "error": f"Jev HTTP {response.status}: {detail}", "total_ms": total}
+        try:
+            result = json.loads(raw)
+            score = result["answers"]["answer"]["noul"]
+        except (ValueError, KeyError, TypeError) as error:
+            _drop_persistent(key)
+            return {"ok": False, "error": f"invalid Jev response: {error}"[:240], "total_ms": total}
+        connect_ms = connection.connect_ms
+        upload_ms = (sent - t0) * 1000 - connect_ms
+        ttfb_ms = (first_byte - sent) * 1000
+        return {
+            "ok": True,
+            "streaming": False,
+            "connect_ms": connect_ms,
+            "upload_ms": upload_ms,
+            "server_ttfb_ms": ttfb_ms,
+            "body_read_ms": (ended - first_byte) * 1000,
+            "generation_ms": None,
+            "tail_ms": None,
+            "decision_ms": total,
+            "total_ms": total,
+            "decision": "是" if score >= 0.5 else "否",
+            "score": score,
+        }
+    return {"ok": False, "error": "unreachable"}
+
+
+def call_deepseek(thinking, conn_kind="cold"):
+    body = DEEPSEEK_BODIES[thinking]
+    key = f"deepseek-{thinking}"
+    headers = {
+        "Authorization": "Bearer " + ENV["OPENAI_API_KEY"],
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream",
+    }
+    for attempt in range(2):
+        connection = _open(key, "api.deepseek.com", 120, conn_kind, attempt > 0)
+        t0 = time.perf_counter()
+        try:
+            connection.request("POST", "/chat/completions", body, headers=headers)
+            sent = time.perf_counter()
+            response = connection.getresponse()
+            first_byte = time.perf_counter()
+        except (OSError, http.client.HTTPException) as error:
+            _drop_persistent(key)
+            if conn_kind == "warm" and attempt == 0:
+                continue
+            return {"ok": False, "error": f"{type(error).__name__}: {error}"[:240],
+                    "total_ms": (time.perf_counter() - t0) * 1000}
+        if response.status != 200:
+            raw = response.read()[:300].decode("utf-8", "replace")
+            _drop_persistent(key)
+            return {"ok": False, "status": response.status,
+                    "error": f"HTTP {response.status}: {raw}",
+                    "total_ms": (time.perf_counter() - t0) * 1000}
+        first_token = None
+        first_content = None
+        content = ""
+        reasoning = 0
+        try:
             while True:
-                line = resp.readline()
+                line = response.readline()
                 if not line:
                     break
                 text = line.decode("utf-8", "replace").strip()
@@ -129,28 +252,44 @@ def call_deepseek(thinking):
                 now = time.perf_counter()
                 if delta.get("reasoning_content"):
                     reasoning += len(delta["reasoning_content"])
-                    if first_any is None:
-                        first_any = now
+                    if first_token is None:
+                        first_token = now
                 if delta.get("content"):
-                    if first_any is None:
-                        first_any = now
+                    if first_token is None:
+                        first_token = now
                     if first_content is None:
                         first_content = now
                     content += delta["content"]
-        finally:
-            conn.close()
-        total = (time.perf_counter() - t0) * 1000
+            response.read()
+        except (OSError, http.client.HTTPException) as error:
+            _drop_persistent(key)
+            if conn_kind == "warm" and attempt == 0:
+                continue
+            return {"ok": False, "error": f"{type(error).__name__}: {error}"[:240],
+                    "total_ms": (time.perf_counter() - t0) * 1000}
+        ended = time.perf_counter()
+        if conn_kind == "cold":
+            connection.close()
+        connect_ms = connection.connect_ms
+        upload_ms = (sent - t0) * 1000 - connect_ms
+        ttfb_ms = (first_byte - sent) * 1000
+        total = (ended - t0) * 1000
+        decision = (first_content - t0) * 1000 if first_content else None
         return {
             "ok": True,
-            "decision_ms": (first_content - t0) * 1000 if first_content else None,
-            "first_token_ms": (first_any - t0) * 1000 if first_any else None,
+            "streaming": True,
+            "connect_ms": connect_ms,
+            "upload_ms": upload_ms,
+            "server_ttfb_ms": ttfb_ms,
+            "generation_ms": decision - connect_ms - upload_ms - ttfb_ms if decision is not None else None,
+            "tail_ms": total - decision if decision is not None else None,
+            "first_token_ms": (first_token - t0) * 1000 if first_token else None,
+            "decision_ms": decision,
             "total_ms": total,
             "decision": content.strip()[:40],
             "reasoning_chars": reasoning,
         }
-    except Exception as error:
-        return {"ok": False, "status": status, "error": f"{type(error).__name__}: {error}"[:240],
-                "total_ms": (time.perf_counter() - t0) * 1000}
+    return {"ok": False, "error": "unreachable"}
 
 
 class OpenAIClient:
@@ -188,12 +327,12 @@ class OpenAIClient:
                 self.responses[msg["id"]] = msg
                 self.cv.notify_all()
 
-    def call(self, thinking):
+    def call(self, thinking, conn_kind="cold"):
         with self.write_lock:
             self.counter += 1
             req_id = f"r{self.counter}"
             self.proc.stdin.write(json.dumps({
-                "id": req_id, "effort": "high" if thinking else "none",
+                "id": req_id, "effort": "high" if thinking else "none", "conn": conn_kind,
             }) + "\n")
             self.proc.stdin.flush()
         with self.cv:
@@ -215,11 +354,12 @@ class OpenAIClient:
 
 def make_calls(openai):
     return {
-        "jev": call_jev,
-        "deepseek-thinking": lambda: call_deepseek("enabled"),
-        "deepseek-nothinking": lambda: call_deepseek("disabled"),
-        "openai-thinking": lambda: openai.call(True),
-        "openai-nothinking": lambda: openai.call(False),
+        "jev": lambda conn="cold": call_jev("jev", conn),
+        "jev-text": lambda conn="cold": call_jev("jev-text", conn),
+        "deepseek-thinking": lambda conn="cold": call_deepseek("enabled", conn),
+        "deepseek-nothinking": lambda conn="cold": call_deepseek("disabled", conn),
+        "openai-thinking": lambda conn="cold": openai.call(True, conn),
+        "openai-nothinking": lambda conn="cold": openai.call(False, conn),
     }
 
 
@@ -234,18 +374,17 @@ def pct(values, p):
 def summarize(name, rows, extra_keys=()):
     ok_rows = [r for r in rows if r.get("ok")]
     errors = [r for r in rows if not r.get("ok")]
-    print(f"\n=== {name} scheduled={len(rows)} ok={len(ok_rows)} errors={len(errors)} ===", flush=True)
+    tag = " [control]" if name in CONTROL_MODES else ""
+    print(f"\n=== {name}{tag} scheduled={len(rows)} ok={len(ok_rows)} errors={len(errors)} ===",
+          flush=True)
     if errors:
         from collections import Counter
         for msg, count in Counter(str(r.get("error", ""))[:100] for r in errors).most_common(5):
             print(f"  error x{count}: {msg}")
-    for key in ("decision_ms", "first_token_ms", "first_event_ms", "total_ms", *extra_keys):
+    for key in (*PHASE_KEYS, *extra_keys):
         vals = [r[key] for r in ok_rows if r.get(key) is not None]
         if vals:
             print(f"{key}: median={statistics.median(vals):.0f} mean={statistics.mean(vals):.0f} "
                   f"min={min(vals):.0f} p90={pct(vals, 0.9):.0f} max={max(vals):.0f} n={len(vals)}")
     decisions = [r.get("decision") for r in ok_rows]
     print(f"decisions: {decisions}")
-    missing = [r for r in ok_rows if r.get("decision_ms") is None]
-    if missing:
-        print(f"ok but no decision_ms: {len(missing)}")

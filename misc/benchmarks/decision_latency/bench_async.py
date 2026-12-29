@@ -13,7 +13,7 @@ WARMUP_N = 2
 def run_sequential(fn, n):
     rows = []
     for _ in range(n):
-        rows.append(fn())
+        rows.append(fn("cold"))
         time.sleep(0.2)
     return rows
 
@@ -25,7 +25,7 @@ def run_burst(fn, count=COUNT, interval=INTERVAL_S):
     executor = concurrent.futures.ThreadPoolExecutor(max_workers=count + 10)
 
     def worker(idx, sent_at):
-        row = fn()
+        row = fn("cold")
         row["id"] = idx
         row["scheduled_ms"] = idx * interval * 1000
         row["send_lag_ms"] = (sent_at - (start + idx * interval)) * 1000
@@ -61,7 +61,7 @@ def main():
     try:
         for name in harness.MODE_NAMES:
             for _ in range(WARMUP_N):
-                calls[name]()
+                calls[name]("cold")
             baselines[name] = run_sequential(calls[name], BASELINE_N)
             print(f"\nburst {name} ...", flush=True)
             burst_results[name] = run_burst(calls[name])
@@ -76,7 +76,7 @@ def main():
             ok.sort()
             print(f"baseline {name}: median={ok[len(ok) // 2]:.0f} "
                   f"min={ok[0]:.0f} max={ok[-1]:.0f} n={len(ok)}")
-        harness.summarize(name, burst_results[name])
+        harness.summarize(name, burst_results[name], extra_keys=("send_lag_ms", "e2e_ms"))
 
     harness.RESULTS.mkdir(parents=True, exist_ok=True)
     (harness.RESULTS / "bench_async_results.json").write_text(

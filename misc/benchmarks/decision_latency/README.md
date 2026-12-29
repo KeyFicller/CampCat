@@ -1,13 +1,14 @@
 # Decision latency benchmark
 
 Measures end-to-end latency for one identical binary decision across Jev, DeepSeek, and OpenAI
-(via `KeyFicller/sign-in-with-chatgpt-devkit`), including thinking / no-thinking variants.
+(via `KeyFicller/sign-in-with-chatgpt-devkit`), split into network and generation phases, including
+thinking / no-thinking variants.
 
 Run from the repository root with the repo's `.venv`:
 
 ```bash
-.venv/bin/python misc/benchmarks/decision_latency/bench_decision.py  # interleaved serial decisions, 10 samples each
-.venv/bin/python misc/benchmarks/decision_latency/bench_async.py     # 40 requests, one every 50 ms, per mode
+.venv/bin/python misc/benchmarks/decision_latency/bench_decision.py  # serial, 10 cold + 5 warm samples per mode
+.venv/bin/python misc/benchmarks/decision_latency/bench_async.py     # 40 requests every 50 ms on cold connections
 ```
 
 ## Same test for every provider
@@ -24,19 +25,38 @@ Modes (`harness.py`):
 | Mode | Provider config | Thinking |
 |---|---|---|
 | `jev` | `typesafe/jev-1.16-20261216` System One (`noul` probability, `>= 0.5` = 是) | none — single-pass, API exposes no reasoning switch |
+| `jev-text` | control only: same Jev prompt without the image | none — isolates image/vision cost, not part of the identical test |
 | `deepseek-thinking` | `deepseek-flash`, `thinking: {"type": "enabled"}` | on |
 | `deepseek-nothinking` | `deepseek-flash`, `thinking: {"type": "disabled"}` | off |
 | `openai-thinking` | `gpt-6-luna`, `reasoning.effort: "high"` | on |
 | `openai-nothinking` | `gpt-6-luna`, `reasoning.effort: "none"` | off |
 
-`decision_ms` is when the answer itself arrives: total request time for Jev, first content delta
-for DeepSeek, first `response.output_text.delta` for OpenAI. When thinking is on, DeepSeek streams
-reasoning first (`first_token_ms` is earlier than `decision_ms`); OpenAI's reasoning tokens are not
-streamed as text unless requested, so its decision time follows the thinking phase.
-
 OpenAI's previous default model, `gpt-6.3-astra`, only accepts reasoning effort `low` to `max`
 (`none` is rejected), so this benchmark uses `gpt-6-luna`, which accepts both `none` and `high`.
 Override with `CHATGPT_MODEL`.
+
+## Timing phases
+
+Each request records (milliseconds from request start):
+
+- `connect_ms`: DNS + TCP + TLS setup. `0` when a warm keep-alive connection is reused.
+- `upload_ms`: sending the request body (under 2 ms for all modes here).
+- `server_ttfb_ms`: request sent -> response headers/first byte.
+- `generation_ms`: first byte -> first answer content token (`decision_ms` minus connect + upload +
+  ttfb). Includes thinking for DeepSeek/OpenAI.
+- `first_token_ms`: first streamed delta (DeepSeek reasoning or content); absent for OpenAI because
+  reasoning tokens are not streamed as text.
+- `decision_ms`: request start -> first answer content token.
+- `tail_ms`: first answer token -> stream end.
+- `total_ms`: request start -> connection/stream close.
+
+Jev is non-streaming, so it has no separate `generation_ms` / `tail_ms`: `server_ttfb_ms` is the
+wait until the full response headers arrive, `body_read_ms` is the body download, and `decision_ms`
+equals `total_ms`.
+
+`conn` in the harness selects `"cold"` (fresh connection per request, used for serial cold samples
+and the concurrent burst) or `"warm"` (reused keep-alive connection, used for serial warm
+samples). The first warm round opens the connection and is discarded from the warm samples.
 
 ## Setup
 
@@ -56,30 +76,42 @@ Override with `CHATGPT_MODEL`.
 ## Recorded results
 
 Measured 2026-12-29 from one machine against live endpoints. All modes answered `否` on every
-sample (Jev scored 0.03–0.04).
+sample (Jev scored 0.03–0.04). Medians in ms; raw rows are in `results/*.json`.
 
-### Serial interleaved decisions, 10 samples each (`results/bench_decision_results.json`)
+### Serial cold connections, 10 samples each (`results/bench_decision_results.json`)
 
-| Mode | Median | p90 | Min–max |
-|---|---:|---:|---:|
-| DeepSeek no-thinking | 370 ms | 420 ms | 301–443 ms |
-| Jev (single-pass) | 863 ms | 1591 ms | 495–2166 ms |
-| DeepSeek thinking | 1355 ms | 2474 ms | 1133–2677 ms |
-| OpenAI thinking (`high`) | 2341 ms | 3261 ms | 1710–3451 ms |
-| OpenAI no-thinking (`none`) | 2909 ms | 3563 ms | 1287–4388 ms |
+| Mode | connect | server_ttfb | generation | tail | decision | total |
+|---|---:|---:|---:|---:|---:|---:|
+| `deepseek-nothinking` | 36 | 196 | 131 | 63 | 376 | 472 |
+| `deepseek-thinking` | 47 | 186 | 1249 | 2 | 1484 | 1485 |
+| `jev` | 220 | 632 | - | - | 955 | 955 |
+| `jev-text` (control) | 391 | 318 | - | - | 710 | 710 |
+| `openai-nothinking` | 195 | 1359 | 233 | 71 | 2114 | 2174 |
+| `openai-thinking` | 289 | 1428 | 952 | 79 | 2620 | 2711 |
 
-DeepSeek's thinking variant reaches its first reasoning token at a median 397 ms, then its answer
-at 1355 ms. OpenAI's no-thinking and thinking samples overlap heavily on this short task; in the
-burst run below thinking is slower.
+### Serial warm connections, 5 samples each (`results/bench_decision_results.json`)
 
-### 50 ms interval async burst, 40 requests per mode (`results/bench_async_results.json`)
+| Mode | connect | server_ttfb | generation | tail | decision | total |
+|---|---:|---:|---:|---:|---:|---:|
+| `deepseek-nothinking` | 0 | 164 | 243 | 75 | 393 | 444 |
+| `deepseek-thinking` | 0 | 178 | 1408 | 3 | 1585 | 1604 |
+| `jev` | 0 | 739 | - | - | 786 | 786 |
+| `jev-text` (control) | 0 | 282 | - | - | 549 | 549 |
+| `openai-nothinking` | 0 | 1168 | 278 | 59 | 1525 | 1726 |
+| `openai-thinking` | 0 | 1368 | 671 | 108 | 1897 | 2005 |
 
-| Mode | Median | p90 | Max | OK / errors |
-|---|---:|---:|---:|---:|
-| DeepSeek no-thinking | 400 ms | 722 ms | 1132 ms | 40 / 0 |
-| Jev (single-pass) | 1254 ms | 2832 ms | 5437 ms | 40 / 0 |
-| DeepSeek thinking | 1345 ms | 1728 ms | 3444 ms | 40 / 0 |
-| OpenAI no-thinking (`none`) | 2118 ms | 3705 ms | 4986 ms | 40 / 0 |
-| OpenAI thinking (`high`) | 3274 ms | 5348 ms | 6755 ms | 40 / 0 |
+### 50 ms interval async burst, 40 requests per mode, cold connections (`results/bench_async_results.json`)
 
-Sequential baselines (4 samples each) are stored alongside the burst rows in the same JSON file.
+| Mode | OK / errors | connect | server_ttfb | generation | decision | p90 decision | total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `deepseek-nothinking` | 40 / 0 | 40 | 196 | 152 | 399 | 542 | 515 |
+| `jev-text` (control) | 40 / 0 | 140 | 302 | - | 494 | 1717 | 494 |
+| `jev` | 40 / 0 | 372 | 566 | - | 1029 | 2142 | 1029 |
+| `deepseek-thinking` | 40 / 0 | 42 | 196 | 1270 | 1541 | 2038 | 1547 |
+| `openai-nothinking` | 40 / 0 | 415 | 1796 | 329 | 3222 | 4806 | 3417 |
+| `openai-thinking` | 38 / 2 | 459 | 1676 | 868 | 3466 | 4818 | 3550 |
+
+The two `openai-thinking` burst failures were transient local TLS disconnects
+(`Client network socket disconnected before secure TLS connection was established`), not HTTP
+errors. Solo baselines (4 cold samples each) are stored alongside the burst rows; with only four
+samples they are noisy (e.g. `deepseek-nothinking` solo median 618 ms vs burst 399 ms).
