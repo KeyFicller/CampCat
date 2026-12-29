@@ -115,3 +115,25 @@ The two `openai-thinking` burst failures were transient local TLS disconnects
 (`Client network socket disconnected before secure TLS connection was established`), not HTTP
 errors. Solo baselines (4 cold samples each) are stored alongside the burst rows; with only four
 samples they are noisy (e.g. `deepseek-nothinking` solo median 618 ms vs burst 399 ms).
+
+## Conclusions
+
+- **DeepSeek beats Jev mostly on network position and response shape, not raw model speed.**
+  DeepSeek's connect median is 36–47 ms (direct endpoint) vs Jev's 220 ms through OpenRouter.
+  Jev is non-streaming, so its `server_ttfb` (plus body read) includes the whole server pass:
+  632 ms cold median vs DeepSeek no-thinking's 196 ms TTFB + 131 ms generation = ~376 ms
+  decision. The `jev-text` control (same prompt, no image) drops Jev's `server_ttfb` from 632 ms
+  to 318 ms, so roughly half of Jev's server wait is image/vision processing; the rest is the
+  single-response model + OpenRouter hop.
+- **Thinking cost lives almost entirely in `generation_ms`.**
+  DeepSeek thinking vs no-thinking: 1249 ms vs 131 ms generation (cold), while TTFB and connect
+  stay flat (~186–196 ms / ~40 ms). OpenAI thinking vs none: 952 ms vs 233 ms generation, with
+  TTFB unchanged (~1.4 s). First-token latency for DeepSeek only moves 376 -> ~438 ms because
+  `first_token_ms` hits the first reasoning delta.
+- **OpenAI's latency is dominated by `server_ttfb` (~1.2–1.4 s), even with thinking off.**
+  Chat-plan streaming through the DevKit sees headers late; connection time adds ~200–290 ms cold.
+  Under the 50 ms burst, OpenRouter and OpenAI connections queue up (connect medians 372–459 ms)
+  while DeepSeek stays at ~40 ms.
+- **Burst concurrency inflates p90, not the median shape.** Every mode's median decision grows
+  modestly under 40 concurrent cold requests, but p90 roughly doubles for Jev/OpenAI, consistent
+  with connection and queue contention rather than per-request model slowdown.
